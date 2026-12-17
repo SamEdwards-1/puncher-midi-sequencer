@@ -6,6 +6,7 @@ import {
   MouseEvent,
   PointerEvent,
   RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -29,7 +30,11 @@ import {
   useSelectThrough,
   useStepSelection,
 } from "../../hooks/useSequencerView"
-import { useAvatarAnimation, useStepAvatars } from "../../hooks/useSettings"
+import {
+  useAvatarAnimation,
+  useStepAvatars,
+  useTileSwatches,
+} from "../../hooks/useSettings"
 import { useStepMidiDrag } from "../../hooks/useStepMidiDrag"
 import { useStores } from "../../hooks/useStores"
 import {
@@ -58,6 +63,7 @@ import {
   gridBottomAfter,
   gridPlacement,
 } from "./gridScroll"
+import { JumpCuePad } from "./JumpCuePad"
 import { PatchName } from "./PatchName"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
@@ -419,22 +425,36 @@ export const SequenceGrid: FC<{
   const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false)
   const wide = useMediaQuery("(min-width: 1100px)", false)
-  const [swatchPreference, setSwatchPreference] = useState<boolean | null>(null)
+  const [swatchPreference, setSwatchPreference] = useTileSwatches()
   const swatchesOpen = swatchPreference ?? wide
   const showTiles = avatars || swatchesOpen
   const animateShapes = avatars && animate && !reduced
+  // The last tiles drawn, by what each is made from. An edit arrives for every
+  // pointer move or CC recorded, on the thread that sends MIDI, so only the
+  // steps it changed are read again, and the rest keep the same object.
+  const drawnTiles = useRef(
+    new Map<string, ReturnType<typeof stepAvatar> | null>(),
+  )
   const tiles = useMemo(() => {
     if (!showTiles) return []
-    return marks.slice(0, stepCount(size)).map(({ content }, index) => {
-      try {
-        return stepAvatar(
-          JSON.parse(content),
-          animateShapes ? index + 1 : undefined,
-        )
-      } catch {
-        return null
+    const before = drawnTiles.current
+    const now: typeof before = new Map()
+    const all = marks.slice(0, stepCount(size)).map(({ content }, index) => {
+      const number = animateShapes ? index + 1 : undefined
+      const key = `${number ?? ""}:${content}`
+      let tile = now.get(key) ?? before.get(key)
+      if (!now.has(key) && !before.has(key)) {
+        try {
+          tile = stepAvatar(JSON.parse(content), number)
+        } catch {
+          tile = null
+        }
       }
+      now.set(key, tile)
+      return tile
     })
+    drawnTiles.current = now
+    return all
   }, [marks, size, showTiles, animateShapes])
   const failed = tiles.includes(null)
   useEffect(() => {
@@ -446,19 +466,7 @@ export const SequenceGrid: FC<{
   }, [failed])
 
   // what a step's mark says it draws
-  const pending = useMobxGetter(player, "upcomingJump")
-  const landed = useMobxGetter(player, "landedJump")
-  const phase = (from: number, to: number) =>
-    pending?.from === from && pending.to === to
-      ? ("pending" as const)
-      : landed?.from === from && landed.to === to
-        ? ("landed" as const)
-        : undefined
-  const drawn = (mark: StepMark, index: number) => ({
-    cues: {
-      jumpSourcePhase: mark.source ? phase(index, mark.source.to) : undefined,
-      jumpDestinationPhases: mark.dests.map((jump) => phase(jump.from, index)),
-    },
+  const drawn = (mark: StepMark) => ({
     source: mark.source?.colour,
     // every jump's colour that leads here, in the order they go
     dests: mark.dests.map((jump) => jump.colour),
@@ -565,6 +573,14 @@ export const SequenceGrid: FC<{
     }
     recorder.setTarget(index)
   }
+
+  // the same function every render, so the swatches sit out the grid's own
+  const stepClick = useRef(onStepClick)
+  stepClick.current = onStepClick
+  const onSwatchClick = useCallback(
+    (index: number, event: MouseEvent) => stepClick.current(index, event),
+    [],
+  )
 
   /**
    * The grid is one Tab stop (a roving tabindex, WCAG 2.4.1 / 2.1.1): the
@@ -881,10 +897,7 @@ export const SequenceGrid: FC<{
   const STEP_NAV =
     "flex w-6 flex-none items-center justify-center self-stretch border-0 bg-transparent p-0 text-fg-secondary hover:text-fg disabled:opacity-40"
   const toolbarStep = (() => {
-    const { cues, source, dests, autoRest, state, hasNotes } = drawn(
-      marks[shownStep],
-      shownStep,
-    )
+    const { source, dests, autoRest, state, hasNotes } = drawn(marks[shownStep])
     return (
       <div className="flex items-stretch gap-0.5" data-toolbar-step-nav>
         <button
@@ -897,14 +910,15 @@ export const SequenceGrid: FC<{
         >
           <ChevronLeftIcon size={18} />
         </button>
-        <StepPad
+        <JumpCuePad
           step={shownStep + 1}
           state={state}
           hasNotes={hasNotes}
           playing={!isPlaying && auditioned === shownStep}
           recordingTarget={isRecording && target === shownStep}
           playbackIndicator={<StepArc />}
-          {...cues}
+          index={shownStep}
+          mark={marks[shownStep]}
           jumpSource={source}
           jumpDestination={dests.length > 0 ? dests : undefined}
           autoRest={autoRest}
@@ -1110,8 +1124,9 @@ export const SequenceGrid: FC<{
               }}
             >
               {Array.from({ length: stepCount(size) }, (_, index) => {
-                const { cues, source, dests, autoRest, state, hasNotes } =
-                  drawn(marks[index], index)
+                const { source, dests, autoRest, state, hasNotes } = drawn(
+                  marks[index],
+                )
                 const active = playing === index
                 const arrival = arrivals.get(index)
                 const bounce =
@@ -1126,7 +1141,7 @@ export const SequenceGrid: FC<{
                             delay: index * landing.gap,
                           }
                 return (
-                  <StepPad
+                  <JumpCuePad
                     // biome-ignore lint/suspicious/noArrayIndexKey: a step's index is its identity in the grid
                     key={index}
                     step={index + 1}
@@ -1162,7 +1177,8 @@ export const SequenceGrid: FC<{
                     data-selected={grouped.has(index)}
                     data-step-index={index}
                     data-target={isRecording && target === index}
-                    {...cues}
+                    index={index}
+                    mark={marks[index]}
                     jumpSource={source}
                     jumpDestination={dests.length > 0 ? dests : undefined}
                     autoRest={autoRest}
@@ -1344,7 +1360,7 @@ export const SequenceGrid: FC<{
         tiles={tiles}
         selected={grouped}
         playing={playing}
-        onSelect={onStepClick}
+        onSelect={onSwatchClick}
       />
     </div>
   )

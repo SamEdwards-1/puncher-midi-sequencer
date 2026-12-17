@@ -5,6 +5,7 @@ import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
 import { stepName } from "../../test/names"
 import { openVoice } from "../../test/voices"
+import * as avatarGenerator from "../SequenceGrid/stepAvatar"
 import { App } from "./App"
 
 const createStore = () =>
@@ -52,6 +53,44 @@ describe("App", () => {
     expect(document.querySelectorAll(".ds-step-avatar")).toHaveLength(0)
     fireEvent.click(toggle)
     expect(within(pane).queryByRole("group")).toBeNull()
+  })
+
+  it("keeps the swatch pane as it was left after a reload", () => {
+    localStorage.removeItem("midiseq.tileSwatches")
+    const toggle = () => screen.getByRole("button", { name: "Tile swatches" })
+    const first = render(<App rootStore={createStore()} />)
+    const was = toggle().getAttribute("aria-expanded")
+    fireEvent.click(toggle())
+    const left = toggle().getAttribute("aria-expanded")
+    expect(left).not.toBe(was)
+    first.unmount()
+    render(<App rootStore={createStore()} />)
+    expect(toggle()).toHaveAttribute("aria-expanded", left)
+    fireEvent.click(toggle())
+  })
+
+  it("draws only the edited step's tile again, not every tile", () => {
+    const store = createStore()
+    render(<App rootStore={store} />)
+    const toggle = screen.getByRole("button", { name: "Tile swatches" })
+    if (toggle.getAttribute("aria-expanded") === "false")
+      fireEvent.click(toggle)
+    const drawn = vi.spyOn(avatarGenerator, "stepAvatar")
+    try {
+      act(() => {
+        const { patch } = store.sequencerStore
+        store.sequencerStore.patch = {
+          ...patch,
+          steps: patch.steps.map((step, index) =>
+            index === 2 ? { ...step, notes: [61] } : step,
+          ),
+        }
+      })
+      expect(drawn).toHaveBeenCalledTimes(1)
+    } finally {
+      drawn.mockRestore()
+      fireEvent.click(toggle)
+    }
   })
 
   it("renders the sequencer editor layout", () => {

@@ -42,6 +42,16 @@ const themeStorageAtom = atomWithStorage<unknown>(
 const actionKeysAtom = atomWithStorage<boolean>("midiseq.actionKeys", true)
 const avatarsAtom = atomWithStorage("midiseq.stepAvatars", false)
 const animateAtom = atomWithStorage("midiseq.avatarDance", false)
+// null until the pane is opened or closed by hand: the window's width decides.
+// Read at once, so a pane left closed never shows open first.
+const tileSwatchesAtom = atomWithStorage<boolean | null>(
+  "midiseq.tileSwatches",
+  null,
+  undefined,
+  { getOnInit: true },
+)
+
+export const useTileSwatches = () => useAtom(tileSwatchesAtom)
 
 // Both the grid and Settings write through these callbacks. Restoring
 // preferences or hiding a checked Animate control is not a user toggle.

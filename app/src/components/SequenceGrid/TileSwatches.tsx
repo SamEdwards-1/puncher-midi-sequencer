@@ -1,4 +1,4 @@
-import { type MouseEvent, useId, useMemo } from "react"
+import { type MouseEvent, memo, useId, useMemo } from "react"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { track } from "../../services/analytics"
 import { cn } from "../ui/cn"
@@ -13,7 +13,8 @@ interface Props {
   onSelect: (index: number, event: MouseEvent) => void
 }
 
-export function TileSwatches({
+// memo: the grid draws again on every pointer move of a selection drag
+export const TileSwatches = memo(function TileSwatches({
   open,
   onOpen,
   tiles,
@@ -162,4 +163,4 @@ export function TileSwatches({
       </div>
     </aside>
   )
-}
+})
