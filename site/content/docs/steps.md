@@ -32,11 +32,39 @@ The diagrams analyze every stored note, including those above the playback limit
 Stop playback and recording. Select a numbered step, then drag its point along the spoke or use **− / +**. The inner circle means zero. Small dots show available choices, and the number in the middle shows the selected value.
 
 - **Movement** changes the octave placement or inversion while keeping the same pitch classes. Drag inward for less travel from the previous step or outward for more. The options include inversions from the chord progression builder’s Smooth setting. Watch the next point too, since its starting chord has changed.
-- **Tension** changes intervals within the chord. Each distinct pitch-class pair contributes two points for a semitone or tritone, one for a whole tone and zero otherwise. Count inversions the same way, so a major seventh counts like a semitone. This score is a guide to interval content. Your key, register and the surrounding chords also affect what sounds tense. A step after a gap can still have a tension score.
+- **Tension** changes the intervals within the chord, usually to another chord type on the same root. Each value offers the notes closest to the ones you have. See [how tension is scored](#tension).
 
 For a smaller edit, use **Move one note by a semitone**. Each row holds the other notes still. Try lowering E4 in C4 E4 G4. The result is C minor, and the tension score stays at zero. A blank side means the destination pitch is occupied or outside MIDI range.
 
 **Hear change** plays the preceding chord, the proposed chord and the following step if it has playable notes. When there’s no incoming comparison, the numbered audition button starts at the selected step. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or leaving Voice leading discards the preview.
+
+### How tension is scored {#tension}
+
+Tension measures how much the notes of one chord clash with each other. It ignores octaves and repeated notes, then adds points for every pair of different notes:
+
+| Distance between two notes | Points |
+|---|---|
+| Semitone or major seventh | 2 |
+| Tritone | 2 |
+| Whole tone or minor seventh | 1 |
+| Third, fourth, fifth or sixth | 0 |
+
+| Chord | Score | Pairs that add points |
+|---|---|---|
+| C or Cm | 0 | None |
+| Am7 | 1 | A–G |
+| Csus4 | 1 | F–G |
+| Cmaj7 | 2 | B–C |
+| C7 | 3 | E–A# (2) and A#–C (1) |
+| Cdim7 | 4 | C–F# and D#–A (2 each) |
+
+On the wheel, a point farther from the center is a tenser chord, so the line shows tension rising and falling through the sequence. **Movement** compares a step with the one before it. Tension looks only at the step itself, so a step after a gap still has a score.
+
+The score counts clashing intervals. It doesn’t tell you how strongly a chord wants to resolve:
+
+- Your key and the surrounding chords don’t change it. G7 scores 3 in any key, though it pulls hardest toward C.
+- Spacing doesn’t change it. Two notes a semitone apart score the same when they are octaves apart, where they sound milder.
+- An augmented chord scores 0, like a major chord, though it often sounds unsettled.
 
 ## Select several steps {#select-several}
 
