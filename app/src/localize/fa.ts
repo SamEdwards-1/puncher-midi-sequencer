@@ -14,14 +14,6 @@ const fa: Translation = {
   "sequencer-preview-pending": "در حال آماده‌سازی پیش‌نمایش…",
   "sequencer-preview-unavailable": "پیش‌نمایش در دسترس نیست",
   "morph-neighbors": "جابجایی یک نت به اندازهٔ نیم‌پرده",
-  "wheel-title": "چرخ گام‌ها",
-  "wheel-shared": "نت‌های مشترک",
-  "wheel-nearby": "گام‌های نزدیک",
-  "wheel-apply": "اعمال روی توالی",
-  "wheel-outer": "حلقهٔ بیرونی",
-  "wheel-inner": "حلقهٔ درونی",
-  "wheel-hint":
-    "نت پایه را از لبه انتخاب کنید. عددها نشانگر تعداد نت‌های مشترک با حلقهٔ بیرونی هستند.",
   "morph-movement": "حرکت",
   "morph-tension": "تنش",
   "morph-voice":

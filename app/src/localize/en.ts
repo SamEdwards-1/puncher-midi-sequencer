@@ -15,14 +15,6 @@ const en = {
   "sequencer-preview-pending": "Preparing preview…",
   "sequencer-preview-unavailable": "Preview unavailable",
   "morph-neighbors": "Move one note by a semitone",
-  "wheel-title": "Scale wheel",
-  "wheel-shared": "Shared notes",
-  "wheel-nearby": "Nearby scales",
-  "wheel-apply": "Use for sequence",
-  "wheel-outer": "Outer ring",
-  "wheel-inner": "Inner ring",
-  "wheel-hint":
-    "Pick a tonic on the rim. Counts show notes shared with the outer ring.",
   "morph-movement": "Movement",
   "morph-tension": "Tension",
   "morph-voice":

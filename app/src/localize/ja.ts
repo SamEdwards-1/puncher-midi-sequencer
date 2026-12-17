@@ -14,13 +14,6 @@ const ja: Translation = {
   "sequencer-preview-pending": "プレビューを準備中…",
   "sequencer-preview-unavailable": "プレビューを表示できません",
   "morph-neighbors": "1音だけ半音移動",
-  "wheel-title": "音階ホイール",
-  "wheel-shared": "共通音",
-  "wheel-nearby": "近い音階",
-  "wheel-apply": "シーケンスに適用",
-  "wheel-outer": "外周",
-  "wheel-inner": "内周",
-  "wheel-hint": "円周で主音を選びます。数字は外周との共通音の数です。",
   "morph-movement": "移動量",
   "morph-tension": "緊張度",
   "morph-voice":

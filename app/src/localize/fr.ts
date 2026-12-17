@@ -14,14 +14,6 @@ const fr: Translation = {
   "sequencer-preview-pending": "Préparation de l’aperçu…",
   "sequencer-preview-unavailable": "Aperçu indisponible",
   "morph-neighbors": "Déplacer une note d’un demi-ton",
-  "wheel-title": "Roue des gammes",
-  "wheel-shared": "Notes communes",
-  "wheel-nearby": "Gammes voisines",
-  "wheel-apply": "Utiliser pour la séquence",
-  "wheel-outer": "Cercle extérieur",
-  "wheel-inner": "Cercle intérieur",
-  "wheel-hint":
-    "Choisissez une tonique sur le bord. Les nombres indiquent les notes communes avec le cercle extérieur.",
   "morph-movement": "Mouvement",
   "morph-tension": "Tension",
   "morph-voice":

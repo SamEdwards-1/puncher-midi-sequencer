@@ -14,14 +14,6 @@ const sk: Translation = {
   "sequencer-preview-pending": "Pripravuje sa ukážka…",
   "sequencer-preview-unavailable": "Ukážka nie je k dispozícii",
   "morph-neighbors": "Posunúť jeden tón o poltón",
-  "wheel-title": "Kruh stupníc",
-  "wheel-shared": "Spoločné tóny",
-  "wheel-nearby": "Blízke stupnice",
-  "wheel-apply": "Použiť pre sekvenciu",
-  "wheel-outer": "Vonkajší kruh",
-  "wheel-inner": "Vnútorný kruh",
-  "wheel-hint":
-    "Na obvode vyberte základný tón. Čísla udávajú počet spoločných tónov s vonkajším kruhom.",
   "morph-movement": "Pohyb",
   "morph-tension": "Napätie",
   "morph-voice":

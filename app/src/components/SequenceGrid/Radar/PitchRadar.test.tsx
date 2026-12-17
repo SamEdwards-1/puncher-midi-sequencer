@@ -96,6 +96,12 @@ describe("pitch radar", () => {
       "aria-pressed",
       "true",
     )
+    for (const name of ["Chromatic", "Fifths"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute(
+        "data-size",
+        "pill",
+      )
+    }
     fireEvent.click(screen.getByRole("button", { name: "Fifths" }))
     expect(onFifths).toHaveBeenCalledWith(true)
     expect(
