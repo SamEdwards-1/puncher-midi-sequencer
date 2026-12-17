@@ -25,7 +25,7 @@ import {
 } from "../../services/FileService"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
-import { ManualTicker } from "../../test/fakes"
+import { fakeFiles, ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { stepName } from "../../test/names"
 import { voiceSettings } from "../../test/voices"
@@ -46,32 +46,6 @@ const memoryStorage = (): Storage => {
     get length() {
       return data.size
     },
-  }
-}
-
-// A stand-in for the browser's file pickers, holding one file in memory.
-const fakeFiles = (opened?: string) => {
-  const written: string[] = []
-  const handle = {
-    name: "song.midiseq.json",
-    getFile: async () => ({
-      name: "song.midiseq.json",
-      text: async () => opened ?? "",
-    }),
-    createWritable: async () => ({
-      write: async (text: string) => {
-        written.push(text)
-      },
-      close: async () => {},
-    }),
-  } as unknown as FileSystemFileHandle
-
-  return {
-    written,
-    service: new FileService({
-      showOpenFilePicker: async () => [handle],
-      showSaveFilePicker: async () => handle,
-    }),
   }
 }
 
