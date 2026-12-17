@@ -1,8 +1,9 @@
 import { createDefaultStep } from "@midiseq/core"
 import { expect, it } from "vitest"
+import { CHORD_FAMILIES, FAMILY_COLOR } from "./chordFamily"
 import { avatarRows, stepAvatar } from "./stepAvatar"
 
-it("uses musical contents for both colors and shapes and ignores envelope IDs", () => {
+it("draws steps that differ in different shapes and ignores envelope IDs", () => {
   const step = createDefaultStep()
   expect(stepAvatar(step)).toBeUndefined()
   step.notes = [60, 64, 67]
@@ -16,7 +17,29 @@ it("uses musical contents for both colors and shapes and ignores envelope IDs", 
     stepAvatar({ ...step, notes: [note] }),
   )
   expect(new Set(variants.map((item) => item?.path)).size).toBeGreaterThan(1)
-  expect(new Set(variants.map((item) => item?.color)).size).toBeGreaterThan(1)
+})
+
+it.each([
+  ["major", [60, 64, 67], [57, 60, 64, 65]], // C, Fmaj7/A
+  ["minor", [57, 60, 64], [57, 60, 64, 67]], // Am, Am7
+  ["dominant", [55, 59, 62, 65], [59, 62, 65, 67]], // G7, G7/B
+  ["suspended", [60, 65, 67], [60, 62, 67]], // Csus4, Csus2
+  ["diminished", [59, 62, 65], [59, 62, 65, 69]], // Bdim, Bm7b5
+  ["augmented", [60, 64, 68], [48, 64, 68]],
+  ["single", [60], [48, 60, 72]], // octaves are one note
+  ["other", [60, 67], [60, 61, 62]], // a bare fifth, a cluster
+] as const)("colors a tile by its chord, not by chance: %s", (family, a, b) => {
+  const tile = (notes: readonly number[]) =>
+    stepAvatar({ ...createDefaultStep(), notes: [...notes] })
+  expect(tile(a)?.family).toBe(family)
+  expect(tile(b)?.family).toBe(family)
+  expect(tile(a)?.color).toBe(tile(b)?.color)
+  expect(tile(a)?.path).not.toBe(tile(b)?.path)
+})
+
+it("gives every chord family a color of its own", () => {
+  const colors = CHORD_FAMILIES.map((family) => FAMILY_COLOR[family])
+  expect([...colors].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
 })
 
 it("keeps every tile mirrored and breaks four-way centers in either contrast", () => {

@@ -27,12 +27,60 @@ describe("App", () => {
     expect(document.querySelectorAll(".ds-step-avatar")).toHaveLength(0)
   })
 
+  it("keeps the swatch pane inside the shrinking sequence frame above the editors", () => {
+    render(<App rootStore={createStore()} />)
+    const pane = screen.getByRole("complementary", { name: "Chords" })
+    expect(pane.closest("[data-grid-frame]")).not.toBeNull()
+  })
+
+  it("starts the swatch pane closed even on wide screens", () => {
+    localStorage.removeItem("midiseq.tileSwatches")
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("min-width"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    try {
+      render(<App rootStore={createStore()} />)
+      expect(screen.getByRole("button", { name: "Chords" })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it("enables grid avatars on every swatch opening and allows turning them off while open", () => {
+    localStorage.setItem("midiseq.stepAvatars", "false")
+    localStorage.setItem("midiseq.tileSwatches", "false")
+    render(<App rootStore={createStore()} />)
+    const toggle = screen.getByRole("button", { name: "Chords" })
+    const avatars = screen.getByRole("checkbox", { name: "Step avatars" })
+    expect(toggle.querySelector("svg")?.innerHTML).toBe(
+      avatars.closest("label")?.querySelector("svg")?.innerHTML,
+    )
+    expect(avatars).not.toBeChecked()
+    fireEvent.click(toggle)
+    expect(avatars).toBeChecked()
+    fireEvent.click(avatars)
+    expect(avatars).not.toBeChecked()
+    fireEvent.click(toggle)
+    expect(avatars).not.toBeChecked()
+    fireEvent.click(toggle)
+    expect(avatars).toBeChecked()
+    fireEvent.click(toggle)
+    expect(avatars).toBeChecked()
+    fireEvent.click(avatars)
+  })
+
   it("groups swatches by color and selects steps independently of grid avatars", () => {
     render(<App rootStore={createStore()} />)
-    const toggle = screen.getByRole("button", { name: "Tile swatches" })
+    const toggle = screen.getByRole("button", { name: "Chords" })
     if (toggle.getAttribute("aria-expanded") === "false")
       fireEvent.click(toggle)
-    const pane = screen.getByRole("complementary", { name: "Tile swatches" })
+    const pane = screen.getByRole("complementary", { name: "Chords" })
+    fireEvent.click(screen.getByRole("checkbox", { name: "Step avatars" }))
     const groups = within(pane).getAllByRole("group")
     expect(groups.length).toBeGreaterThan(1)
     const colors = groups.map((group) => {
@@ -57,7 +105,7 @@ describe("App", () => {
 
   it("keeps the swatch pane as it was left after a reload", () => {
     localStorage.removeItem("midiseq.tileSwatches")
-    const toggle = () => screen.getByRole("button", { name: "Tile swatches" })
+    const toggle = () => screen.getByRole("button", { name: "Chords" })
     const first = render(<App rootStore={createStore()} />)
     const was = toggle().getAttribute("aria-expanded")
     fireEvent.click(toggle())
@@ -72,7 +120,7 @@ describe("App", () => {
   it("draws only the edited step's tile again, not every tile", () => {
     const store = createStore()
     render(<App rootStore={store} />)
-    const toggle = screen.getByRole("button", { name: "Tile swatches" })
+    const toggle = screen.getByRole("button", { name: "Chords" })
     if (toggle.getAttribute("aria-expanded") === "false")
       fireEvent.click(toggle)
     const drawn = vi.spyOn(avatarGenerator, "stepAvatar")

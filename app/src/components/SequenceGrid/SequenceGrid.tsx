@@ -67,6 +67,7 @@ import { JumpCuePad } from "./JumpCuePad"
 import { PatchName } from "./PatchName"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
+import { StepAvatarIcon } from "./StepAvatarIcon"
 import { InsertChordsDialog, StepMenu } from "./StepMenu"
 import { stepAvatar } from "./stepAvatar"
 import { TileSwatches } from "./TileSwatches"
@@ -424,9 +425,7 @@ export const SequenceGrid: FC<{
   }, [sequencerStore])
   const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false)
-  const wide = useMediaQuery("(min-width: 1100px)", false)
-  const [swatchPreference, setSwatchPreference] = useTileSwatches()
-  const swatchesOpen = swatchPreference ?? wide
+  const [swatchesOpen, setSwatchesOpen] = useTileSwatches()
   const showTiles = avatars || swatchesOpen
   const animateShapes = avatars && animate && !reduced
   // The last tiles drawn, by what each is made from. An edit arrives for every
@@ -750,6 +749,12 @@ export const SequenceGrid: FC<{
   }
   const minStepWidth = stepEditor ? MIN_STEP_WIDTH : PHONE_MIN_STEP_WIDTH
   const minimumGridWidth = columns * minStepWidth + (columns - 1) * GRID_GAP
+  const minimumFrameWidth = minimumGridWidth + (2 * minStepWidth) / PHI
+  const swatchWidth = swatchesOpen ? 224 : 32
+  // Keep the rail clear of the pads. On narrow screens only the expanded
+  // pane overlays the grid.
+  const swatchSpace =
+    stepEditor && width >= minimumFrameWidth + swatchWidth ? swatchWidth : 32
   const smallestLayer = layerAtWidth(minimumGridWidth)
   // the editors under the grid, and how tall they are with the roll at its
   // own height: zero until they have been measured
@@ -759,7 +764,9 @@ export const SequenceGrid: FC<{
     smallestLayer,
     Math.min(
       layerAtWidth(
-        ((width - (columns - 1) * GRID_GAP) / (columns + 2 / PHI)) * columns +
+        ((width - swatchSpace - (columns - 1) * GRID_GAP) /
+          (columns + 2 / PHI)) *
+          columns +
           (columns - 1) * GRID_GAP,
       ),
       below * START_SHARE,
@@ -963,10 +970,10 @@ export const SequenceGrid: FC<{
   // golden-ratio pads, as many as a row holds, and the gaps between
   const gridSpan = `calc(var(--grid-step-height) * ${PHI * columns} + ${columns - 1} * ${GAP})`
 
-  const panel = (
+  return (
     <Panel
       aria-label={localized["sequencer-grid"]}
-      className="min-w-0 flex-1 overflow-hidden"
+      className={cn("min-w-0 overflow-hidden", className)}
     >
       {/* with the name pinned in the grid's pane, no bar to head it */}
       {sequenceRow && (
@@ -1040,7 +1047,9 @@ export const SequenceGrid: FC<{
             className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background"
             style={
               {
-                minWidth: minimumGridWidth + (2 * minStepWidth) / PHI,
+                minWidth: minimumFrameWidth,
+                "--swatch-space": `${swatchSpace}px`,
+                marginRight: "var(--swatch-space)",
                 "--grid-scroll": "0px",
                 "--grid-lift": "0px",
                 // pushed up by the lanes, out of their way
@@ -1268,22 +1277,7 @@ export const SequenceGrid: FC<{
                           <span className="sr-only">
                             {localized["sequencer-step-avatars"]}
                           </span>
-                          {/* A fixed coral mascot, distinct from the jump palette. */}
-                          <svg
-                            aria-hidden="true"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 16 16"
-                            shapeRendering="crispEdges"
-                          >
-                            <path
-                              fill="#ff604b"
-                              stroke="#42152b"
-                              strokeWidth="1"
-                              d="M2.5 1.5h2v2h7v-2h2v4h2v6h-2v-2h-1v5h-3v-2h-3v2h-3v-5h-1v2h-2v-6h2Z"
-                            />
-                            <path fill="#42152b" d="M5 6h2v3H5zm4 0h2v3H9z" />
-                          </svg>
+                          <StepAvatarIcon />
                         </>
                       }
                     />
@@ -1308,6 +1302,15 @@ export const SequenceGrid: FC<{
                 </div>
               </div>
             )}
+            <TileSwatches
+              open={swatchesOpen}
+              width={swatchWidth}
+              onOpen={setSwatchesOpen}
+              tiles={tiles}
+              selected={grouped}
+              playing={playing}
+              onSelect={onSwatchClick}
+            />
             {block !== null && (
               <div
                 aria-hidden
@@ -1345,23 +1348,5 @@ export const SequenceGrid: FC<{
         onClose={() => setInsertingChords(false)}
       />
     </Panel>
-  )
-  return (
-    <div
-      className={cn(
-        "relative flex min-h-0 min-w-0 overflow-clip rtl:flex-row-reverse",
-        className,
-      )}
-    >
-      {panel}
-      <TileSwatches
-        open={swatchesOpen}
-        onOpen={setSwatchPreference}
-        tiles={tiles}
-        selected={grouped}
-        playing={playing}
-        onSelect={onSwatchClick}
-      />
-    </div>
   )
 }

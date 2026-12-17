@@ -42,11 +42,10 @@ const themeStorageAtom = atomWithStorage<unknown>(
 const actionKeysAtom = atomWithStorage<boolean>("midiseq.actionKeys", true)
 const avatarsAtom = atomWithStorage("midiseq.stepAvatars", false)
 const animateAtom = atomWithStorage("midiseq.avatarDance", false)
-// null until the pane is opened or closed by hand: the window's width decides.
 // Read at once, so a pane left closed never shows open first.
-const tileSwatchesAtom = atomWithStorage<boolean | null>(
+const tileSwatchesAtom = atomWithStorage(
   "midiseq.tileSwatches",
-  null,
+  false,
   undefined,
   { getOnInit: true },
 )

@@ -1,4 +1,5 @@
 import type { StepJSON } from "@midiseq/core"
+import { chordFamily, FAMILY_COLOR } from "./chordFamily"
 import { isEmpty } from "./restSteps"
 
 // Five rows of three independent bits. Mirror each row instead of rotating
@@ -16,6 +17,10 @@ export function avatarRows(seed: number) {
   return rows
 }
 
+/**
+ * A step's tile: its shape from everything in the step, so two steps that
+ * differ look different, and its colour from the kind of chord its notes make.
+ */
 export function stepAvatar(step: StepJSON, activeNumber?: number) {
   if (isEmpty(step)) return undefined
   const { rule, probability, dest, normal } = step.jump
@@ -41,7 +46,7 @@ export function stepAvatar(step: StepJSON, activeNumber?: number) {
   for (let i = 0; i < content.length; i++) {
     hash = Math.imul(hash ^ content.charCodeAt(i), 16777619)
   }
-  // XOR permutes the 15 pattern bits without ever touching the palette.
+  // XOR permutes the 15 pattern bits; the colour is the chord's, not the hash's.
   // Every frame goes through the same mirroring and center checks as idle.
   const frames =
     activeNumber === undefined
@@ -49,7 +54,13 @@ export function stepAvatar(step: StepJSON, activeNumber?: number) {
       : Array.from({ length: 4 }, (_, phase) =>
           avatarPath(hash ^ Math.imul(activeNumber * 4 + phase, 0x9e3779b1)),
         )
-  return { path: avatarPath(hash), color: hash >>> 29, frames }
+  const family = chordFamily(step)
+  return {
+    path: avatarPath(hash),
+    family,
+    color: FAMILY_COLOR[family],
+    frames,
+  }
 }
 
 function avatarPath(seed: number) {
