@@ -9,6 +9,8 @@ order: 5
 
 Pod klaviatúrou stupnice alebo v **Nastavenia → Vzhľad** zapnite **Avatary krokov**. Obsah každého neprázdneho kroku určuje vzor a farbu z témy. **Animovať** rozhýbe práve hraný krok. Obe možnosti sú predvolene vypnuté. Obmedzenie pohybu zastaví animáciu.
 
+Tesne pred skokom prerušovaný obrys označí východiskový aj cieľový krok. Po skoku sa obe značky vyplnia a zostanú tak počas celého kroku.
+
 Klik zobrazí noty a so **Skúšaním kroku** ich aj zahrá. Pri prehrávaní krok s obsahom zaradí ako nasledujúci; prázdny len vyberie. Pri nahrávaní mení cieľ. Kópia vybraného kroku vpravo v riadku sekvencera na počítači umožní opätovné vypočutie aj mimo zobrazenia mriežky.
 
 Skúšanie tiež sleduje prehrávanie v editore; vypnite ho pre ponechanie jedného kroku.
