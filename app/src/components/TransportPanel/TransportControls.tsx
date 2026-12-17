@@ -69,10 +69,13 @@ const shownTempo = (bpm: number) => Number(bpm.toFixed(2))
 
 // On a `phone`, closer together, the tempo a bare number, its field the
 // narrower for it, so the bar fits a 320 px window while playing.
-export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
-  compact = false,
-  phone = false,
-}) => {
+export const TransportControls: FC<{
+  compact?: boolean
+  phone?: boolean
+  // out of sight and out of reach, keeping its place in the bar: while the
+  // Settings dialog is open over the app
+  hidden?: boolean
+}> = ({ compact = false, phone = false, hidden = false }) => {
   const { isPlaying, isPaused, play, pause, stop, panic } = usePlayer()
   const { hostTransport, ownPlay } = usePlatformUI()
   const { isRecording, toggleRecording } = useRecorder()
@@ -98,7 +101,14 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const running = isPlaying && !isPaused
 
   return (
-    <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
+    <div
+      data-transport-controls
+      className={cn(
+        "flex items-center",
+        phone ? "gap-label" : "gap-group",
+        hidden && "invisible",
+      )}
+    >
       <ClockCounter phone={phone} />
       {hostTransport && hostPlaying && (
         // read only: the host's state; its Play takes over own play (#473).

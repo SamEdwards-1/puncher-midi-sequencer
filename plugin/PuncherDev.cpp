@@ -262,6 +262,10 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
 
 PuncherDev::~PuncherDev()
 {
+  mIdlePump.Stop();  // first: no idle tick may run on a half-destroyed instance
+  // A last report: the only one from a host whose idle never ran (FL Studio
+  // with the editor never opened), so its bus activations can still be read.
+  WriteReport(ReportText());
   ReleaseAuditionBuffer();
   // the host stopped processing: no delivery may reach the runner after this
   if (mVoiceRunner) puncher::voicelinks::RemoveOutput(&mOutputLink);
@@ -272,6 +276,20 @@ PuncherDev::~PuncherDev()
 // === Process thread =========================================================
 
 #ifdef VST3_API
+Steinberg::tresult PLUGIN_API PuncherDev::activateBus(Steinberg::Vst::MediaType type,
+                                                      Steinberg::Vst::BusDirection dir,
+                                                      Steinberg::int32 index, Steinberg::TBool state)
+{
+  // event output 0 is the combined stream; 1.. are the voices (VoiceBuses.h)
+  if (type == Steinberg::Vst::kEvent && dir == Steinberg::Vst::kOutput && index >= 1 &&
+      index <= puncher::kVoiceBuses)
+  {
+    mBusStats.active[index - 1].store(state != 0, std::memory_order_relaxed);
+    if (state) mBusStats.activations[index - 1].fetch_add(1, std::memory_order_relaxed);
+  }
+  return Plugin::activateBus(type, dir, index, state);
+}
+
 Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& data)
 {
   using Steinberg::Vst::ProcessContext;
@@ -394,6 +412,17 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
     }
   }
 
+  // Voice buses (VoiceBuses.h): with one active, iPlug2 writes bus 0 into
+  // the collector and the merge below gives the host one list in sample
+  // order. With none (Live 11) the host's list is written as before.
+  mBusBlock.Clear();
+  Steinberg::Vst::IEventList* const hostEvents = data.outputEvents;
+  mBusesThisBlock = !mBlockOutput && hostEvents && mBusStats.AnyActive();
+  if (mBusesThisBlock)
+  {
+    mBusCollector.Reset(hostEvents);
+    data.outputEvents = &mBusCollector;
+  }
   mBlockRan = false;
   const Steinberg::tresult result = Plugin::process(data);
   // Bypassed, iPlug2 skips ProcessBlock: release held notes here, straight
@@ -456,6 +485,11 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   }
   mStats.transportEpoch.store(mRunner.Epoch(), std::memory_order_release);
   if (!mBlockOutput) PublishMainMirror(!mBlockRan && GetBypassed());
+  if (mBusesThisBlock)
+  {
+    data.outputEvents = hostEvents;
+    puncher::MergeVoiceBuses(mBusCollector, mBusBlock, mBusStats, hostEvents);
+  }
   return result;
 }
 #endif
@@ -586,9 +620,11 @@ void PuncherDev::ProcessMidiMsg(const IMidiMsg& msg)
 
 void PuncherDev::PushPortEvents()
 {
-  if (!mPortsThisBlock) return;
   const puncher::PortEvent* events = nullptr;
   const int count = mRunner.PortEvents(events);
+  // the voice buses get an export's events too: they are the host's own
+  if (mBusesThisBlock) mBusBlock.Add(events, count, mBusStats);
+  if (!mPortsThisBlock) return;
   for (int i = 0; i < count; i++)
   {
     const puncher::MidiOut& m = events[i].message;
@@ -973,6 +1009,15 @@ Steinberg::tresult PLUGIN_API PuncherDev::initialize(Steinberg::FUnknown* contex
     if (p && p->getInfo().id >= static_cast<Steinberg::Vst::ParamID>(kMIDICCParamStartIdx))
       p->getInfo().flags |= Steinberg::Vst::ParameterInfo::kIsHidden;
   }
+  // Voice buses (VoiceBuses.h), after iPlug2's "MIDI Output": the same bus
+  // type and flags as it, which Live 11 was seen to list as one output and
+  // leave inactive (README "Voice outputs").
+  if (result == Steinberg::kResultOk)
+  {
+    static const Steinberg::Vst::TChar* const kNames[puncher::kVoiceBuses] = {
+      STR16("Voice 1"), STR16("Voice 2"), STR16("Voice 3"), STR16("Voice 4")};
+    for (const Steinberg::Vst::TChar* name : kNames) addEventOutput(name, VST3_NUM_MIDI_OUT_CHANS);
+  }
   return result;
 }
 
@@ -1008,6 +1053,11 @@ void PuncherDev::OnParentWindowResize(int width, int height)
   // (#454, Live 11 L9 E4). Record it, within config.h's limits; the next
   // idle tick saves it (OnIdle republishes only after a change).
   Plugin::OnParentWindowResize(width, height);
+  // iPlug2 just sized the webview to width x height times the window's DPI
+  // scale; a host whose sizes are already in pixels (FL Studio) gets a page
+  // drawn past the window. Back to the window's own size.
+  mFitWidth = mFitHeight = 0;
+  FitWebView();
   int w = width;
   int h = height;
   ConstrainEditorResize(w, h);
@@ -1022,7 +1072,55 @@ void* PuncherDev::OpenWindow(void* pParent)
   mWebViewsOpened++;
   NewScriptGeneration();
   mOutbox.Reset();
-  return Plugin::OpenWindow(pParent);
+  mEditorParent = pParent;
+  mEditorThreadId = CurrentThreadId();
+  mFitWidth = mFitHeight = 0;
+  void* const view = Plugin::OpenWindow(pParent);
+  // before the webview exists: its creation then uses these bounds, where
+  // iPlug2 alone leaves them unset until the host's first onSize
+  FitWebView();
+  // Idle on this thread unless iPlug2's timer already ticks here (IdlePump.h).
+  // When that timer's first tick is still to come, the pump starts anyway
+  // and PumpTick stands down once it has.
+  const bool timerHere = mTimerTicks > 0 && mTimerThreadId == mEditorThreadId;
+  if (!timerHere && !mIdlePump.OnOwnThread())
+    mIdlePump.Start([this]() { PumpTick(); }, IDLE_TIMER_RATE);
+  return view;
+}
+
+uint32_t PuncherDev::CurrentThreadId() { return static_cast<uint32_t>(GetCurrentThreadId()); }
+
+void PuncherDev::PumpTick()
+{
+  // iPlug2's own timer is alive on this thread: it does the idle work
+  if (mTimerTicks > 0 && mTimerThreadId == CurrentThreadId()) return;
+  mPumpTicks++;
+  mInPumpTick = true;
+  OnIdle();
+  mInPumpTick = false;
+}
+
+void PuncherDev::FitWebView()
+{
+  const HWND parent = static_cast<HWND>(mEditorParent);
+  if (!parent) return;
+  RECT client = {};
+  GetClientRect(parent, &client);
+  if (client.right <= 0 || client.bottom <= 0)
+  {
+    // the host hasn't sized its window yet: the size getSize reports, as
+    // iPlug2 would set it; the next idle tick fits the real one
+    if (mFitWidth == 0 && mFitHeight == 0)
+      SetWebViewBounds(0, 0, static_cast<float>(GetEditorWidth()), static_cast<float>(GetEditorHeight()));
+    return;
+  }
+  if (client.right == mFitWidth && client.bottom == mFitHeight) return;
+  mFitWidth = client.right;
+  mFitHeight = client.bottom;
+  mWebViewFits++;
+  // SetWebViewBounds multiplies by this scale; the client size is in pixels
+  const float scale = GetScaleForHWND(parent);
+  SetWebViewBounds(0, 0, static_cast<float>(mFitWidth) / scale, static_cast<float>(mFitHeight) / scale);
 }
 
 void PuncherDev::CloseWindow()
@@ -1035,6 +1133,7 @@ void PuncherDev::CloseWindow()
   mEditorOpen = false;
   if (mWebViewsOpen > 0) mWebViewsOpen--;
   mEditorView = EditorView::None;
+  mEditorParent = nullptr;
   Plugin::CloseWindow();
 }
 
@@ -1142,6 +1241,24 @@ std::string PuncherDev::ReportText() const
     line += c;
   }
   out += line + "\n";
+  // Voice buses (VoiceBuses.h): what the host did with each event output
+  for (int v = 0; v < puncher::kVoiceBuses; v++)
+    out += "voiceBus" + std::to_string(v + 1) + ": active " +
+           (mBusStats.active[v].load(std::memory_order_relaxed) ? "yes" : "no") + ", activated " +
+           std::to_string(mBusStats.activations[v].load(std::memory_order_relaxed)) + " times, events " +
+           std::to_string(mBusStats.events[v].load(std::memory_order_relaxed)) + "\n";
+  out += "voiceBusDropped: " + std::to_string(mBusStats.dropped.load(std::memory_order_relaxed)) + "\n";
+  // Idle and the editor window (IdlePump.h, FitWebView): which timer runs
+  // OnIdle and on which thread, against where the host made the instance
+  // and opened its editor
+  // yes/no, not counts: the file is rewritten only when its text changes
+  out += std::string("idle: iPlug2 timer ") + (mTimerTicks > 0 ? "yes" : "no") + ", pump " +
+         (mPumpTicks > 0 ? "yes" : "no") + "\n";
+  out += "threads: created " + std::to_string(mCreatedThreadId) + ", editor " +
+         std::to_string(mEditorThreadId) + ", idle " +
+         std::to_string(mMainThreadId.load(std::memory_order_relaxed)) + "\n";
+  out += "webViewFit: " + std::to_string(mFitWidth) + "x" + std::to_string(mFitHeight) + ", fits " +
+         std::to_string(mWebViewFits) + "\n";
   out += mVoicePorts.ReportLines();
   return out;
 }
@@ -1160,6 +1277,18 @@ void PuncherDev::WriteReport(const std::string& text)
 
 void PuncherDev::OnIdle()
 {
+  // where the main thread is, and which timer is doing the work (IdlePump.h)
+  const uint32_t thread = CurrentThreadId();
+  mMainThreadId.store(thread, std::memory_order_relaxed);
+  mIdleTicks++;
+  if (!mInPumpTick)
+  {
+    mTimerTicks++;
+    mTimerThreadId = thread;
+  }
+  // a host that resizes its window without telling the view (or tells it
+  // before resizing): the webview follows within a tick
+  if (mEditorParent) FitWebView();
   ApplyPendingRestore();  // a restore the host made off the main thread (#429)
   const uint64_t now = NowMs();
   // frees what the process thread retired, with the editor closed too;
@@ -1824,6 +1953,8 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
                   static_cast<int64>(mRunner.Stats().restoresAdopted.load(std::memory_order_relaxed)));
     attrs->setInt("webviewsOpen", mWebViewsOpen);
     attrs->setInt("webviewsOpened", mWebViewsOpened);
+    attrs->setInt("timerTicks", static_cast<int64>(mTimerTicks));  // IdlePump.h
+    attrs->setInt("pumpTicks", static_cast<int64>(mPumpTicks));
     // a stalled editor (#431 stress): scripts the webview hasn't finished,
     // what waits behind them, and what the outbox dropped
     attrs->setInt("scriptsInFlight", mScriptsInFlight->load());

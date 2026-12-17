@@ -5,7 +5,6 @@ import {
 } from "@midiseq/core"
 import { FC, useMemo } from "react"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
-import { useImportSettings } from "../../hooks/useImportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
 import { useSettings } from "../../hooks/useSettings"
@@ -21,7 +20,6 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { usePlatformUI } from "../../platform/PlatformUI"
-import { IMPORT_SNAPS } from "../../stores/ImportSettingsStore"
 import { THEME_MODES, ThemeKind, themesOfKind } from "../../theme/Theme"
 import { ExportOptions } from "../FileMenu/ExportOptions"
 import { Button } from "../ui/Button"
@@ -30,6 +28,7 @@ import { cn } from "../ui/cn"
 import { Dialog } from "../ui/Dialog"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { ImportSettings } from "./ImportSettings"
 import { MIDISettings } from "./MIDISettings"
 
 // The licences of what the editor is built from, put together when it is
@@ -178,79 +177,6 @@ const ExportSettings: FC = () => {
         <Localized name="sequencer-export-settings-hint" />
       </p>
       <ExportOptions ccs={ccs} passes />
-    </div>
-  )
-}
-
-// Where a MIDI import starts.
-const ImportSettings: FC = () => {
-  const settings = useImportSettings()
-  const localized = useLocalization()
-  return (
-    <div className="flex flex-col gap-2 text-body text-fg-secondary">
-      <p className="m-0 mb-2 text-small text-fg-tertiary">
-        <Localized name="sequencer-import-settings-hint" />
-      </p>
-      <Checkbox
-        label={localized["sequencer-import-skip-drums"]}
-        note={localized["sequencer-import-skip-drums-note"]}
-        checked={settings.skipDrums}
-        onChange={(on) => settings.set("skipDrums", on)}
-      />
-      <Checkbox
-        label={localized["sequencer-import-ccs-default"]}
-        checked={settings.ccs}
-        onChange={(on) => settings.set("ccs", on)}
-      />
-      <Checkbox
-        label={localized["sequencer-import-loop"]}
-        checked={settings.loop}
-        onChange={(on) => settings.set("loop", on)}
-      />
-      <Checkbox
-        label={localized["sequencer-import-tempo"]}
-        checked={settings.fileTempo}
-        onChange={(on) => settings.set("fileTempo", on)}
-      />
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-small">
-          <Localized name="sequencer-import-min-velocity" />
-        </span>
-        <div className="w-32 flex-none">
-          <Stepper
-            label={localized["sequencer-import-min-velocity"]}
-            value={settings.minVelocity}
-            min={1}
-            max={127}
-            onChange={(value) => settings.set("minVelocity", value)}
-          />
-        </div>
-        <span className="text-small text-fg-tertiary">
-          <Localized name="sequencer-import-min-velocity-note" />
-        </span>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-small">
-          <Localized name="sequencer-import-snap-setting" />
-        </span>
-        <fieldset
-          aria-label={localized["sequencer-import-snap-setting"]}
-          className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
-        >
-          {IMPORT_SNAPS.map((snap) => (
-            <Button
-              key={snap}
-              type="button"
-              size="sm"
-              active={settings.snap === snap}
-              aria-pressed={settings.snap === snap}
-              onClick={() => settings.set("snap", snap)}
-            >
-              <Localized name={`sequencer-import-snap-${snap}`} />
-            </Button>
-          ))}
-        </fieldset>
-      </div>
     </div>
   )
 }

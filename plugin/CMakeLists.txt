@@ -110,8 +110,11 @@ iplug_add_plugin(${PUNCHER_PLUGIN_NAME}
     EngineRunner.h
     HostTransport.cpp
     HostTransport.h
+    IdlePump.cpp
+    IdlePump.h
     StateChunk.cpp
     StateChunk.h
+    VoiceBuses.h
     VoiceLinks.cpp
     VoiceLinks.h
     VoicePorts.cpp

@@ -59,6 +59,10 @@ void RunAuditionChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplic
 void RunVoiceOutputChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                           const char* fixture, const char* documents);
 
+/** The per-voice VST3 event outputs (VoiceBuses.h), VoiceBusChecks.cpp. */
+void RunVoiceBusChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                       const char* fixture, const char* documents);
+
 /** Voices to existing MIDI ports (#516), VoicePortChecks.cpp. */
 void RunVoicePortChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                         const char* fixture, const char* documents);

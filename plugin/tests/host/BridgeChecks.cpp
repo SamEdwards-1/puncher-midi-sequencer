@@ -46,6 +46,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace Steinberg;
@@ -71,12 +72,17 @@ struct Instance
 constexpr int kBlock = 512;
 constexpr double kRate = 48000.;
 
-bool Create(VST3::Hosting::Module& module, HostApplication& host, Instance& inst)
+/** `offThread`: the instance is made on a thread that runs no message loop
+ *  and ends at once, as FL Studio seems to (IdlePump.h): iPlug2's idle timer,
+ *  made in the constructor, then never fires. */
+bool Create(VST3::Hosting::Module& module, HostApplication& host, Instance& inst, bool offThread = false)
 {
   for (auto& info : module.getFactory().classInfos())
   {
     if (info.category() != kVstAudioEffectClass) continue;
-    inst.component = module.getFactory().createInstance<IComponent>(info.ID());
+    const auto make = [&] { inst.component = module.getFactory().createInstance<IComponent>(info.ID()); };
+    if (offThread) std::thread(make).join();
+    else make();
     break;
   }
   if (!inst.component || inst.component->initialize(&host) != kResultOk) return false;
@@ -294,6 +300,8 @@ int ChildWindows(HWND parent)
 struct EditorCycle
 {
   bool handshake = false;
+  bool fills = false;  // the webview's window is the parent's client size
+  int webviewWidth = 0, webviewHeight = 0;
   bool closedClean = false;
   int64 revision = -1;
 };
@@ -316,6 +324,19 @@ EditorCycle OpenAndClose(HostApplication& host, Instance& inst, HWND parent, int
     // let a fresh editor's first patch, or any stray message, arrive
     PumpUntil([] { return false; }, 300);
     cycle.revision = Status(host, inst)["revision"];
+    // no onSize was ever sent (FL Studio sends none on opening): the
+    // webview's own window, the parent's one child, must still fill it
+    if (const HWND child = GetWindow(parent, GW_CHILD))
+    {
+      RECT client{}, inner{};
+      GetClientRect(parent, &client);
+      GetWindowRect(child, &inner);
+      cycle.webviewWidth = inner.right - inner.left;
+      cycle.webviewHeight = inner.bottom - inner.top;
+      // iPlug2's GetScaledRect adds a pixel, and rounding may add one more
+      cycle.fills = cycle.webviewWidth >= client.right && cycle.webviewWidth <= client.right + 2 &&
+                    cycle.webviewHeight >= client.bottom && cycle.webviewHeight <= client.bottom + 2;
+    }
     view->removed();
   }
   view->release();
@@ -387,7 +408,7 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
   auto message = NewMessage(host, "PuncherBridgeStatus");
   if (!message || connection.notify(message) != kResultOk) return status;
   for (const char* key : {"revision", "epoch", "hellos", "accepted", "rejected", "resyncs",
-                          "connected", "hasEngine", "webviewsOpen", "webviewsOpened",
+                          "connected", "hasEngine", "webviewsOpen", "webviewsOpened", "timerTicks", "pumpTicks",
                           "editorBundle", "editorIndexExists",
                           // saved state (#429)
                           "bridgeRestores", "stateRestores", "stateRestoreFailures",
@@ -469,6 +490,29 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
     Check(first.handshake, "editor 1: WebView2 loads the bundled editor and it says hello");
     Check(first.revision == 1, "editor 1: a fresh instance adopts the editor's first patch (revision 1)");
     Check(first.closedClean, "editor 1: closing leaves no webview, session or child window");
+    char sized[160];
+    snprintf(sized, sizeof(sized),
+             "editor 1: with no resize from the host, the webview fills the window (%d x %d)",
+             first.webviewWidth, first.webviewHeight);
+    Check(first.fills, sized);
+    // FL Studio (2026-12-13): no idle tick ever ran. An instance whose
+    // constructor's thread never pumps must idle once its editor is open.
+    Instance fl;
+    if (Create(module, host, fl, true))
+    {
+      const EditorCycle cycle = OpenAndClose(host, fl, parent, 45000);
+      Check(cycle.handshake && cycle.fills,
+            "made off the message thread: the editor opens, says hello and fills the window");
+      auto s = Status(host, fl);
+      snprintf(sized, sizeof(sized),
+               "made off the message thread: iPlug2's timer never ticks, and the idle pump does "
+               "(timer %lld, pump %lld)",
+               static_cast<long long>(s["timerTicks"]), static_cast<long long>(s["pumpTicks"]));
+      Check(s["timerTicks"] == 0 && s["pumpTicks"] > 0, sized);
+      Destroy(fl);
+    }
+    else
+      Check(false, "made off the message thread: create an instance");
   }
   lockstep.Run(20);
 
