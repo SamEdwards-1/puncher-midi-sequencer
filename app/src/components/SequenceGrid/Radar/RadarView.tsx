@@ -2,7 +2,6 @@ import { chordOfNotes, gridWidth } from "@midiseq/core"
 import { ReactNode, RefObject, useEffect, useMemo, useRef } from "react"
 import { usePatch } from "../../../hooks/usePatch"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
-import { Choices } from "../../Strip/Strip"
 import { ToolbarButton } from "../../ui/Button"
 import { PlayIcon } from "../../ui/mdi"
 import { IntervalDetail, IntervalRadar, sameIntervals } from "./IntervalRadar"
@@ -30,7 +29,7 @@ interface Props {
   playing: number | null
   busy: boolean
   lens: Lens
-  onLens: (lens: Lens) => void
+  panelId: string
   fifths: boolean
   onFifths: (value: boolean) => void
   onSelect: (index: number) => void
@@ -44,7 +43,7 @@ export function RadarView({
   playing,
   busy,
   lens,
-  onLens,
+  panelId,
   fifths,
   onFifths,
   onSelect,
@@ -120,20 +119,13 @@ export function RadarView({
   }
 
   return (
-    <div className="radar-view" data-lens={lens}>
-      <div className="flex justify-center pb-panel">
-        <Choices<Lens>
-          label={localized["sequencer-radar"]}
-          value={lens}
-          onPick={onLens}
-          options={[
-            { value: "pitch", text: localized["sequencer-radar-pitch"] },
-            { value: "interval", text: localized["sequencer-radar-interval"] },
-            { value: "motion", text: localized["sequencer-radar-motion"] },
-            { value: "scale", text: localized["wheel-title"] },
-          ]}
-        />
-      </div>
+    <div
+      className="radar-view"
+      data-lens={lens}
+      role="tabpanel"
+      id={panelId}
+      aria-labelledby={`${panelId}-${lens}`}
+    >
       {lens === "scale" && (
         <ScaleWheel
           key={JSON.stringify(scale)}

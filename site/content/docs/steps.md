@@ -15,7 +15,7 @@ Audition step also makes the editor follow playback. Turn it off to keep a parti
 
 ## Read the notes with Radar {#radar}
 
-Use **Grid / Radar** beside **Audition step** to switch views. Grid is the default; Radar remembers your last lens during the session. Switching keeps your selection, edits, playback and undo history. Select a numbered step to inspect it in the detail and edit its notes in the usual editor. On small screens the detail sits below the chart.
+Choose **Grid**, **Pitch classes**, **Intervals**, **Voice leading** or **Scale wheel** from the tabs above the steps. Grid opens first. With the tabs focused, use the arrow keys to switch views or Home and End to jump to the first or last tab. Your selection, saved edits, playback and undo history stay in place. On small screens the detail sits below the chart.
 
 - **Pitch classes** places C at the top and connects the notes clockwise. Choose **Chromatic / Fifths** for semitone or perfect-fifth order. Octave doubles share a point; one pitch is a dot and two form a line. An extra ring marks the chord root. A slash and color mark notes outside the selected scale; without a scale there are no exceptions. The detail names notes shared with the previous step and any scale exceptions.
 - **Intervals** counts pairs of distinct pitch classes on six axes, from 1 to 6 semitones. Each pair uses the shorter distance: a perfect fifth counts as 5, alongside a perfect fourth. Octave doubles add no pairs, and each tritone counts once. Select a count to read its exact note pairs. An equals sign marks steps with the same six counts; **Dm7** and **Am7** match even though their roots differ. Equal counts do not identify a unique chord. Empty and single-pitch steps have no pairs and do not match.
