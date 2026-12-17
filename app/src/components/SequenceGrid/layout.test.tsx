@@ -33,13 +33,14 @@ const scroll = () => {
 
 // jsdom lays nothing out, so the column is given a height: 800, from 100 to
 // 900 down the window. Given no width, the grid uses 85px-wide steps, 6 px
-// apart, and breathes 42 px above and below them.
+// apart, with a 42 px header and 16 px between the pads and each row.
 const COLUMN = { top: 100, height: 800 }
 const PHI = 1.618034
 const layerAtWidth = (width: number, columns: number, rows: number) =>
   ((width - (columns - 1) * 6) / columns / PHI) * rows +
   (rows - 1) * 6 +
   42 +
+  16 +
   16
 const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
 // the view under the sequence row, which jsdom gives no height
@@ -143,7 +144,7 @@ describe("the room round the grid", () => {
     const step = (name: string) =>
       Number(css.match(new RegExp(`--midiseq-space-${name}:\\s*(\\d+)px`))?.[1])
     expect(GRID_GAP).toBe(step("group"))
-    expect(GRID_BREATHING).toBe(step("grid"))
+    expect(GRID_BREATHING).toBe(step("grid") + step("panel"))
     expect(GRID_BREATHING_BELOW).toBe(step("panel"))
   })
 
