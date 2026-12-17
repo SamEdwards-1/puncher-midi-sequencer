@@ -56,7 +56,7 @@ alone, called by the test harness, not by a DAW.
 - The thread runs at time-critical priority, as a DAW's audio thread does.
 - Not timed: the VST3 shell around it (IPlug's `ProcessBlock`, parameter
   queues, the host's event list), Live's or REAPER's own audio threads (the
-  host matrix's dropout rows and B4), several instances on parallel threads
+  host matrix's check 17), several instances on parallel threads
   (each instance is independent, with no shared state: `HostSmokeTest`
   isolation checks), the editor's webview (main thread only).
 - The 8-instance rows process every instance in turn in each block, as one

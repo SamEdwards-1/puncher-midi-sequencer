@@ -6,15 +6,15 @@ Agents never install into a DAW folder, launch a DAW or drive one.
 
 | File | What |
 | --- | --- |
-| [HOST-MATRIX.md](HOST-MATRIX.md) | **Start here for a pass:** every open Live, REAPER and packaging row in one ordered sitting, gates (L1–L4) first (#431) |
+| [HOST-MATRIX.md](HOST-MATRIX.md) | **Start here for a pass:** the 19 checks still open in Live 11, with Live started normally. Nothing else is needed for a pass |
 | [feature-inventory.md](feature-inventory.md) | Every musical feature, how the plug-in covers it, and the test that proves parity (#431) |
 | [budgets.md](budgets.md) | Native-vs-TypeScript parity through the plug-in path, callback time and memory (#431, agent-measured) |
-| [live11/CHECKLIST.md](live11/CHECKLIST.md) | Ableton Live 11 Suite pass, L1–L10, exact steps |
-| [live11/RESULTS.md](live11/RESULTS.md) | Live results table (fill in from the pass) |
-| [reaper/CHECKLIST.md](reaper/CHECKLIST.md) | REAPER pass, the same items where they apply |
+| [live11/CHECKLIST.md](live11/CHECKLIST.md) | The long form of every Live row ever written, with the debug switches. Reference for diagnosing a failed check; not a pass to work through |
+| [live11/RESULTS.md](live11/RESULTS.md) | Live results: the 2026-10-26 pass, and the HOST-MATRIX.md checks as the user reports them |
+| [reaper/CHECKLIST.md](reaper/CHECKLIST.md) | REAPER steps, for telling a plug-in fault from a Live one. Not part of a pass |
 | [reaper/RESULTS.md](reaper/RESULTS.md) | REAPER results table |
 | [validator/](validator/) | SDK validator + HostSmokeTest output per build variant (`release.txt`: the release config, host checks only) |
-| [packaging/CHECKLIST.md](packaging/CHECKLIST.md) | Clean-machine install, upgrade, rollback, uninstall, WebView2-missing pass (#432) |
+| [packaging/CHECKLIST.md](packaging/CHECKLIST.md) | Clean-machine install, upgrade, rollback, uninstall, WebView2-missing pass (#432). Run once, before the release (#433) |
 | [packaging/RESULTS.md](packaging/RESULTS.md) | Package results table |
 
 Keep evidence small: paste the host report text, short notes and at most a

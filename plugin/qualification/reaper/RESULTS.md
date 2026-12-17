@@ -72,7 +72,7 @@ decided by the Live 11 results.
 
 ## Bypass and unload (#431)
 
-Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (REAPER).
+Steps: [CHECKLIST.md](CHECKLIST.md). REAPER is no longer part of a pass (HOST-MATRIX.md, "Cut from the old matrix"); these rows stay for diagnosis.
 
 | # | Check | Result |
 | --- | --- | --- |

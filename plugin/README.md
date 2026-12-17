@@ -571,8 +571,10 @@ output**, which plays one voice of a main. Per-voice event output ports
 don't do it in Live: a build offering five had Live 11.3.43 list one name and
 never activate the other four (`qualification/live11/RESULTS.md`); they
 exist for hosts that do show them ([Voice buses](#voice-buses)). OS
-virtual MIDI ports made by the plug-in failed too: Live renames them
-"MIDI-out (Port N)", and no MIDI reached it (same file). What one Puncher
+virtual MIDI ports made by the plug-in failed too: Live renames every
+teVirtualMIDI port "MIDI-out (Port N)". No MIDI reached it in that test, but
+ports without Puncher's code went silent the same way, so delivery isn't
+settled (same file). What one Puncher
 uses instead is [Voice ports](#voice-ports-516), ports already on the
 computer.
 
