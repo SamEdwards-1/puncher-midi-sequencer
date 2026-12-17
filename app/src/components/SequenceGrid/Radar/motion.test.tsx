@@ -48,6 +48,39 @@ describe("voice leading", () => {
     expect(motionInto(steps, 16)?.previous).toBe(15)
     expect(motionInto([[60]], 0)?.total).toBe(0)
   })
+  it("keeps pagination above the wheel and announces the page without a caption below", () => {
+    const { container } = render(
+      <MotionRadar
+        steps={Array.from({ length: 17 }, () => [60])}
+        selected={16}
+        playing={null}
+        onSelect={vi.fn()}
+        renderStep={() => null}
+      />,
+    )
+    const pages = screen.getByRole("navigation", { name: "Sequence pages" })
+    expect(container.querySelector(".motion-tools")).toContainElement(pages)
+    expect(screen.getByText("Page 2 of 2")).toHaveClass("sr-only")
+    expect(screen.getByText(/Each ring adds/)).toHaveClass("sr-only")
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled()
+  })
+  it("keeps the stacked comparison collapsed until the step route is opened", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    try {
+      render(<MotionDetail steps={[[60], [62]]} selected={1} />)
+      const route = screen.getByText(/Step 01 → Step 02/)
+      const details = route.closest("details")
+      expect(details).not.toHaveAttribute("open")
+      fireEvent.click(route)
+      expect(details).toHaveAttribute("open")
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
   it("pages the rim without dropping host controls or confusing selection with playback", () => {
     const select = vi.fn()
     const { rerender } = render(

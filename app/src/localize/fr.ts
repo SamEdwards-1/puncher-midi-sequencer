@@ -13,6 +13,20 @@ const fr: Translation = {
     "La séquence a changé. Vérifiez l’aperçu et importez à nouveau.",
   "sequencer-preview-pending": "Préparation de l’aperçu…",
   "sequencer-preview-unavailable": "Aperçu indisponible",
+  "morph-neighbors": "Déplacer une note d’un demi-ton",
+  "morph-movement": "Mouvement",
+  "morph-tension": "Tension",
+  "morph-voice":
+    "Déplacez un point ou utilisez − / + pour modifier la disposition des mêmes classes de hauteur.",
+  "morph-harmony":
+    "Déplacez un point ou utilisez − / + pour modifier les intervalles du pas.",
+  "morph-score":
+    "Chaque paire de classes de hauteur vaut 2 pour un demi-ton ou un triton, 1 pour un ton, renversements compris.",
+  "morph-rings":
+    "Points par cercle · {count}. × indique un pas vide ou inactif.",
+  "morph-apply": "Appliquer au pas",
+  "morph-busy": "Arrêtez la lecture ou l’enregistrement pour modifier.",
+  "morph-none": "Choisissez un pas avec un point mobile.",
   "motion-title": "Conduite des voix",
   "motion-grid-order": "Ordre de la grille · dernière étape → première étape",
   "motion-rings":

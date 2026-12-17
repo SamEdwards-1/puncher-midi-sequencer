@@ -13,6 +13,18 @@ const ja: Translation = {
     "シーケンスが変更されました。プレビューを確認して再度インポートしてください。",
   "sequencer-preview-pending": "プレビューを準備中…",
   "sequencer-preview-unavailable": "プレビューを表示できません",
+  "morph-neighbors": "1音だけ半音移動",
+  "morph-movement": "移動量",
+  "morph-tension": "緊張度",
+  "morph-voice":
+    "点をドラッグするか − / + で音の種類を保ちながら配置を変えます。",
+  "morph-harmony": "点をドラッグするか − / + でステップ内の音程を変えます。",
+  "morph-score":
+    "ピッチクラスの組ごとに半音と三全音は2点、全音は1点。転回音程も含みます。",
+  "morph-rings": "1目盛りは{count}点。× は空または無効なステップです。",
+  "morph-apply": "ステップに適用",
+  "morph-busy": "編集するには再生または録音を停止してください。",
+  "morph-none": "動かせる点のあるステップを選択してください。",
   "motion-title": "声部進行",
   "motion-grid-order": "グリッド順 · 最後のステップ → 最初のステップ",
   "motion-rings": "各リングは {count} 半音を表します。",

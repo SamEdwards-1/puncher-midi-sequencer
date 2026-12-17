@@ -13,6 +13,20 @@ const sk: Translation = {
     "Sekvencia sa zmenila. Skontrolujte náhľad a importujte znova.",
   "sequencer-preview-pending": "Pripravuje sa ukážka…",
   "sequencer-preview-unavailable": "Ukážka nie je k dispozícii",
+  "morph-neighbors": "Posunúť jeden tón o poltón",
+  "morph-movement": "Pohyb",
+  "morph-tension": "Napätie",
+  "morph-voice":
+    "Potiahnutím bodu alebo pomocou − / + zmeníte polohu hlasov pri zachovaní tónových tried.",
+  "morph-harmony":
+    "Potiahnutím bodu alebo pomocou − / + zmeníte intervaly v kroku.",
+  "morph-score":
+    "Každá dvojica tónových tried má hodnotu 2 za poltón alebo tritón a 1 za celý tón vrátane obratov.",
+  "morph-rings":
+    "Body na kruh · {count}. × označuje prázdny alebo neaktívny krok.",
+  "morph-apply": "Použiť na krok",
+  "morph-busy": "Pred úpravou zastavte prehrávanie alebo nahrávanie.",
+  "morph-none": "Vyberte krok s pohyblivým bodom.",
   "motion-title": "Vedenie hlasov",
   "motion-grid-order": "Poradie mriežky · posledný krok → prvý krok",
   "motion-rings": "Každý kruh pridáva {count} poltónov.",

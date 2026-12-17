@@ -161,6 +161,8 @@ export default class RootStore {
     // work, rather than being lost.
     const recovered = this.autoSave.restore()
     if (recovered !== null) {
+      // A null scale in the recovery copy means the user chose Chromatic.
+      this.sequencerStore.initialScaleHandled = true
       this.sequencerStore.patch = withPatchName(recovered)
       this.sequencerStore.isSaved = false
     }

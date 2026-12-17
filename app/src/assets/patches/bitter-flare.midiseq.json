@@ -1052,7 +1052,7 @@
       {
         "enabled": true,
         "pace": "8th",
-        "length": 0.8,
+        "length": 0.6,
         "rule": "lowest",
         "transposeAmt": -12,
         "transposeFit": "up",
@@ -1062,16 +1062,7 @@
             "on": true,
             "articulation": "none",
             "accent": "none",
-            "velocityOffset": 0,
-            "ratchet": 1,
-            "probability": 100,
-            "condition": "always"
-          },
-          {
-            "on": false,
-            "articulation": "none",
-            "accent": "none",
-            "velocityOffset": 0,
+            "velocityOffset": 12,
             "ratchet": 1,
             "probability": 100,
             "condition": "always"
@@ -1098,7 +1089,16 @@
             "on": true,
             "articulation": "none",
             "accent": "none",
-            "velocityOffset": 0,
+            "velocityOffset": -26,
+            "ratchet": 1,
+            "probability": 100,
+            "condition": "always"
+          },
+          {
+            "on": true,
+            "articulation": "none",
+            "accent": "none",
+            "velocityOffset": 6,
             "ratchet": 1,
             "probability": 100,
             "condition": "always"
@@ -1122,10 +1122,10 @@
             "condition": "always"
           },
           {
-            "on": false,
+            "on": true,
             "articulation": "none",
             "accent": "none",
-            "velocityOffset": 0,
+            "velocityOffset": -20,
             "ratchet": 1,
             "probability": 100,
             "condition": "always"
@@ -1205,7 +1205,7 @@
         ],
         "velocity": 100,
         "channel": 2,
-        "program": 0
+        "program": 38
       },
       {
         "enabled": true,

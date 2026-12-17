@@ -123,7 +123,11 @@ export type BinaryRootFields = Partial<
 >
 export type BinaryPatchChange =
   | { kind: "root"; fields: BinaryRootFields }
-  | { kind: "voice"; index: VoiceIndex; fields: Partial<VoiceJSON> }
+  | {
+      kind: "voice"
+      index: VoiceIndex
+      fields: Partial<Omit<VoiceJSON, "scale">>
+    }
   | { kind: "modOut"; index: number; fields: Partial<ModOutJSON> }
   | {
       kind: "step"

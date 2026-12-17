@@ -4,7 +4,7 @@ import {
   PatchJSON,
   setStepNotes,
 } from "@midiseq/core"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   centreX,
@@ -39,7 +39,7 @@ const setup = (
 describe("recording into the editor", () => {
   afterEach(() => vi.useRealTimers())
   const openTab = () =>
-    screen
+    within(screen.getByRole("tablist", { name: "Velocity & CCs" }))
       .getAllByRole("tab")
       .find((tab) => tab.getAttribute("aria-selected") === "true")
       ?.textContent?.trim()
@@ -155,7 +155,7 @@ describe("changing the pace under an envelope", () => {
 
 describe("clicking between steps", () => {
   const openTab = () =>
-    screen
+    within(screen.getByRole("tablist", { name: "Velocity & CCs" }))
       .getAllByRole("tab")
       .find((tab) => tab.getAttribute("aria-selected") === "true")
       ?.textContent?.trim()

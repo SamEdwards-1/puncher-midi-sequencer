@@ -1,5 +1,36 @@
 .motion-radar, .motion-detail { min-width: 0; color: var(--midiseq-fg); }
-.motion-orbit { position: relative; width: 100%; aspect-ratio: 1; }
+.motion-radar {
+  --wheel-size: clamp(23rem, 43vh, 25rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--wheel-size) minmax(0, 1fr);
+  grid-template-areas: "tools orbit detail" "edit orbit detail";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
+}
+.motion-orbit { grid-area: orbit; position: relative; width: min(100%, var(--wheel-size)); aspect-ratio: 1; justify-self: center; }
+.motion-detail { grid-area: detail; }
+.motion-detail summary { cursor: pointer; }
+.morph-panel { grid-area: edit; min-width: 0; }
+.morph-panel p { margin: 0; }
+.motion-tools { grid-area: tools; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--midiseq-space-group); }
+@container (width < 61rem) {
+  .motion-radar {
+    grid-template-columns: minmax(0, 1fr) var(--wheel-size);
+    grid-template-areas: "tools orbit" "edit orbit" "detail orbit";
+    grid-template-rows: auto auto 1fr;
+  }
+  .motion-detail { padding-block: var(--midiseq-space-strip); }
+}
+@container (width < 44rem) {
+  .motion-radar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "tools" "orbit" "edit" "detail";
+    grid-template-rows: auto;
+    max-width: 27rem;
+    margin-inline: auto;
+  }
+}
 .motion-chart { display: block; width: 100%; height: 100%; overflow: visible; }
 .motion-ring { stroke: var(--midiseq-fg); opacity: .22; fill: none; }
 .motion-trace { stroke: var(--midiseq-fg); stroke-width: 2.5; fill: none; }
@@ -11,21 +42,51 @@
 .motion-total { fill: var(--midiseq-fg); font-size: 22px; font-weight: 700; }
 .motion-pad { position: absolute; transform: translate(-50%, -50%); width: clamp(2.75rem, 11%, 4rem); }
 .motion-pad > * { width: 100%; min-height: 2.75rem; }
-.motion-caption { font-size: .75rem; line-height: 1.5; margin: .5rem 0; }
-.motion-pages, .motion-summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
-.motion-pages button, .motion-hear { color: var(--midiseq-fg); background: var(--midiseq-background); border: 1px solid var(--midiseq-fg); border-radius: .3rem; padding: .5rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
-.motion-pages button:disabled, .motion-hear:disabled { opacity: .45; cursor: default; }
-.motion-pages button:focus-visible, .motion-hear:focus-visible { outline: 2px solid var(--midiseq-fg); outline-offset: 3px; }
-.motion-detail h3 { font-size: 1rem; margin: 0 0 .75rem; }
+.motion-pages { display: flex; align-items: center; gap: var(--midiseq-space-label); white-space: nowrap; }
+.motion-pages button:disabled { opacity: .4; }
 .motion-route { font-size: .8rem; }
-.motion-summary { font-size: .8rem; }
-.motion-summary strong { font-size: 1.2rem; }
+.motion-summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .8rem; }
+.motion-summary strong { font-size: 1rem; }
 .motion-slope { width: 100%; display: block; }
 .motion-slope text { fill: var(--midiseq-fg); font-size: 12px; font-weight: 600; }
 .motion-rise, .motion-fall, .motion-hold { color: var(--midiseq-fg); }
-.motion-pairs { list-style: none; padding: 0; margin: .5rem 0; font-size: .75rem; line-height: 1.7; }
 .motion-unavailable { font-size: .85rem; line-height: 1.6; }
-.motion-hear { margin-top: .75rem; }
-.motion-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .motion-slope-scroll { max-height: 20rem; overflow-y: auto; }
+.morph-hit { position:absolute; transform:translate(-50%, -50%); width:max(4%, 18px); aspect-ratio:1; border-radius:50%; cursor:grab; touch-action:none; user-select:none; }
+.morph-hit:hover, .morph-hit:active { box-shadow:inset 0 0 0 1px var(--radar-ink); }
+.morph-hit:active { cursor: grabbing; }
+.morph-stop { fill: var(--midiseq-background); stroke: var(--radar-ink); stroke-width: 2; }
+.morph-pitches { word-spacing:.4em; min-height:1.3em; }
+.morph-lattice { display:grid; gap:.25rem; margin-top:.4rem; max-height:12rem; overflow:auto; }
+.morph-row { display:grid; grid-template-columns:minmax(0,1fr) 4.5rem minmax(0,1fr); align-items:center; }
+.morph-row > span { text-align:center; }
+.morph-row > span:nth-child(2) { display:flex; gap:.35rem; align-items:center; justify-content:center; font-weight:700; }
+.morph-row > span:nth-child(2)::before, .morph-row > span:nth-child(2)::after { content:""; height:1px; flex:1; background:var(--midiseq-fg); opacity:.45; }
+.morph-row button { justify-content:space-between; flex-wrap:wrap; padding-inline:.4rem; }
+.morph-row b { font-weight:500; }
+.morph-row button:focus-visible { outline-offset:-3px; }
+.morph-row button:first-child { flex-direction:row-reverse; }
+.morph-row button span { white-space:nowrap; }
+
+/* Only the plot enters on a page change. Pad targets and keyboard focus stay put. */
+@media (prefers-reduced-motion: no-preference) {
+  .motion-chart {
+    animation: motion-arrive 360ms cubic-bezier(.2, 0, 0, 1);
+  }
+  .motion-selected {
+    transform-origin: 300px 300px;
+    animation: motion-arrive 180ms cubic-bezier(.2, 0, 0, 1);
+  }
+  /* A drag must track the pointer immediately, even during a transition. */
+  .motion-orbit:not(:has(.morph-hit:active)) {
+    --motion-glide: 220ms cubic-bezier(.2, 0, 0, 1);
+  }
+  .motion-trace { transition: d var(--motion-glide); }
+  .motion-point { transition: cx var(--motion-glide), cy var(--motion-glide), r 150ms ease-out; }
+  .morph-hit { transition: left var(--motion-glide), top var(--motion-glide); }
+}
+@keyframes motion-arrive {
+  from { transform: scale(.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}

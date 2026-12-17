@@ -8,7 +8,7 @@ import {
 import { FC } from "react"
 import { useFormat } from "../../../localize/useLocalization"
 import { scaleLabel } from "../../../theory/scales"
-import { Button, ButtonGroup } from "../../ui/Button"
+import { Button } from "../../ui/Button"
 
 export interface PitchRadarProps {
   notes: readonly number[]
@@ -103,6 +103,7 @@ const PitchPlot: FC<PitchRadarProps & { labeled?: boolean }> = ({
       })}
       {occupied.length > 2 && (
         <polygon
+          key={points}
           data-order={occupied.join(",")}
           points={points}
           fill={INK}
@@ -114,6 +115,7 @@ const PitchPlot: FC<PitchRadarProps & { labeled?: boolean }> = ({
       )}
       {occupied.length === 2 && (
         <polyline
+          key={points}
           data-order={occupied.join(",")}
           points={points}
           fill="none"
@@ -196,11 +198,14 @@ export const PitchDetail: FC<
   const outside =
     scale === null ? [] : pitches.filter((pitch) => !inScale(scale, pitch))
   return (
-    <div className="flex min-w-0 flex-col gap-strip text-small text-fg">
-      <div className="flex flex-wrap justify-end">
-        <ButtonGroup aria-label={say("radar-pitch-order")}>
+    <>
+      <div className="radar-info">
+        <fieldset
+          className="m-0 flex min-w-0 flex-wrap gap-strip border-0 p-0"
+          aria-label={say("radar-pitch-order")}
+        >
           <Button
-            size="sm"
+            size="pill"
             active={!fifths}
             aria-pressed={!fifths}
             onClick={() => onFifths(false)}
@@ -208,46 +213,46 @@ export const PitchDetail: FC<
             {say("radar-pitch-chromatic")}
           </Button>
           <Button
-            size="sm"
+            size="pill"
             active={fifths}
             aria-pressed={fifths}
             onClick={() => onFifths(true)}
           >
             {say("radar-pitch-fifths")}
           </Button>
-        </ButtonGroup>
+        </fieldset>
+        <div className="flex flex-wrap gap-strip">
+          <span>
+            <span aria-hidden="true">● </span>
+            {say("radar-pitch-tone")}
+          </span>
+          <span>
+            <span aria-hidden="true">◎ </span>
+            {say("radar-pitch-root")}
+          </span>
+          <span>
+            <span aria-hidden="true">⊘ </span>
+            {say("radar-pitch-outside")}
+          </span>
+        </div>
+        <p className="sr-only">{say("radar-pitch-guide")}</p>
+        <p className="m-0 border-t border-divider pt-strip">
+          {say("radar-pitch-shared", {
+            notes: names(shared) || say("radar-pitch-none"),
+          })}
+        </p>
+        <p className="m-0">
+          {scale === null
+            ? say("radar-pitch-unconstrained")
+            : say("radar-pitch-exceptions", {
+                scale: scaleLabel(scale, say),
+                notes: names(outside) || say("radar-pitch-none"),
+              })}
+        </p>
       </div>
-      <div className="aspect-square w-full">
+      <div className="radar-plot">
         <PitchPlot notes={notes} scale={scale} fifths={fifths} labeled />
       </div>
-      <div className="flex flex-wrap justify-center gap-strip">
-        <span>
-          <span aria-hidden="true">● </span>
-          {say("radar-pitch-tone")}
-        </span>
-        <span>
-          <span aria-hidden="true">◎ </span>
-          {say("radar-pitch-root")}
-        </span>
-        <span>
-          <span aria-hidden="true">⊘ </span>
-          {say("radar-pitch-outside")}
-        </span>
-      </div>
-      <p className="m-0">{say("radar-pitch-guide")}</p>
-      <p className="m-0 border-t border-divider pt-strip">
-        {say("radar-pitch-shared", {
-          notes: names(shared) || say("radar-pitch-none"),
-        })}
-      </p>
-      <p className="m-0">
-        {scale === null
-          ? say("radar-pitch-unconstrained")
-          : say("radar-pitch-exceptions", {
-              scale: scaleLabel(scale, say),
-              notes: names(outside) || say("radar-pitch-none"),
-            })}
-      </p>
-    </div>
+    </>
   )
 }

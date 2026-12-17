@@ -269,7 +269,10 @@ const LOWEST_ABOVE_KEY = 5
  * at three notes drops its fifth, because the seventh says more. The fourth of
  * a sus4 stands where a third would.
  */
-const chordTones = ({ intervals }: Chord, notes: number): number[] =>
+const chordTones = (
+  { intervals }: Pick<Chord, "intervals">,
+  notes: number,
+): number[] =>
   notes === 3 && intervals.length === 4
     ? [intervals[0], intervals[1], intervals[3]]
     : intervals.slice(0, notes)
@@ -280,7 +283,10 @@ const chordTones = ({ intervals }: Chord, notes: number): number[] =>
  * the root an octave up instead would land on a key the inversion already has
  * wherever the root is on top, leaving a step with three different notes.
  */
-const chordShapes = (chord: Chord, notes: number): number[][] => {
+const chordShapes = (
+  chord: Pick<Chord, "intervals">,
+  notes: number,
+): number[][] => {
   const tones = chordTones(chord, notes)
   return tones.map((_, inversion) => {
     const shape = [
@@ -293,7 +299,11 @@ const chordShapes = (chord: Chord, notes: number): number[][] => {
 
 // the shape's placements whose lowest note is in range: one, or two at the
 // pitch class the span holds twice
-const placements = (chord: Chord, shape: number[], key: number): number[][] => {
+const placements = (
+  chord: Pick<Chord, "root">,
+  shape: number[],
+  key: number,
+): number[][] => {
   const lowest = chord.root + shape[0]
   const below = pitchClass(lowest + LOWEST_BELOW_KEY) - LOWEST_BELOW_KEY
   const offsets = below + 12 <= LOWEST_ABOVE_KEY ? [below, below + 12] : [below]
@@ -313,6 +323,13 @@ const rootPosition = (chord: Chord, notes: number, key: number): number[] => {
 const movement = (from: number[], to: number[]) =>
   to.reduce((sum, note, index) => sum + Math.abs(note - from[index]), 0)
 
+/** All inversions considered by Smooth. The root is relative to the MIDI key. */
+export const progressionVoicings = (
+  chord: Pick<Chord, "root" | "intervals">,
+  notes: number,
+  key: number,
+) => chordShapes(chord, notes).flatMap((shape) => placements(chord, shape, key))
+
 // the placement moving least from the chord before, lowest to lowest and so
 // on; a tie goes to the lower one
 const smoothest = (
@@ -321,14 +338,12 @@ const smoothest = (
   key: number,
   before: number[],
 ): number[] =>
-  chordShapes(chord, notes)
-    .flatMap((shape) => placements(chord, shape, key))
-    .reduce((best, each) => {
-      const difference = movement(before, each) - movement(before, best)
-      return difference < 0 || (difference === 0 && each[0] < best[0])
-        ? each
-        : best
-    })
+  progressionVoicings(chord, notes, key).reduce((best, each) => {
+    const difference = movement(before, each) - movement(before, best)
+    return difference < 0 || (difference === 0 && each[0] < best[0])
+      ? each
+      : best
+  })
 
 /**
  * One sorted list of notes per chord. Smooth starts in root position and takes
