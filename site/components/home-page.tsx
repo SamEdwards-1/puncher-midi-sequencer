@@ -24,6 +24,23 @@ import { Footer } from "./footer"
 import { SearchTrigger } from "./header"
 import { LaunchButton } from "./launch-button"
 import { Screenshot } from "./screenshot"
+import { ShowcaseImages } from "./showcase-images"
+
+type Capture = {
+  media: string
+  copy: Record<SiteLanguage, { label?: string; alt: string }>
+}
+
+function captures(
+  feature: Capture & { alternates?: Capture[] },
+  lang: SiteLanguage,
+) {
+  return [feature, ...(feature.alternates ?? [])].map(({ media, copy }) => ({
+    src: `/showcase/${media}`,
+    label: copy[lang].label,
+    alt: copy[lang].alt,
+  }))
+}
 
 // the start cards' numbers, icons and guides, beside their words
 const CARDS = [
@@ -131,15 +148,11 @@ export function HomePage({ lang }: { lang: SiteLanguage }) {
             </Link>
           </div>
           {media.endsWith(".png") ? (
-            <a href={media}>
-              <Image
-                className="h-auto w-full rounded-xl"
-                src={media}
-                width={showcase.width}
-                height={showcase.height}
-                alt={copy.alt}
-              />
-            </a>
+            <ShowcaseImages
+              images={captures(showcase, lang)}
+              width={showcase.width}
+              height={showcase.height}
+            />
           ) : (
             <video
               className="w-full rounded-xl"
