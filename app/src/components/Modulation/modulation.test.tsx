@@ -50,7 +50,7 @@ const typeInto = (label: string, text: string) => {
   fireEvent.keyDown(field, { key: "Enter" })
 }
 const selectedTab = () =>
-  screen
+  within(screen.getByRole("tablist", { name: "Velocity & CCs" }))
     .getAllByRole("tab")
     .filter((tab) => tab.getAttribute("aria-selected") === "true")
     .map((tab) => tab.textContent)
