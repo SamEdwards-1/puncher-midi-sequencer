@@ -43,6 +43,9 @@ const layerAtWidth = (width: number, columns: number, rows: number) =>
   16 +
   16
 const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
+// Voice leading's wheel at its smallest, 23rem, and the room round it: the
+// least the four views' shared height can be
+const SHARED = 23 * 16 + 42 + 16 + 16
 // the view under the sequence row, which jsdom gives no height
 const VIEW = COLUMN.height
 
@@ -70,6 +73,7 @@ const show = (
   })
   rootStore.sequencerStore.patch = patch
   render(<App rootStore={rootStore} />)
+  return rootStore
 }
 
 afterEach(() => {
@@ -148,6 +152,34 @@ describe("the room round the grid", () => {
     expect(GRID_BREATHING_BELOW).toBe(step("panel"))
   })
 
+  it("keeps one height from view to view, and as the step count changes", () => {
+    const rootStore = show({ ...createDefaultPatch(), size: 16 }, 800)
+    const views = ["Grid", "Pitch classes", "Intervals", "Voice leading"]
+    const heights = () =>
+      views.map((name) => {
+        fireEvent.click(screen.getByRole("tab", { name }))
+        return (frame().parentElement as HTMLElement).style.height
+      })
+    const resize = (size: number) =>
+      act(() => {
+        rootStore.sequencerStore.patch = {
+          ...rootStore.sequencerStore.patch,
+          size,
+        }
+      })
+    const all = (height: number) => views.map(() => `${height}px`)
+
+    expect(heights()).toEqual(all(SHARED))
+    // 64 steps need more than the wheel, so they set it for every view,
+    // though the change is made from Voice leading
+    resize(64)
+    expect(heights()).toEqual(all(layerAtWidth(8 * 85 + 7 * 6, 8, 8)))
+    resize(4)
+    expect(heights()).toEqual(all(SHARED))
+    // the view outlives the app, so the next test would open on this one
+    fireEvent.click(screen.getByRole("tab", { name: "Grid" }))
+  })
+
   describe("left to the editors under it", () => {
     const rect = (top: number, height: number) =>
       ({ top, bottom: top + height, height }) as DOMRect
@@ -172,9 +204,9 @@ describe("the room round the grid", () => {
     it("starts the grid no taller than leaves them all in view", () => {
       // as wide as gives it 60% of the column, 480
       show({ ...createDefaultPatch(), size: 4 }, 1200)
-      measure(400)
+      measure(340)
       expect(frame().style.getPropertyValue("--grid-height")).toBe(
-        `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 400px - var(--grid-scroll))`,
+        `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 460px - var(--grid-scroll))`,
       )
     })
 
@@ -186,12 +218,12 @@ describe("the room round the grid", () => {
       )
     })
 
-    it("never starts the grid under its smallest", () => {
+    it("never starts the grid under the height its four views share", () => {
       show({ ...createDefaultPatch(), size: 4 }, 1200)
       const smallest = layerAtWidth(2 * 85 + 6, 2, 2)
       measure(780)
       expect(frame().style.getPropertyValue("--grid-height")).toBe(
-        `max(${smallest}px, ${smallest}px - var(--grid-scroll))`,
+        `max(${smallest}px, ${SHARED}px - var(--grid-scroll))`,
       )
     })
   })

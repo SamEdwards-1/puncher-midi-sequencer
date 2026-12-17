@@ -203,3 +203,43 @@
   .radar-match { left: auto; right: 8%; }
   .radar-pads .ds-step[data-jump-dest] .radar-mini { display: none; }
 }
+
+/* === SHARED HEIGHT ===
+   The frame gives every view the same height (SequenceGrid.tsx), and
+   --view-body is what is left of it for a view's contents. Charts and pads
+   fill it. Text that runs longer, in a narrow window or a long language,
+   scrolls in its own column: nothing here may push the height out. */
+[data-shared-height="true"] .radar-view { padding-block: 0; }
+[data-shared-height="true"] .radar-layout {
+  --radar-height: var(--view-body);
+  height: var(--view-body);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+[data-shared-height="true"] .radar-pads { align-self: center; }
+[data-shared-height="true"] .radar-info { max-height: 100%; overflow-y: auto; }
+[data-shared-height="true"] .radar-plot {
+  align-self: center;
+  height: 100%;
+  max-height: 19rem;
+  aspect-ratio: auto;
+}
+[data-shared-height="true"] .radar-plot > svg { width: 100%; height: 100%; }
+[data-shared-height="true"] .radar-orbit { height: 100%; }
+[data-shared-height="true"] .motion-radar {
+  --wheel-size: min(var(--view-body), 57cqw);
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+[data-shared-height="true"] .motion-orbit { align-self: center; }
+[data-shared-height="true"] :is(.morph-panel, .motion-detail) {
+  max-height: 100%;
+  overflow-y: auto;
+}
+@container (width < 61rem) {
+  [data-shared-height="true"] .radar-layout {
+    grid-template-rows: auto fit-content(50%) minmax(0, 1fr);
+  }
+  [data-shared-height="true"] .motion-radar {
+    grid-template-rows: auto minmax(0, 1fr) fit-content(55%);
+  }
+}
