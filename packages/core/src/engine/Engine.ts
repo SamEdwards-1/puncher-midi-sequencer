@@ -121,7 +121,7 @@ type Candidate = {
 
 /**
  * Turns a patch into timestamped MIDI events. Works in floating-point beats so
- * the golden-ratio paces stay exact, and keeps all of its mutable state in a
+ * triplet paces stay on the beat, and keeps all of its mutable state in a
  * runtime object so a render is a pure function of (patch, runtime, rng).
  */
 export class Engine {
