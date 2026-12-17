@@ -29,7 +29,9 @@ if (!existsSync(binary)) {
   }
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, archive), data)
-  execFileSync("tar", ["-xf", archive, name], { cwd: dir })
+  // Git runs hooks with its own GNU tar first on PATH, which can't read a zip.
+  const tar = windows ? join(process.env.SystemRoot ?? "C:/Windows", "System32", "tar.exe") : "tar"
+  execFileSync(tar, ["-xf", archive, name], { cwd: dir })
 }
 
 const range = process.argv[2]

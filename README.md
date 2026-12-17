@@ -783,8 +783,9 @@ to retry deployment or roll back. Prereleases stay off production.
 
 ### Secret checks
 
-`pnpm install` configures the tracked pre-commit hook. If you already use a
-custom hooks path, call `node scripts/secrets.mjs` from your own pre-commit
+`pnpm install` copies the tracked pre-commit hook into the hooks folder every
+worktree shares. A hook already there is kept as `pre-commit.local` and runs
+first. If you use a custom hooks path, call `node scripts/secrets.mjs` from your own pre-commit
 hook. Run `pnpm secrets` to scan staged changes manually. The first scan
 downloads a pinned Gitleaks archive from GitHub and verifies its SHA-256.
 CI also checks incoming commit history. Remove flagged credentials before

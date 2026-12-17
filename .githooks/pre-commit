@@ -1,8 +1,14 @@
 #!/bin/sh
+# puncher-pre-commit: scripts/install-hooks.mjs looks for this marker.
+# Copied into the common .git/hooks, not run through core.hooksPath: a path
+# into the tree goes missing on branches without it, and Git then runs no
+# hooks at all. A hook that was already there is kept as pre-commit.local.
 set -eu
-# Preserve the checkout's existing guard, including in linked worktrees.
-original="$(git rev-parse --git-common-dir)/hooks/pre-commit"
+original="$(git rev-parse --git-common-dir)/hooks/pre-commit.local"
 if [ -x "$original" ]; then
   "$original" "$@"
 fi
-exec node scripts/secrets.mjs
+# Branches from before the scanner have nothing to run.
+if [ -f scripts/secrets.mjs ]; then
+  exec node scripts/secrets.mjs
+fi
