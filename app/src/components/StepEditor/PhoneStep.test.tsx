@@ -40,7 +40,11 @@ const renderApp = () => {
 }
 
 const patch = () => rootStore.sequencerStore.patch
-const tab = (name: string) => screen.getByRole("tab", { name })
+const tab = (name: string) =>
+  within(screen.getByRole("tablist", { name: "Settings panes" })).getByRole(
+    "tab",
+    { name },
+  )
 const lanes = () => within(screen.getByRole("region", { name: "Patterns" }))
 const lane = (voice: number) =>
   lanes().getByRole("group", { name: `Voice ${voice} pattern` })

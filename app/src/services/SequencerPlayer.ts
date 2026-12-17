@@ -118,6 +118,8 @@ export interface RoundNotes extends PreparedNotes {
  * the step last, and when it ends.
  */
 export interface StepPreview {
+  /** Stable across timing corrections, distinct even on a repeat of the same step. */
+  request: number
   step: StepIndex
   time: number
   msPerBeat: number
@@ -519,6 +521,7 @@ export class SequencerPlayer {
     const now = this.now()
     const start = now + this.router.minimumLeadMs(now)
     this.preview = {
+      request: this.previewRequest,
       step,
       time: start,
       msPerBeat,
