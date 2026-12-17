@@ -8,6 +8,7 @@ import {
   PointerEvent,
   RefObject,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -42,7 +43,6 @@ import { SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
-import { Choices } from "../Strip/Strip"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { ChevronLeftIcon, ChevronRightIcon } from "../ui/mdi"
@@ -57,18 +57,18 @@ import {
   gridPlacement,
 } from "./gridScroll"
 import { PatchName } from "./PatchName"
-import { Lens, RadarContent, RadarView } from "./Radar/RadarView"
+import { RadarContent, RadarView } from "./Radar/RadarView"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { InsertChordsDialog, StepMenu } from "./StepMenu"
+import { StepView, StepViewTabs } from "./StepViewTabs"
 
 import { useGridFeedback } from "./useGridFeedback"
 
 const JUMP_COLOURS = 8
 
 // Like step selection, survive the phone's Grid tab unmounting for Step.
-const radarAtom = atom(false)
-const lensAtom = atom<Lens>("pitch")
+const stepViewAtom = atom<StepView>("grid")
 const fifthsAtom = atom(false)
 
 /** A jump that lands on a step: its colour, and the step it leaves. */
@@ -273,16 +273,16 @@ const MIN_STEP_WIDTH = 85
 const PHONE_MIN_STEP_WIDTH = 44
 const PHI = 1.618034
 // The spacing scale's steps (styles.css) the grid is laid out with, in px for
-// the sums here: the steps a group step apart, the grid's breathing above
-// them, where the name and Audition step sit, and the less below them, so
-// the buttons under the grid are closer. The styles take them from the
-// stylesheet.
+// the sums here. Keep the header height and the panel insets in sync
+// with the stylesheet.
 export const GRID_GAP = 6
-export const GRID_BREATHING = 42
 export const GRID_BREATHING_BELOW = 16
+// The same panel inset separates the pads from both control rows.
+export const GRID_BREATHING = 42 + GRID_BREATHING_BELOW
 const GAP = "var(--midiseq-space-group)"
-const BREATHING = "var(--midiseq-space-grid)"
+const HEADER = "var(--midiseq-space-grid)"
 const BREATHING_BELOW = "var(--midiseq-space-panel)"
+const BREATHING = `calc(${HEADER} + ${BREATHING_BELOW})`
 // the most of the column's height the grid starts at; it starts shorter
 // still where the editors below it need the room to be in view
 const START_SHARE = 0.6
@@ -351,8 +351,9 @@ export const SequenceGrid: FC<{
   const { editJump } = usePatchEditor()
   const [mode, setMode] = useGridMode()
   const [preview, setPreview] = usePreviewOnClick()
-  const [radar, setRadar] = useAtom(radarAtom)
-  const [lens, setLens] = useAtom(lensAtom)
+  const [stepView, setStepView] = useAtom(stepViewAtom)
+  const radar = stepView !== "grid"
+  const panelId = useId()
   const [fifths, setFifths] = useAtom(fifthsAtom)
   // a step dragged out of the browser lands as its MIDI file
   const stepMidi = useStepMidiDrag()
@@ -843,16 +844,13 @@ export const SequenceGrid: FC<{
     })
   }
 
-  const viewSwitch = (
-    <Choices
-      label={localized["sequencer-radar-view"]}
-      value={radar ? "radar" : "grid"}
-      options={[
-        { value: "grid", text: localized["sequencer-grid"] },
-        { value: "radar", text: localized["sequencer-radar"] },
-      ]}
-      onPick={(value) => {
-        setRadar(value === "radar")
+  const viewTabs = (
+    <StepViewTabs
+      panelId={panelId}
+      value={stepView}
+      onChange={(next) => {
+        if (next === stepView) return
+        setStepView(next)
         if (scroller.current) scroller.current.scrollTop = 0
       }}
     />
@@ -877,7 +875,7 @@ export const SequenceGrid: FC<{
   // which has no row. While the sequence plays it waits.
   const shownStep = Math.min(selected, last)
   const pageStep =
-    radar && lens === "motion" && rangeEnd !== null && grouped.has(rangeEnd)
+    stepView === "motion" && rangeEnd !== null && grouped.has(rangeEnd)
       ? rangeEnd
       : shownStep
   // < and > beside it select the step before or after, so the steps can be
@@ -1073,8 +1071,8 @@ export const SequenceGrid: FC<{
           </h2>
           {/* on a phone the buttons are never far, nothing under them to
               scroll the grid over them, and the bar has no room to spare */}
-          {stepEditor ? <ActionIcons shown={actionsAway} /> : viewSwitch}
-          <span className="flex items-center justify-end gap-group text-small font-normal text-fg-secondary">
+          {stepEditor && <ActionIcons shown={actionsAway} />}
+          <span className="col-start-3 flex items-center justify-end gap-group text-small font-normal text-fg-secondary">
             {audition}
           </span>
         </PanelHeader>
@@ -1107,6 +1105,19 @@ export const SequenceGrid: FC<{
             <SequenceSummary />
           )}
         </div>
+        {/* Use the space above the pads for the first line. Longer labels
+            wrap in normal flow without widening the phone's grid. */}
+        {!sequenceRow && (
+          <div
+            className="step-view-mobile relative z-[11] box-border flex items-center px-strip pt-strip pb-section"
+            style={{
+              minHeight: BREATHING,
+              marginBottom: `calc(-1 * ${BREATHING})`,
+            }}
+          >
+            {viewTabs}
+          </div>
+        )}
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
         <div
@@ -1130,8 +1141,9 @@ export const SequenceGrid: FC<{
             className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background"
             style={
               {
+                paddingTop: BREATHING,
                 ...(radar
-                  ? { paddingTop: sequenceRow ? BREATHING : BREATHING_BELOW }
+                  ? {}
                   : {
                       minWidth: minimumGridWidth + (2 * minStepWidth) / PHI,
                       "--grid-scroll": "0px",
@@ -1141,7 +1153,6 @@ export const SequenceGrid: FC<{
                       "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
                       "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
                       height: "var(--grid-height)",
-                      paddingTop: BREATHING,
                       paddingBottom: BREATHING_BELOW,
                       paddingInline: "var(--grid-step-height)",
                     }),
@@ -1163,10 +1174,10 @@ export const SequenceGrid: FC<{
                 after them. */}
             {sequenceRow && (
               <div
-                className="pointer-events-none absolute inset-x-0 top-0 z-[1] box-border grid grid-cols-[1fr_auto_1fr] items-center gap-strip px-panel"
-                style={{ height: BREATHING }}
+                className="step-view-heading pointer-events-none absolute inset-x-0 top-0 z-[1] box-border grid grid-cols-[1fr_auto_1fr] items-center px-panel"
+                style={{ height: HEADER }}
               >
-                <span className="flex min-w-0">
+                <span className="flex min-w-0 pe-strip">
                   {/* the name's own inset is the chip's, and while it is
                       edited the chip takes all the room there is */}
                   <span
@@ -1179,16 +1190,22 @@ export const SequenceGrid: FC<{
                     <PatchName />
                   </span>
                 </span>
+                <div
+                  className="col-start-2 row-start-1 min-w-0"
+                  hidden={actionsAway}
+                >
+                  {viewTabs}
+                </div>
                 <span
                   className={cn(
                     CHIP,
-                    "px-strip transition-opacity duration-200",
+                    "col-start-2 row-start-1 justify-self-center px-strip transition-opacity duration-200",
                     !actionsAway && "pointer-events-none opacity-0",
                   )}
                 >
                   <ActionIcons shown={actionsAway} />
                 </span>
-                <span className="flex min-w-0 justify-end">
+                <span className="col-start-3 row-start-1 flex min-w-0 justify-end">
                   <span
                     className={cn(
                       CHIP,
@@ -1196,7 +1213,6 @@ export const SequenceGrid: FC<{
                     )}
                     data-grid-chip
                   >
-                    {viewSwitch}
                     {audition}
                   </span>
                 </span>
@@ -1208,8 +1224,8 @@ export const SequenceGrid: FC<{
                 pageStep={pageStep}
                 playing={playing}
                 busy={isPlaying || isRecording}
-                lens={lens}
-                onLens={setLens}
+                lens={stepView}
+                panelId={panelId}
                 fifths={fifths}
                 onFifths={setFifths}
                 onSelect={stepTo}
@@ -1222,6 +1238,9 @@ export const SequenceGrid: FC<{
                 remain centered in the grid. */}
                 <div
                   ref={grid}
+                  role="tabpanel"
+                  id={panelId}
+                  aria-labelledby={`${panelId}-grid`}
                   className="relative grid content-center"
                   // the steps read left to right, like the patterns and the
                   // envelopes, whichever way the text runs

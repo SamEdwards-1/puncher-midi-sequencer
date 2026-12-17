@@ -15,7 +15,7 @@ Audition step also makes the editor follow playback. Turn it off to keep a parti
 
 ## Read the notes with Radar {#radar}
 
-Use **Grid / Radar** beside **Audition step** to switch views. Grid is the default; Radar remembers your last lens during the session. Switching keeps your selection, edits, playback and undo history. Select a numbered step to inspect it in the detail and edit its notes in the usual editor. On small screens the detail sits below the chart.
+Choose **Grid**, **Pitch classes**, **Intervals** or **Voice leading** from the tabs above the steps. Grid opens first. With the tabs focused, use the arrow keys to switch views or Home and End to jump to the first or last tab. Your selection, saved edits, playback and undo history stay in place. On small screens the detail sits below the chart.
 
 - **Pitch classes** places C at the top and connects the notes clockwise. Choose **Chromatic / Fifths** for semitone or perfect-fifth order. Octave doubles share a point; one pitch is a dot and two form a line. An extra ring marks the chord root. A slash and color mark notes outside the selected scale; without a scale there are no exceptions. The detail names notes shared with the previous step and any scale exceptions.
 - **Intervals** counts pairs of distinct pitch classes on six axes, from 1 to 6 semitones. Each pair uses the shorter distance: a perfect fifth counts as 5, alongside a perfect fourth. Octave doubles add no pairs, and each tritone counts once. Select a count to read its exact note pairs. An equals sign marks steps with the same six counts; **Dm7** and **Am7** match even though their roots differ. Equal counts do not identify a unique chord. Empty and single-pitch steps have no pairs and do not match.
@@ -26,22 +26,6 @@ Try C major with **F3 A3 C4 E4** on step 13 and **F3 G#3 C4 D4** on step 14. Pit
 In **Intervals**, clicking a pad with **Audition step** on plays that step and the one immediately after it. **Hear change** also includes the previous step when available. For example, select step 14 to hear 13 → 14 → 15. The selection stays on 14. The preview stops at a rest, skip, empty step or the end of the grid.
 
 The diagrams analyze every stored note, including those above the playback limit. Empty, rest, skipped and CC-only steps retain their state cues. Changing a view changes how you read the sequence, while the voice settings still determine what you hear.
-
-### Compare scales with the Scale wheel
-
-Choose **Scale wheel** in Radar. The dashed outer ring starts with the sequence scale. Choose any other scale, **Step** for one chord, or **Sequence** for the distinct notes across all active steps. Octave doubles count once. Choosing **Chromatic** in a scale picker includes all twelve notes.
-
-The solid inner ring shows the scale you’re exploring. Choose a nearby scale, use its picker, or select a tonic on the rim. The lines between rings mark shared notes. **−** lists notes only in the outer ring and **+** lists notes only in the inner ring. For example, changing C major to G major keeps six notes and replaces F with F#.
-
-Nearby scales are ranked by how many notes you would replace, add or remove. A tie favors the same number of notes. For a step or sequence, scales that keep more of your notes come first. Each pitch set appears only once in the suggestions. The full picker still offers the different modes and names.
-
-The outer ring chooses what to compare. **Apply to** chooses what to edit.
-
-- **Sequence** changes the sequence scale. Stored notes stay intact. Voices with their own scales keep them.
-- **Selected steps** rewrites the notes in the selected steps. Notes already in the target scale stay put. The others move the shortest total distance in semitones to distinct pitches, favoring lower notes on ties. Review the note changes before applying. Rests, skips, the sequence scale and voice settings stay as they were.
-- **Selected voices** assigns the inner scale to the numbered voices you select. Their rhythms and the stored step notes stay intact. **Chromatic** lets a voice use all twelve notes even when the sequence has a scale. To remove an override, choose **Follow sequence scale** and then **Apply to voices**. Patches and pattern files remember the choice.
-
-Use **Audition changes** to hear the selected playable steps in grid order before saving the edit. Playback uses each voice’s usual **Outside notes** setting, so **Ignore** lets outside notes through and **Exclude** can silence them. Changing the target stops the audition. Each application takes one **Undo** to reverse.
 
 ### Shape a chord in Voice leading
 

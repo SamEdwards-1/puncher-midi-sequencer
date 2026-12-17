@@ -2,7 +2,6 @@ import { chordOfNotes, gridWidth } from "@midiseq/core"
 import { ReactNode, RefObject, useEffect, useMemo, useRef } from "react"
 import { usePatch } from "../../../hooks/usePatch"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
-import { Choices } from "../../Strip/Strip"
 import { ToolbarButton } from "../../ui/Button"
 import { PlayIcon } from "../../ui/mdi"
 import { IntervalDetail, IntervalRadar, sameIntervals } from "./IntervalRadar"
@@ -10,12 +9,11 @@ import { intervalScale } from "./intervals"
 import { MorphPanel } from "./MorphPanel"
 import { MotionDetail, MotionRadar } from "./MotionRadar"
 import { PitchDetail, PitchRadar } from "./PitchRadar"
-import { ScaleWheel } from "./ScaleWheel"
 import { useMorph } from "./useMorph"
 import { useRadarAudition } from "./useRadarAudition"
 import "./radar.css"
 
-export type Lens = "pitch" | "interval" | "motion" | "scale"
+export type Lens = "pitch" | "interval" | "motion"
 
 export interface RadarContent {
   name: string
@@ -30,7 +28,7 @@ interface Props {
   playing: number | null
   busy: boolean
   lens: Lens
-  onLens: (lens: Lens) => void
+  panelId: string
   fifths: boolean
   onFifths: (value: boolean) => void
   onSelect: (index: number) => void
@@ -44,7 +42,7 @@ export function RadarView({
   playing,
   busy,
   lens,
-  onLens,
+  panelId,
   fifths,
   onFifths,
   onSelect,
@@ -92,6 +90,7 @@ export function RadarView({
     ? (single = false) => audition.play(single ? 1 : 0)
     : null
   const columns = gridWidth(patch.size)
+  const rows = Math.ceil(steps.length / columns)
   const rings = useMemo(
     () => (lens === "interval" ? intervalScale(steps) : 1),
     [steps, lens],
@@ -120,48 +119,16 @@ export function RadarView({
   }
 
   return (
-    <div className="radar-view" data-lens={lens}>
-      <div className="flex justify-center pb-panel">
-        <Choices<Lens>
-          label={localized["sequencer-radar"]}
-          value={lens}
-          onPick={onLens}
-          options={[
-            { value: "pitch", text: localized["sequencer-radar-pitch"] },
-            { value: "interval", text: localized["sequencer-radar-interval"] },
-            { value: "motion", text: localized["sequencer-radar-motion"] },
-            { value: "scale", text: localized["wheel-title"] },
-          ]}
-        />
-      </div>
-      {lens === "scale" && (
-        <ScaleWheel
-          key={JSON.stringify(scale)}
-          scale={scale}
-          steps={steps}
-          selected={selected}
-          busy={busy}
-          fifths={fifths}
-          onFifths={onFifths}
-        />
-      )}
-      <div
-        className={lens === "scale" ? "wheel-grid mt-panel" : "radar-layout"}
-      >
-        <div
-          ref={grid}
-          dir="ltr"
-          className={lens === "motion" ? "radar-orbit" : "radar-pads"}
-          style={
-            lens === "motion"
-              ? undefined
-              : {
-                  gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`,
-                  maxWidth: `${columns * 12}rem`,
-                }
-          }
-        >
-          {lens === "motion" ? (
+    <div
+      className="radar-view"
+      data-lens={lens}
+      role="tabpanel"
+      id={panelId}
+      aria-labelledby={`${panelId}-${lens}`}
+    >
+      <div className="radar-layout">
+        {lens === "motion" ? (
+          <div ref={grid} className="radar-orbit">
             <MotionRadar
               editor={editor}
               steps={steps}
@@ -170,60 +137,61 @@ export function RadarView({
               playing={playing}
               onSelect={onSelect}
               renderStep={pad}
-            />
-          ) : (
-            steps.map((_, i) => pad(i))
-          )}
-        </div>
-        {lens !== "scale" && (
-          <div className="radar-detail">
-            {lens === "motion" ? (
-              <>
-                <MorphPanel
-                  editor={editor}
-                  selected={selected}
-                  onHear={onHear}
-                />
-                <MotionDetail steps={steps} selected={selected} />
-              </>
-            ) : (
-              <>
-                <div className="mb-strip flex flex-wrap items-center gap-strip">
-                  <span className="text-small text-fg-secondary">
-                    {format("sequencer-step-number", {
-                      step: String(selected + 1).padStart(2, "0"),
-                    })}
-                  </span>
-                  <strong className="text-lg" dir="auto">
-                    {chordOfNotes(notes)?.name ??
-                      localized["sequencer-step-chord-none"]}
-                  </strong>
-                  {lens === "interval" && (
-                    <ToolbarButton
-                      className="ms-auto"
-                      type="button"
-                      disabled={!intervals || !notes.length}
-                      onClick={() => audition.play()}
-                    >
-                      <PlayIcon size={16} />
-                      {localized["motion-hear"]}
-                    </ToolbarButton>
-                  )}
-                </div>
-                {lens === "pitch" ? (
-                  <PitchDetail
-                    notes={notes}
-                    scale={scale}
-                    fifths={fifths}
-                    onFifths={onFifths}
-                    previous={previous}
-                  />
-                ) : (
-                  <IntervalDetail selected={selected} steps={steps} />
-                )}
-              </>
-            )}
+            >
+              <MorphPanel editor={editor} selected={selected} onHear={onHear} />
+              <MotionDetail steps={steps} selected={selected} />
+            </MotionRadar>
           </div>
+        ) : (
+          <div
+            ref={grid}
+            dir="ltr"
+            className="radar-pads"
+            style={{
+              gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`,
+              gridAutoRows: `clamp(2.75rem, calc((var(--radar-height) + var(--pad-gap)) / ${rows} - var(--pad-gap)), 5.25rem)`,
+              maxWidth: `${columns * 8.25}rem`,
+            }}
+          >
+            {steps.map((_, i) => pad(i))}
+          </div>
+        )}
+        {lens !== "motion" && (
+          <>
+            <div className="radar-heading flex min-w-0 flex-wrap items-center gap-strip">
+              <span className="text-small text-fg-secondary">
+                {format("sequencer-step-number", {
+                  step: String(selected + 1).padStart(2, "0"),
+                })}
+              </span>
+              <strong className="text-lg" dir="auto">
+                {chordOfNotes(notes)?.name ??
+                  localized["sequencer-step-chord-none"]}
+              </strong>
+              {lens === "interval" && (
+                <ToolbarButton
+                  className="ms-auto"
+                  type="button"
+                  disabled={!intervals || !notes.length}
+                  onClick={() => audition.play()}
+                >
+                  <PlayIcon size={16} />
+                  {localized["motion-hear"]}
+                </ToolbarButton>
+              )}
+            </div>
+            {lens === "pitch" ? (
+              <PitchDetail
+                notes={notes}
+                scale={scale}
+                fifths={fifths}
+                onFifths={onFifths}
+                previous={previous}
+              />
+            ) : (
+              <IntervalDetail selected={selected} steps={steps} />
+            )}
+          </>
         )}
       </div>
     </div>

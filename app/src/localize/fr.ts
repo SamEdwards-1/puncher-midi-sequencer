@@ -14,23 +14,6 @@ const fr: Translation = {
   "sequencer-preview-pending": "Préparation de l’aperçu…",
   "sequencer-preview-unavailable": "Aperçu indisponible",
   "morph-neighbors": "Déplacer une note d’un demi-ton",
-  "wheel-target": "Appliquer à",
-  "wheel-voices": "Voix sélectionnées",
-  "wheel-follow": "Suivre la gamme de la séquence",
-  "wheel-audition": "Écouter les changements",
-  "wheel-apply-steps": "Appliquer aux pas",
-  "wheel-apply-voices": "Appliquer aux voix",
-  "wheel-unchanged": "Aucune note ne changerait.",
-  "wheel-no-room":
-    "Cette gamme contient trop peu de notes MIDI distinctes pour la sélection.",
-  "wheel-title": "Roue des gammes",
-  "wheel-shared": "Notes communes",
-  "wheel-nearby": "Gammes voisines",
-  "wheel-apply": "Utiliser pour la séquence",
-  "wheel-outer": "Cercle extérieur",
-  "wheel-inner": "Cercle intérieur",
-  "wheel-hint":
-    "Choisissez une tonique sur le bord. Les nombres indiquent les notes communes avec le cercle extérieur.",
   "morph-movement": "Mouvement",
   "morph-tension": "Tension",
   "morph-voice":

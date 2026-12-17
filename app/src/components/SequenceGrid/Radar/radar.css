@@ -2,7 +2,7 @@
    number, recording target, playhead and jump labels. */
 .midiseq .radar-view {
   --radar-ink: oklch(from var(--midiseq-fg) l 0.12 210);
-  width: min(100%, 78rem);
+  width: min(100%, 72rem);
   padding: 0 var(--midiseq-space-panel) var(--midiseq-space-panel);
   box-sizing: border-box;
   container-type: inline-size;
@@ -10,16 +10,12 @@
 .midiseq .radar-view[data-lens="interval"] {
   --radar-ink: oklch(from var(--midiseq-fg) l 0.13 300);
 }
-.midiseq .radar-view:is([data-lens="motion"],[data-lens="scale"]) {
+.midiseq .radar-view[data-lens="motion"] {
   --radar-ink: oklch(from var(--midiseq-fg) l 0.12 165);
-  max-width: 66rem;
+  padding-bottom: var(--midiseq-space-strip);
 }
-.midiseq .radar-view:is([data-lens="motion"],[data-lens="scale"]) .radar-layout {
-  grid-template-columns: minmax(0, 1.3fr) minmax(19rem, 1fr);
-}
-.radar-orbit .motion-orbit {
-  max-width: 32rem;
-  margin-inline: auto;
+.midiseq .radar-view[data-lens="motion"] .radar-layout {
+  display: block;
 }
 .radar-detail p {
   margin-block: 0;
@@ -27,33 +23,78 @@
 .radar-detail svg {
   direction: ltr;
 }
-.radar-detail .motion-summary { margin-block: 0.75rem; }
+.radar-detail .motion-summary { margin-block: 0.5rem; }
 .radar-orbit .motion-trace, .radar-orbit .motion-point-selected { stroke: var(--radar-ink); }
 .radar-orbit .motion-point:not(.motion-point-selected) { fill: var(--radar-ink); }
 .radar-detail .motion-rise { color: var(--radar-ink); }
 .radar-detail .motion-fall { color: var(--midiseq-step-ring); }
-.radar-view > div:first-child > fieldset {
-  flex-wrap: wrap;
-  justify-content: center;
-  height: auto;
-  max-width: 100%;
+@media (min-width: 768px) and (max-width: 840px) {
+  .step-view-heading .step-view-tabs > button {
+    padding-inline: var(--midiseq-space-label);
+  }
 }
-.radar-view > div:first-child > fieldset > button {
-  height: 1.8rem;
+.step-view-mobile .step-view-tabs {
+  width: 100%;
+  flex-wrap: wrap;
+  --midiseq-control-height: 1.65rem;
+}
+@media (min-width: 385px) and (max-width: 440px) {
+  .step-view-mobile .step-view-tabs > button {
+    padding-inline: 0.28rem;
+  }
+}
+@media (max-width: 384px) {
+  .step-view-mobile {
+    padding-inline: var(--midiseq-space-panel);
+  }
 }
 .radar-view [dir="ltr"] {
   min-width: 0;
 }
 .radar-layout {
+  --radar-height: clamp(21rem, 42vh, 24rem);
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(19rem, 1fr);
-  gap: clamp(1rem, 2cqw, 2rem);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 48% minmax(0, 1fr);
+  grid-template-areas: "heading pads plot" "info pads plot";
+  grid-template-rows: auto 1fr;
+  gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
+  align-items: start;
+}
+.radar-heading { grid-area: heading; }
+.radar-info {
+  grid-area: info;
+  display: grid;
+  gap: var(--midiseq-space-strip);
+  min-width: 0;
+  font-size: .75rem;
+}
+.radar-plot {
+  grid-area: plot;
+  width: min(100%, 19rem);
+  aspect-ratio: 1;
+  justify-self: center;
+  direction: ltr;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .radar-plot > svg { animation: radar-reveal 280ms cubic-bezier(.2, 0, 0, 1); }
+  .radar-plot .interval-shape { transition: d 220ms cubic-bezier(.2, 0, 0, 1); }
+  .radar-plot circle { transition: cx 220ms cubic-bezier(.2, 0, 0, 1), cy 220ms cubic-bezier(.2, 0, 0, 1); }
+  .radar-plot :is(.interval-focus, [data-order], [data-occupied="true"] > circle) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: radar-reveal 160ms ease-out;
+  }
+}
+@keyframes radar-reveal {
+  from { transform: scale(.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 .radar-pads {
+  --pad-gap: var(--midiseq-space-group);
+  grid-area: pads;
   direction: ltr;
   display: grid;
-  gap: clamp(6px, 0.8cqw, 10px);
+  gap: var(--pad-gap);
   width: 100%;
   justify-self: center;
 }
@@ -66,13 +107,9 @@
   color: var(--midiseq-fg);
   box-shadow: inset 0 0 0 1px var(--midiseq-highlight);
 }
-.radar-detail .aspect-square {
-  max-width: 18rem;
-  margin-inline: auto;
-}
 .midiseq .radar-pads .ds-step[data-fluid="true"] {
   container-type: inline-size;
-  aspect-ratio: 1.5;
+  height: 100%;
   min-width: 0;
   min-height: 44px;
 }
@@ -91,7 +128,9 @@
 }
 .radar-mini {
   position: absolute;
-  width: 54%;
+  width: auto;
+  height: 86%;
+  max-width: 54%;
   right: 5%;
   top: 50%;
   transform: translateY(-50%);
@@ -121,10 +160,6 @@
 .radar-orbit { min-width: 0; }
 .radar-orbit .radar-name { max-width: 90%; font-size: 0.75rem; }
 @container (max-width: 24rem) {
-  .radar-view > div:first-child > fieldset > button {
-    padding-inline: 0.35rem;
-    font-size: 0.72rem;
-  }
   .radar-orbit .motion-pad {
     width: clamp(1.8rem, 10.5cqw, 2.6rem);
   }
@@ -135,34 +170,36 @@
   .radar-orbit .ds-step-label { --step-number-size: 0.7rem; top: 20%; left: 12%; }
   .radar-orbit .ds-step-jump-source { top: auto; bottom: 8%; }
 }
+@container (width < 61rem) {
+  .radar-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 35%);
+    grid-template-areas: "pads heading" "pads info" "pads plot";
+    grid-template-rows: auto auto 1fr;
+  }
+  .radar-plot { max-width: 14rem; }
+}
+@container (width < 42rem) {
+  .radar-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "pads" "heading" "info" "plot";
+    grid-template-rows: auto;
+    max-width: 27rem;
+    margin-inline: auto;
+  }
+  .radar-pads { --radar-height: 17rem; }
+}
 @container (max-width: 48rem) {
-  .radar-layout, .midiseq .radar-view:is([data-lens="motion"],[data-lens="scale"]) .radar-layout { grid-template-columns: minmax(0, 1fr); }
   .radar-detail { width: min(100%, 27rem); justify-self: center; }
-  .midiseq .radar-view .radar-pads .ds-step[data-fluid="true"] { aspect-ratio: 1; }
 }
 @container (max-width: 8rem) {
   .radar-pads .ds-step .ds-step-label { --step-number-size: 0.76rem; left: 6%; top: 7%; }
-  .radar-name { font-size: 0.73rem; bottom: 6%; max-width: 90%; }
+  .radar-name { font-size: 0.73rem; bottom: 6%; }
   .radar-match { left: 1.55rem; top: 3%; }
-  .radar-mini { width: 52%; right: 4%; top: 42%; }
+  .radar-mini { width: 52%; height: 78%; right: 4%; top: 44%; }
 }
 @container (max-width: 4.4rem) {
   .radar-name { display: none; }
-  .radar-mini { width: 55%; top: 63%; right: 12%; }
+  .radar-mini { width: 55%; height: 64%; top: 63%; right: 12%; }
+  .radar-match { left: auto; right: 8%; }
   .radar-pads .ds-step[data-jump-dest] .radar-mini { display: none; }
-}
-.scale-wheel { width:min(100%,28rem); position:relative; color:var(--midiseq-fg); }
-.scale-wheel > button, .wheel-center { position:absolute; transform:translate(-50%, -50%); }
-.wheel-center { top:50%; left:50%; width:32%; line-height:1.25; overflow-wrap:anywhere; }
-.wheel-nearby { grid-template-columns:repeat(auto-fit,minmax(min(100%, 9rem),1fr)); }
-.wheel-grid .radar-pads { margin-inline:auto; }
-.midiseq .wheel-grid .radar-pads .ds-step[data-fluid="true"] { aspect-ratio:auto; min-height:3.2rem; }
-.wheel-grid .radar-name { max-width:88%; font-size:.75rem; }
-.midiseq .radar-view .wheel-layout .radar-detail { grid-template-columns:minmax(0,1fr); }
-.scale-actions { grid-template-columns: minmax(0, 1fr); }
-.scale-actions > div:first-child > fieldset { flex-wrap:wrap; height:auto; max-width:100%; }
-.scale-actions > div:first-child > fieldset > button { min-height:1.8rem; flex:1 0 auto; }
-@container (max-width: 30rem) {
-  .radar-view > div:first-child > fieldset { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .radar-view > div:first-child > fieldset > button { height:auto; min-height:1.8rem; white-space:normal; }
 }
