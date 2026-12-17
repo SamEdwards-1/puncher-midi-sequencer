@@ -90,6 +90,7 @@ export function RadarView({
     ? (single = false) => audition.play(single ? 1 : 0)
     : null
   const columns = gridWidth(patch.size)
+  const rows = Math.ceil(steps.length / columns)
   const rings = useMemo(
     () => (lens === "interval" ? intervalScale(steps) : 1),
     [steps, lens],
@@ -148,15 +149,16 @@ export function RadarView({
             className="radar-pads"
             style={{
               gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`,
-              maxWidth: `${columns * 12}rem`,
+              gridAutoRows: `clamp(2.75rem, calc((var(--radar-height) + var(--pad-gap)) / ${rows} - var(--pad-gap)), 5.25rem)`,
+              maxWidth: `${columns * 8.25}rem`,
             }}
           >
             {steps.map((_, i) => pad(i))}
           </div>
         )}
         {lens !== "motion" && (
-          <div className="radar-detail">
-            <div className="mb-strip flex flex-wrap items-center gap-strip">
+          <>
+            <div className="radar-heading flex min-w-0 flex-wrap items-center gap-strip">
               <span className="text-small text-fg-secondary">
                 {format("sequencer-step-number", {
                   step: String(selected + 1).padStart(2, "0"),
@@ -189,7 +191,7 @@ export function RadarView({
             ) : (
               <IntervalDetail selected={selected} steps={steps} />
             )}
-          </div>
+          </>
         )}
       </div>
     </div>

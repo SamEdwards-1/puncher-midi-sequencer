@@ -45,6 +45,7 @@ it("uses the same outer ring for every miniature across the sequence", () => {
 it("reveals exact pitch class pairs with selectable accessible counts", () => {
   render(<IntervalDetail steps={[dm7, am7, []]} selected={0} />)
   expect(screen.getByText("Matching steps: 1")).toBeInTheDocument()
+  expect(screen.getByText(/Equal counts can describe/)).toHaveClass("sr-only")
   const count = screen.getByRole("button", { name: "m3 / M6: 2 pairs" })
   fireEvent.click(count)
   expect(count).toHaveAttribute("aria-pressed", "true")

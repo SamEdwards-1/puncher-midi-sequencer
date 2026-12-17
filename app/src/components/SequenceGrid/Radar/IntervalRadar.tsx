@@ -59,7 +59,7 @@ const Diagram = ({
       ))}
       {counts.map((_, axis) => {
         const [x, y] = point(axis, radius)
-        const [tx, ty] = point(axis, radius + 28)
+        const [tx, ty] = point(axis, radius + 35)
         return (
           <g key={shortNames[axis]}>
             <line
@@ -76,7 +76,7 @@ const Diagram = ({
                 textAnchor="middle"
                 dominantBaseline="middle"
                 fill="var(--midiseq-fg)"
-                fontSize="11"
+                fontSize="13"
                 fontWeight={axis === focus ? 700 : 400}
               >
                 {names[axis]}
@@ -85,8 +85,9 @@ const Diagram = ({
           </g>
         )
       })}
-      <polygon
-        points={polygon(counts.map(radial))}
+      <path
+        className="interval-shape"
+        d={`M${polygon(counts.map(radial))}Z`}
         fill="currentColor"
         fillOpacity="0.22"
         stroke="currentColor"
@@ -106,6 +107,7 @@ const Diagram = ({
             />
             {detail && axis === focus && (
               <circle
+                className="interval-focus"
                 cx={cx}
                 cy={cy}
                 r="8"
@@ -149,50 +151,51 @@ export const IntervalDetail = ({
     (other, index) => index !== selected && sameIntervals(notes, other),
   ).length
   return (
-    <div
-      className="flex min-w-0 flex-col gap-3 text-small"
-      style={{ color: "var(--midiseq-fg)" }}
-    >
-      <div className="flex flex-wrap justify-between gap-2">
-        <strong>{say("sequencer-interval-title")}</strong>
-        <span>{say("sequencer-interval-matches", { count: matches })}</span>
+    <>
+      <div className="radar-info">
+        <div className="flex flex-wrap justify-between gap-2">
+          <strong>{say("sequencer-interval-title")}</strong>
+          <span>{say("sequencer-interval-matches", { count: matches })}</span>
+        </div>
+        <fieldset
+          aria-label={say("sequencer-interval-counts")}
+          className="m-0 grid min-w-0 grid-cols-3 gap-group border-0 p-0"
+        >
+          {counts.map((count, axis) => (
+            <Button
+              key={shortNames[axis]}
+              size="pill"
+              className="justify-center"
+              active={axis === focus}
+              aria-pressed={axis === focus}
+              aria-label={say("sequencer-interval-axis-count", {
+                interval: names[axis],
+                count,
+              })}
+              onClick={() => setChosenAxis(axis)}
+            >
+              {shortNames[axis]} <b>{count}</b>
+            </Button>
+          ))}
+        </fieldset>
+        <p className="m-0" aria-live="polite">
+          <strong>{names[focus]}</strong>
+          {" · "}
+          <span dir="ltr">
+            {pairs[focus]
+              .map(([a, b]) => `${pitchClassName(a)}–${pitchClassName(b)}`)
+              .join(", ") || say("sequencer-interval-no-pairs")}
+          </span>
+        </p>
+        <p className="sr-only">{say("sequencer-interval-rule")}</p>
+        <p className="sr-only">
+          {say("sequencer-interval-scale", { count: scale })}
+        </p>
+        <p className="sr-only">{say("sequencer-interval-equal")}</p>
       </div>
-      <div className="aspect-square w-full">
+      <div className="radar-plot">
         <Diagram counts={counts} scale={scale} detail focus={focus} />
       </div>
-      <fieldset
-        aria-label={say("sequencer-interval-counts")}
-        className="m-0 flex min-w-0 flex-wrap justify-center gap-1 border-0 p-0"
-      >
-        {counts.map((count, axis) => (
-          <Button
-            key={shortNames[axis]}
-            size="pill"
-            active={axis === focus}
-            aria-pressed={axis === focus}
-            aria-label={say("sequencer-interval-axis-count", {
-              interval: names[axis],
-              count,
-            })}
-            onClick={() => setChosenAxis(axis)}
-          >
-            {shortNames[axis]} <b>{count}</b>
-          </Button>
-        ))}
-      </fieldset>
-      <p aria-live="polite">
-        <strong>{names[focus]}</strong>
-        {" · "}
-        <span dir="ltr">
-          {pairs[focus]
-            .map(([a, b]) => `${pitchClassName(a)}–${pitchClassName(b)}`)
-            .join(", ") || say("sequencer-interval-no-pairs")}
-        </span>
-        {". "}
-        {say("sequencer-interval-rule")}
-      </p>
-      <p>{say("sequencer-interval-scale", { count: scale })}</p>
-      <p>{say("sequencer-interval-equal")}</p>
-    </div>
+    </>
   )
 }
