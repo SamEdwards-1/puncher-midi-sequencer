@@ -12,14 +12,14 @@
 }
 .midiseq .radar-view:is([data-lens="motion"],[data-lens="scale"]) {
   --radar-ink: oklch(from var(--midiseq-fg) l 0.12 165);
-  max-width: 66rem;
 }
-.midiseq .radar-view:is([data-lens="motion"],[data-lens="scale"]) .radar-layout {
-  grid-template-columns: minmax(0, 1.3fr) minmax(19rem, 1fr);
+.midiseq .radar-view[data-lens="scale"] { max-width: 66rem; }
+.midiseq .radar-view[data-lens="motion"] {
+  max-width: 72rem;
+  padding-bottom: var(--midiseq-space-strip);
 }
-.radar-orbit .motion-orbit {
-  max-width: 32rem;
-  margin-inline: auto;
+.midiseq .radar-view[data-lens="motion"] .radar-layout {
+  display: block;
 }
 .radar-detail p {
   margin-block: 0;
@@ -27,7 +27,7 @@
 .radar-detail svg {
   direction: ltr;
 }
-.radar-detail .motion-summary { margin-block: 0.75rem; }
+.radar-detail .motion-summary { margin-block: 0.5rem; }
 .radar-orbit .motion-trace, .radar-orbit .motion-point-selected { stroke: var(--radar-ink); }
 .radar-orbit .motion-point:not(.motion-point-selected) { fill: var(--radar-ink); }
 .radar-detail .motion-rise { color: var(--radar-ink); }
@@ -147,7 +147,7 @@
   .radar-orbit .ds-step-jump-source { top: auto; bottom: 8%; }
 }
 @container (max-width: 48rem) {
-  .radar-layout, .midiseq .radar-view:is([data-lens="motion"],[data-lens="scale"]) .radar-layout { grid-template-columns: minmax(0, 1fr); }
+  .radar-layout { grid-template-columns: minmax(0, 1fr); }
   .radar-detail { width: min(100%, 27rem); justify-self: center; }
   .midiseq .radar-view .radar-pads .ds-step[data-fluid="true"] { aspect-ratio: 1; }
 }

@@ -140,20 +140,8 @@ export function RadarView({
       <div
         className={lens === "scale" ? "wheel-grid mt-panel" : "radar-layout"}
       >
-        <div
-          ref={grid}
-          dir="ltr"
-          className={lens === "motion" ? "radar-orbit" : "radar-pads"}
-          style={
-            lens === "motion"
-              ? undefined
-              : {
-                  gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`,
-                  maxWidth: `${columns * 12}rem`,
-                }
-          }
-        >
-          {lens === "motion" ? (
+        {lens === "motion" ? (
+          <div ref={grid} className="radar-orbit">
             <MotionRadar
               editor={editor}
               steps={steps}
@@ -162,58 +150,58 @@ export function RadarView({
               playing={playing}
               onSelect={onSelect}
               renderStep={pad}
-            />
-          ) : (
-            steps.map((_, i) => pad(i))
-          )}
-        </div>
-        {lens !== "scale" && (
+            >
+              <MorphPanel editor={editor} selected={selected} onHear={onHear} />
+              <MotionDetail steps={steps} selected={selected} />
+            </MotionRadar>
+          </div>
+        ) : (
+          <div
+            ref={grid}
+            dir="ltr"
+            className="radar-pads"
+            style={{
+              gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`,
+              maxWidth: `${columns * 12}rem`,
+            }}
+          >
+            {steps.map((_, i) => pad(i))}
+          </div>
+        )}
+        {(lens === "pitch" || lens === "interval") && (
           <div className="radar-detail">
-            {lens === "motion" ? (
-              <>
-                <MorphPanel
-                  editor={editor}
-                  selected={selected}
-                  onHear={onHear}
-                />
-                <MotionDetail steps={steps} selected={selected} />
-              </>
+            <div className="mb-strip flex flex-wrap items-center gap-strip">
+              <span className="text-small text-fg-secondary">
+                {format("sequencer-step-number", {
+                  step: String(selected + 1).padStart(2, "0"),
+                })}
+              </span>
+              <strong className="text-lg" dir="auto">
+                {chordOfNotes(notes)?.name ??
+                  localized["sequencer-step-chord-none"]}
+              </strong>
+              {lens === "interval" && (
+                <ToolbarButton
+                  className="ms-auto"
+                  type="button"
+                  disabled={!intervals || !notes.length}
+                  onClick={() => audition.play()}
+                >
+                  <PlayIcon size={16} />
+                  {localized["motion-hear"]}
+                </ToolbarButton>
+              )}
+            </div>
+            {lens === "pitch" ? (
+              <PitchDetail
+                notes={notes}
+                scale={scale}
+                fifths={fifths}
+                onFifths={onFifths}
+                previous={previous}
+              />
             ) : (
-              <>
-                <div className="mb-strip flex flex-wrap items-center gap-strip">
-                  <span className="text-small text-fg-secondary">
-                    {format("sequencer-step-number", {
-                      step: String(selected + 1).padStart(2, "0"),
-                    })}
-                  </span>
-                  <strong className="text-lg" dir="auto">
-                    {chordOfNotes(notes)?.name ??
-                      localized["sequencer-step-chord-none"]}
-                  </strong>
-                  {lens === "interval" && (
-                    <ToolbarButton
-                      className="ms-auto"
-                      type="button"
-                      disabled={!intervals || !notes.length}
-                      onClick={() => audition.play()}
-                    >
-                      <PlayIcon size={16} />
-                      {localized["motion-hear"]}
-                    </ToolbarButton>
-                  )}
-                </div>
-                {lens === "pitch" ? (
-                  <PitchDetail
-                    notes={notes}
-                    scale={scale}
-                    fifths={fifths}
-                    onFifths={onFifths}
-                    previous={previous}
-                  />
-                ) : (
-                  <IntervalDetail selected={selected} steps={steps} />
-                )}
-              </>
+              <IntervalDetail selected={selected} steps={steps} />
             )}
           </div>
         )}
