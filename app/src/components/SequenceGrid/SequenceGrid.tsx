@@ -273,16 +273,16 @@ const MIN_STEP_WIDTH = 85
 const PHONE_MIN_STEP_WIDTH = 44
 const PHI = 1.618034
 // The spacing scale's steps (styles.css) the grid is laid out with, in px for
-// the sums here: the steps a group step apart, the grid's breathing above
-// them, where the name and Audition step sit, and the less below them, so
-// the buttons under the grid are closer. The styles take them from the
-// stylesheet.
+// the sums here. Keep the header height and the panel insets in sync
+// with the stylesheet.
 export const GRID_GAP = 6
-export const GRID_BREATHING = 42
 export const GRID_BREATHING_BELOW = 16
+// The same panel inset separates the pads from both control rows.
+export const GRID_BREATHING = 42 + GRID_BREATHING_BELOW
 const GAP = "var(--midiseq-space-group)"
-const BREATHING = "var(--midiseq-space-grid)"
+const HEADER = "var(--midiseq-space-grid)"
 const BREATHING_BELOW = "var(--midiseq-space-panel)"
+const BREATHING = `calc(${HEADER} + ${BREATHING_BELOW})`
 // the most of the column's height the grid starts at; it starts shorter
 // still where the editors below it need the room to be in view
 const START_SHARE = 0.6
@@ -1109,7 +1109,7 @@ export const SequenceGrid: FC<{
             wrap in normal flow without widening the phone's grid. */}
         {!sequenceRow && (
           <div
-            className="step-view-mobile relative z-[11] box-border flex items-center px-strip py-2"
+            className="step-view-mobile relative z-[11] box-border flex items-center px-strip pt-strip pb-section"
             style={{
               minHeight: BREATHING,
               marginBottom: `calc(-1 * ${BREATHING})`,
@@ -1141,11 +1141,6 @@ export const SequenceGrid: FC<{
             className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background"
             style={
               {
-                "--grid-height": radar
-                  ? `${fullLayer}px`
-                  : `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
-                "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
-                "--step-view-span": gridSpan,
                 paddingTop: BREATHING,
                 ...(radar
                   ? {}
@@ -1155,6 +1150,8 @@ export const SequenceGrid: FC<{
                       "--grid-lift": "0px",
                       // pushed up by the lanes, out of their way
                       top: "calc(-1 * var(--grid-lift))",
+                      "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
+                      "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
                       height: "var(--grid-height)",
                       paddingBottom: BREATHING_BELOW,
                       paddingInline: "var(--grid-step-height)",
@@ -1177,8 +1174,8 @@ export const SequenceGrid: FC<{
                 after them. */}
             {sequenceRow && (
               <div
-                className="step-view-heading pointer-events-none absolute inset-x-0 top-0 z-[1] box-border grid items-center px-panel"
-                style={{ height: BREATHING }}
+                className="step-view-heading pointer-events-none absolute inset-x-0 top-0 z-[1] box-border grid grid-cols-[1fr_auto_1fr] items-center px-panel"
+                style={{ height: HEADER }}
               >
                 <span className="flex min-w-0 pe-strip">
                   {/* the name's own inset is the chip's, and while it is
@@ -1193,13 +1190,16 @@ export const SequenceGrid: FC<{
                     <PatchName />
                   </span>
                 </span>
-                <div className="min-w-0" hidden={actionsAway}>
+                <div
+                  className="col-start-2 row-start-1 min-w-0"
+                  hidden={actionsAway}
+                >
                   {viewTabs}
                 </div>
                 <span
                   className={cn(
                     CHIP,
-                    "absolute start-1/2 -translate-x-1/2 rtl:translate-x-1/2 px-strip transition-opacity duration-200",
+                    "col-start-2 row-start-1 justify-self-center px-strip transition-opacity duration-200",
                     !actionsAway && "pointer-events-none opacity-0",
                   )}
                 >

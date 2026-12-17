@@ -32,23 +32,22 @@
 .radar-orbit .motion-point:not(.motion-point-selected) { fill: var(--radar-ink); }
 .radar-detail .motion-rise { color: var(--radar-ink); }
 .radar-detail .motion-fall { color: var(--midiseq-step-ring); }
-/* Start the tabs at the first pad. Leave room for the name on a wide
-   grid and for the audition switch on a narrow one. */
-.step-view-heading {
-  grid-template-columns:
-    minmax(0, max(7rem, (100% - var(--step-view-span)) / 2))
-    max-content minmax(max-content, 1fr);
+@media (min-width: 768px) and (max-width: 840px) {
+  .step-view-heading .step-view-tabs > button {
+    padding-inline: var(--midiseq-space-label);
+  }
 }
 .step-view-mobile .step-view-tabs {
+  width: 100%;
   flex-wrap: wrap;
   --midiseq-control-height: 1.65rem;
 }
-@media (min-width: 360px) and (max-width: 440px) {
+@media (min-width: 385px) and (max-width: 440px) {
   .step-view-mobile .step-view-tabs > button {
-    padding-inline: 0.35rem;
+    padding-inline: 0.28rem;
   }
 }
-@media (max-width: 359px) {
+@media (max-width: 384px) {
   .step-view-mobile {
     padding-inline: var(--midiseq-space-panel);
   }

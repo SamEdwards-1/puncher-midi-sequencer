@@ -45,7 +45,7 @@ export function StepViewTabs({ panelId, value, onChange }: Props) {
     <div
       role="tablist"
       aria-label={text["sequencer-radar-view"]}
-      className="step-view-tabs pointer-events-auto flex min-w-0 items-center gap-group"
+      className="step-view-tabs pointer-events-auto flex min-w-0 items-center justify-center gap-strip"
     >
       {views.map((view, index) => (
         <Button

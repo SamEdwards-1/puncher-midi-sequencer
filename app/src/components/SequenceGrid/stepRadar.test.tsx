@@ -44,6 +44,10 @@ describe("Radar step view", () => {
   it("keeps the selected step view highlighted with the matching scale pill style", () => {
     setup()
     showView("Intervals")
+    expect(screen.getByRole("tablist", { name: "Step view" })).toHaveClass(
+      "gap-strip",
+      "justify-center",
+    )
     for (const tab of within(
       screen.getByRole("tablist", { name: "Step view" }),
     ).getAllByRole("tab")) {
