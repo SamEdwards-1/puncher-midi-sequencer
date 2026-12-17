@@ -4,7 +4,7 @@ import { Button } from "../ui/Button"
 import type { Lens } from "./Radar/RadarView"
 
 export type StepView = "grid" | Lens
-const views: StepView[] = ["grid", "pitch", "interval", "motion", "scale"]
+const views: StepView[] = ["grid", "pitch", "interval", "motion"]
 
 interface Props {
   panelId: string
@@ -19,7 +19,6 @@ export function StepViewTabs({ panelId, value, onChange }: Props) {
     pitch: text["sequencer-radar-pitch"],
     interval: text["sequencer-radar-interval"],
     motion: text["sequencer-radar-motion"],
-    scale: text["wheel-title"],
   }
   const onKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return

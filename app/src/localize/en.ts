@@ -15,23 +15,6 @@ const en = {
   "sequencer-preview-pending": "Preparing preview…",
   "sequencer-preview-unavailable": "Preview unavailable",
   "morph-neighbors": "Move one note by a semitone",
-  "wheel-target": "Apply to",
-  "wheel-voices": "Selected voices",
-  "wheel-follow": "Follow sequence scale",
-  "wheel-audition": "Audition changes",
-  "wheel-apply-steps": "Apply to steps",
-  "wheel-apply-voices": "Apply to voices",
-  "wheel-unchanged": "No notes would change.",
-  "wheel-no-room":
-    "This scale has too few distinct MIDI notes for the selection.",
-  "wheel-title": "Scale wheel",
-  "wheel-shared": "Shared notes",
-  "wheel-nearby": "Nearby scales",
-  "wheel-apply": "Use for sequence",
-  "wheel-outer": "Outer ring",
-  "wheel-inner": "Inner ring",
-  "wheel-hint":
-    "Pick a tonic on the rim. Counts show notes shared with the outer ring.",
   "morph-movement": "Movement",
   "morph-tension": "Tension",
   "morph-voice":

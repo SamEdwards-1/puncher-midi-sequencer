@@ -10,11 +10,8 @@
 .midiseq .radar-view[data-lens="interval"] {
   --radar-ink: oklch(from var(--midiseq-fg) l 0.13 300);
 }
-.midiseq .radar-view:is([data-lens="motion"],[data-lens="scale"]) {
-  --radar-ink: oklch(from var(--midiseq-fg) l 0.12 165);
-}
-.midiseq .radar-view[data-lens="scale"] { max-width: 66rem; }
 .midiseq .radar-view[data-lens="motion"] {
+  --radar-ink: oklch(from var(--midiseq-fg) l 0.12 165);
   max-width: 72rem;
   padding-bottom: var(--midiseq-space-strip);
 }
@@ -132,10 +129,6 @@
 .radar-orbit { min-width: 0; }
 .radar-orbit .radar-name { max-width: 90%; font-size: 0.75rem; }
 @container (max-width: 24rem) {
-  .radar-view > div:first-child > fieldset > button {
-    padding-inline: 0.35rem;
-    font-size: 0.72rem;
-  }
   .radar-orbit .motion-pad {
     width: clamp(1.8rem, 10.5cqw, 2.6rem);
   }
@@ -161,19 +154,4 @@
   .radar-name { display: none; }
   .radar-mini { width: 55%; top: 63%; right: 12%; }
   .radar-pads .ds-step[data-jump-dest] .radar-mini { display: none; }
-}
-.scale-wheel { width:min(100%,28rem); position:relative; color:var(--midiseq-fg); }
-.scale-wheel > button, .wheel-center { position:absolute; transform:translate(-50%, -50%); }
-.wheel-center { top:50%; left:50%; width:32%; line-height:1.25; overflow-wrap:anywhere; }
-.wheel-nearby { grid-template-columns:repeat(auto-fit,minmax(min(100%, 9rem),1fr)); }
-.wheel-grid .radar-pads { margin-inline:auto; }
-.midiseq .wheel-grid .radar-pads .ds-step[data-fluid="true"] { aspect-ratio:auto; min-height:3.2rem; }
-.wheel-grid .radar-name { max-width:88%; font-size:.75rem; }
-.midiseq .radar-view .wheel-layout .radar-detail { grid-template-columns:minmax(0,1fr); }
-.scale-actions { grid-template-columns: minmax(0, 1fr); }
-.scale-actions > div:first-child > fieldset { flex-wrap:wrap; height:auto; max-width:100%; }
-.scale-actions > div:first-child > fieldset > button { min-height:1.8rem; flex:1 0 auto; }
-@container (max-width: 30rem) {
-  .radar-view > div:first-child > fieldset { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .radar-view > div:first-child > fieldset > button { height:auto; min-height:1.8rem; white-space:normal; }
 }

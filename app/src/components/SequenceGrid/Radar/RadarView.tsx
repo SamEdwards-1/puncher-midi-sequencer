@@ -9,12 +9,11 @@ import { intervalScale } from "./intervals"
 import { MorphPanel } from "./MorphPanel"
 import { MotionDetail, MotionRadar } from "./MotionRadar"
 import { PitchDetail, PitchRadar } from "./PitchRadar"
-import { ScaleWheel } from "./ScaleWheel"
 import { useMorph } from "./useMorph"
 import { useRadarAudition } from "./useRadarAudition"
 import "./radar.css"
 
-export type Lens = "pitch" | "interval" | "motion" | "scale"
+export type Lens = "pitch" | "interval" | "motion"
 
 export interface RadarContent {
   name: string
@@ -126,20 +125,7 @@ export function RadarView({
       id={panelId}
       aria-labelledby={`${panelId}-${lens}`}
     >
-      {lens === "scale" && (
-        <ScaleWheel
-          key={JSON.stringify(scale)}
-          scale={scale}
-          steps={steps}
-          selected={selected}
-          busy={busy}
-          fifths={fifths}
-          onFifths={onFifths}
-        />
-      )}
-      <div
-        className={lens === "scale" ? "wheel-grid mt-panel" : "radar-layout"}
-      >
+      <div className="radar-layout">
         {lens === "motion" ? (
           <div ref={grid} className="radar-orbit">
             <MotionRadar
@@ -168,7 +154,7 @@ export function RadarView({
             {steps.map((_, i) => pad(i))}
           </div>
         )}
-        {(lens === "pitch" || lens === "interval") && (
+        {lens !== "motion" && (
           <div className="radar-detail">
             <div className="mb-strip flex flex-wrap items-center gap-strip">
               <span className="text-small text-fg-secondary">
