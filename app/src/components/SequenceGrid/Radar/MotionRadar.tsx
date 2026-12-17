@@ -3,10 +3,9 @@ import { noteNumberToName } from "@midiseq/core"
 import { ReactNode, useEffect, useRef } from "react"
 import { useMediaQuery } from "../../../hooks/useMediaQuery"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
-import { Choices } from "../../Strip/Strip"
 import { Button, IconButton } from "../../ui/Button"
 import { ChevronLeftIcon, ChevronRightIcon } from "../../ui/mdi"
-import { Metric, measure, Option } from "./morph"
+import { measure, Option } from "./morph"
 import { motionInto } from "./motion"
 import type { MorphEditor } from "./useMorph"
 import "./motion.css"
@@ -85,15 +84,24 @@ export const MotionRadar = ({
     <section className="motion-radar" aria-label={text["motion-title"]}>
       <div className="motion-tools">
         {editor && (
-          <Choices<Metric>
-            label={text["motion-title"]}
-            value={metric}
-            onPick={editor.selectMetric}
-            options={[
-              { value: "movement", text: text["morph-movement"] },
-              { value: "tension", text: text["morph-tension"] },
-            ]}
-          />
+          <fieldset
+            aria-label={text["motion-title"]}
+            className="m-0 flex min-w-0 flex-wrap gap-strip border-0 p-0"
+          >
+            {(["movement", "tension"] as const).map((value) => (
+              <Button
+                key={value}
+                size="pill"
+                active={value === metric}
+                aria-pressed={value === metric}
+                onClick={() => {
+                  if (value !== metric) editor.selectMetric(value)
+                }}
+              >
+                {text[`morph-${value}`]}
+              </Button>
+            ))}
+          </fieldset>
         )}
         {pages > 1 && (
           <nav

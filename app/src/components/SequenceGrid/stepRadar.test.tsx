@@ -41,6 +41,18 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("keeps Movement and Tension as separate pills with a single active metric", () => {
+    setup()
+    showView("Voice leading")
+    for (const name of ["Movement", "Tension"]) {
+      expect(button(name)).toHaveAttribute("data-size", "pill")
+      choose(name)
+      expect(button(name)).toHaveAttribute("aria-pressed", "true")
+      expect(
+        button(name === "Movement" ? "Tension" : "Movement"),
+      ).toHaveAttribute("aria-pressed", "false")
+    }
+  })
   it("keeps the selected step view highlighted with the matching scale pill style", () => {
     setup()
     showView("Intervals")
