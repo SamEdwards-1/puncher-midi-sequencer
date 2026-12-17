@@ -22,6 +22,11 @@ export interface SynthLike {
     options?: { time: number },
   ): void
   isReady: Promise<unknown>
+  /**
+   * Seconds the synth's own clock is behind the audio context's: the audio it
+   * has missed (missedBlocks.worklet.js). None where left out.
+   */
+  clockLag?(): number
   soundBankManager: {
     addSoundBank(data: ArrayBuffer, id: string): unknown
   }
@@ -40,14 +45,31 @@ const defaultCreateSynth = async (
   context: AudioContext,
 ): Promise<SynthLike> => {
   const { WorkletSynthesizer } = await import("spessasynth_lib")
+  // first, as it wraps the processors registered after it
+  await context.audioWorklet.addModule(
+    new URL("./missedBlocks.worklet.js", import.meta.url),
+  )
   await context.audioWorklet.addModule(
     new URL(
       "spessasynth_lib/dist/spessasynth_processor.min.js",
       import.meta.url,
     ),
   )
-  const synth = new WorkletSynthesizer(context)
-  return synth as unknown as SynthLike
+  let lag = 0
+  const synth = new WorkletSynthesizer(context, {
+    audioNodeCreators: {
+      worklet: (context, name, options) => {
+        const node = new AudioWorkletNode(context, name, options)
+        node.port.addEventListener("message", ({ data }) => {
+          if (data.type === "missedBlocks") {
+            lag = data.seconds
+          }
+        })
+        return node
+      },
+    },
+  })
+  return Object.assign(synth as unknown as SynthLike, { clockLag: () => lag })
 }
 
 /**
@@ -106,7 +128,8 @@ export class SoundFontSynth implements MIDISink {
     }
     const status = data[0] & 0xf0
     const channel = data[0] & 0x0f
-    const time = this.timeOf(timestamp)
+    // the synth compares times with its own clock, not the context's
+    const time = this.timeOf(timestamp) - (synth.clockLag?.() ?? 0)
     const options = { time }
     const [, first, second] = data
     const key = channel * 128 + first

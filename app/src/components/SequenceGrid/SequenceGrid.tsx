@@ -1,4 +1,5 @@
 import { gridWidth, stepCount } from "@midiseq/core"
+import { atom, useAtom } from "jotai"
 import {
   CSSProperties,
   FC,
@@ -8,6 +9,7 @@ import {
   RefObject,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -65,16 +67,22 @@ import {
 } from "./gridScroll"
 import { JumpCuePad } from "./JumpCuePad"
 import { PatchName } from "./PatchName"
+import { RadarContent, RadarView } from "./Radar/RadarView"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepAvatarIcon } from "./StepAvatarIcon"
 import { InsertChordsDialog, StepMenu } from "./StepMenu"
+import { StepView, StepViewTabs } from "./StepViewTabs"
 import { stepAvatar } from "./stepAvatar"
 import { TileSwatches } from "./TileSwatches"
 
 import { useGridFeedback } from "./useGridFeedback"
 
 const JUMP_COLOURS = 8
+
+// Like step selection, survive the phone's Grid tab unmounting for Step.
+const stepViewAtom = atom<StepView>("grid")
+const fifthsAtom = atom(false)
 
 /** A jump that lands on a step: its colour, and the step it leaves. */
 interface JumpIn {
@@ -278,16 +286,16 @@ const MIN_STEP_WIDTH = 85
 const PHONE_MIN_STEP_WIDTH = 44
 const PHI = 1.618034
 // The spacing scale's steps (styles.css) the grid is laid out with, in px for
-// the sums here: the steps a group step apart, the grid's breathing above
-// them, where the name and Audition step sit, and the less below them, so
-// the buttons under the grid are closer. The styles take them from the
-// stylesheet.
+// the sums here. Keep the header height and the panel insets in sync
+// with the stylesheet.
 export const GRID_GAP = 6
-export const GRID_BREATHING = 42
 export const GRID_BREATHING_BELOW = 16
+// The same panel inset separates the pads from both control rows.
+export const GRID_BREATHING = 42 + GRID_BREATHING_BELOW
 const GAP = "var(--midiseq-space-group)"
-const BREATHING = "var(--midiseq-space-grid)"
+const HEADER = "var(--midiseq-space-grid)"
 const BREATHING_BELOW = "var(--midiseq-space-panel)"
+const BREATHING = `calc(${HEADER} + ${BREATHING_BELOW})`
 // the most of the column's height the grid starts at; it starts shorter
 // still where the editors below it need the room to be in view
 const START_SHARE = 0.6
@@ -358,6 +366,10 @@ export const SequenceGrid: FC<{
   const [avatars, setAvatars] = useStepAvatars()
   const [animate, setAnimation] = useAvatarAnimation()
   const [preview, setPreview] = usePreviewOnClick()
+  const [stepView, setStepView] = useAtom(stepViewAtom)
+  const radar = stepView !== "grid"
+  const panelId = useId()
+  const [fifths, setFifths] = useAtom(fifthsAtom)
   // a step dragged out of the browser lands as its MIDI file
   const stepMidi = useStepMidiDrag()
 
@@ -481,7 +493,12 @@ export const SequenceGrid: FC<{
    * the name holds the visible label (2.5.3). Playing is left out: it moves
    * every step, and the name would be announced again at each.
    */
-  const stepName = (lead: string, mark: StepMark, recordingTarget: boolean) => {
+  const stepName = (
+    lead: string,
+    mark: StepMark,
+    recordingTarget: boolean,
+    content?: RadarContent,
+  ) => {
     const parts = [
       mark.state === "skip"
         ? localized["sequencer-step-state-skip"]
@@ -490,6 +507,8 @@ export const SequenceGrid: FC<{
           : mark.notes === 0
             ? localized["sequencer-step-empty"]
             : format("sequencer-step-note-count", { count: mark.notes }),
+      ...(content ? [content.name] : []),
+      ...(content?.match ? [localized["sequencer-radar-match"]] : []),
       ...(mark.source === null
         ? []
         : [
@@ -541,7 +560,11 @@ export const SequenceGrid: FC<{
   )
   useGridFeedback(scroller, signatures, editToken, landing.token)
 
-  const onStepClick = (index: number, event: MouseEvent) => {
+  const onStepClick = (
+    index: number,
+    event: MouseEvent,
+    auditionPad?: () => void,
+  ) => {
     // a mode takes over the click: set a jump target
     if (mode === "dest" || mode === "normal") {
       editJump(selected, { [mode]: index })
@@ -560,7 +583,8 @@ export const SequenceGrid: FC<{
     // and the sequence is stopped
     setSelected(index)
     if (preview && !player.isPlaying) {
-      player.previewStep(index)
+      if (auditionPad) auditionPad()
+      else player.previewStep(index)
     }
     // while playing, a step with something in it is queued to play next;
     // otherwise the click moves the record target
@@ -610,15 +634,32 @@ export const SequenceGrid: FC<{
     }
     event.preventDefault()
     const to = Math.max(0, Math.min(last, next))
+    setRangeEnd(event.shiftKey ? to : null)
     if (event.shiftKey) {
       selectThrough(to)
     } else {
       setSelected(to)
     }
+    const pad = grid.current?.querySelector<HTMLElement>(
+      `[data-step-index="${to}"]`,
+    )
+    if (pad) pad.focus()
+    else pendingFocus.current = to
+  }
+
+  // A step on another voice-leading page mounts after selection changes.
+  const pendingFocus = useRef<number | null>(null)
+  // A Shift selection keeps the editor on the anchor. The circular view
+  // follows the keyboard endpoint so the next arrow can extend it again.
+  const [rangeEnd, setRangeEnd] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const to = pendingFocus.current
+    if (to === null) return
+    pendingFocus.current = null
     grid.current
       ?.querySelector<HTMLElement>(`[data-step-index="${to}"]`)
       ?.focus()
-  }
+  })
 
   // where a right-click opened the menu of the steps selected
   const [menu, setMenu] = useState<Point | null>(null)
@@ -787,7 +828,7 @@ export const SequenceGrid: FC<{
     [view, fullLayer],
   )
   // the grid stays put rather than stuck where it is taller than the column
-  const stuck = !(height > 0 && smallestLayer > below)
+  const stuck = !radar && !(height > 0 && smallestLayer > below)
   // How far the column scrolls before the grid is at its smallest; scrolled
   // further, it goes up with the editors.
   const givesWayAt = stuck
@@ -873,6 +914,18 @@ export const SequenceGrid: FC<{
     })
   }
 
+  const viewTabs = (
+    <StepViewTabs
+      panelId={panelId}
+      value={stepView}
+      onChange={(next) => {
+        if (next === stepView) return
+        setStepView(next)
+        if (scroller.current) scroller.current.scrollTop = 0
+      }}
+    />
+  )
+
   // whether a click on a step sounds it
   const audition = (
     <>
@@ -891,6 +944,10 @@ export const SequenceGrid: FC<{
   // Audition step is on, with the grid scrolled out of view. Not on a phone,
   // which has no row. While the sequence plays it waits.
   const shownStep = Math.min(selected, last)
+  const pageStep =
+    stepView === "motion" && rangeEnd !== null && grouped.has(rangeEnd)
+      ? rangeEnd
+      : shownStep
   // < and > beside it select the step before or after, so the steps can be
   // gone through with the step editor hidden. They select only, as the
   // grid's arrow keys do: nothing sounds, and stopped, the record target
@@ -967,6 +1024,104 @@ export const SequenceGrid: FC<{
     )
   })()
 
+  // The same interactive pad and step actions in every view.
+  const renderStep = (index: number, content?: RadarContent) => {
+    const { source, dests, autoRest, state, hasNotes } = drawn(marks[index])
+    const active = playing === index
+    const arrival = arrivals.get(index)
+    const bounce =
+      arrival !== undefined
+        ? { className: "step-land", delay: arrival.delay }
+        : edit !== null
+          ? editBounce(edit, index, stepCount(size))
+          : landing.className === null
+            ? null
+            : {
+                className: landing.className,
+                delay: index * landing.gap,
+              }
+    return (
+      <JumpCuePad
+        key={index}
+        index={index}
+        mark={marks[index]}
+        avatar={avatars && !radar ? (tiles[index] ?? undefined) : undefined}
+        step={index + 1}
+        state={state}
+        hasNotes={hasNotes}
+        selected={grouped.has(index)}
+        playing={active}
+        recordingTarget={isRecording && target === index}
+        playbackIndicator={
+          <StepArc frames={radar ? undefined : tiles[index]?.frames} />
+        }
+        fluid
+        data-match={content?.match || undefined}
+        aria-label={stepName(
+          format("sequencer-step-number", {
+            step: padStep(index),
+          }),
+          marks[index],
+          isRecording && target === index,
+          content,
+        )}
+        // one Tab stop for the grid, on the step selected; the
+        // arrows move between the rest
+        tabIndex={index === pageStep ? 0 : -1}
+        onKeyDown={(event) => onStepKey(index, event)}
+        data-has-notes={hasNotes}
+        data-state={state}
+        data-jump-source={source}
+        data-jump-dest={dests[0]}
+        data-jump-dests={dests.length > 1 ? dests.join(",") : undefined}
+        data-active={active}
+        data-selected={grouped.has(index)}
+        data-step-index={index}
+        data-target={isRecording && target === index}
+        jumpSource={source}
+        jumpDestination={dests.length > 0 ? dests : undefined}
+        autoRest={autoRest}
+        // held without the page's own long-press menu
+        className={cn("[-webkit-touch-callout:none]", bounce?.className)}
+        style={
+          {
+            animationDelay: bounce === null ? undefined : `${bounce.delay}ms`,
+          } as CSSProperties
+        }
+        onClick={(event) => onStepClick(index, event, content?.auditionPad)}
+        // a shift-click would also select the text between
+        onMouseDown={(event) => {
+          if (event.shiftKey) {
+            event.preventDefault()
+          }
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          openMenu(index, menuPoint(event))
+        }}
+        {...longPress(index)}
+        draggable={!coarse}
+        onPointerEnter={() => stepMidi.prepare(index)}
+        onPointerDown={(event) => {
+          stepMidi.prepare(index)
+          longPress(index).onPointerDown(event)
+        }}
+        onFocus={() => stepMidi.prepare(index)}
+        onDragStart={(event) => stepMidi.drag(index, event)}
+      >
+        {content && (
+          <span className="radar-annotation" aria-hidden="true">
+            {content.graphic && (
+              <span className="radar-mini">{content.graphic}</span>
+            )}
+            <span className="radar-name">{content.name}</span>
+            {content.match && <span className="radar-match">=</span>}
+          </span>
+        )}
+      </JumpCuePad>
+    )
+  }
+
   // golden-ratio pads, as many as a row holds, and the gaps between
   const gridSpan = `calc(var(--grid-step-height) * ${PHI * columns} + ${columns - 1} * ${GAP})`
 
@@ -993,8 +1148,8 @@ export const SequenceGrid: FC<{
           </h2>
           {/* on a phone the buttons are never far, nothing under them to
               scroll the grid over them, and the bar has no room to spare */}
-          {stepEditor ? <ActionIcons shown={actionsAway} /> : <span />}
-          <span className="flex items-center justify-end gap-group text-small font-normal text-fg-secondary">
+          {stepEditor && <ActionIcons shown={actionsAway} />}
+          <span className="col-start-3 flex items-center justify-end gap-group text-small font-normal text-fg-secondary">
             {audition}
           </span>
         </PanelHeader>
@@ -1027,6 +1182,19 @@ export const SequenceGrid: FC<{
             <SequenceSummary />
           )}
         </div>
+        {/* Use the space above the pads for the first line. Longer labels
+            wrap in normal flow without widening the phone's grid. */}
+        {!sequenceRow && (
+          <div
+            className="step-view-mobile relative z-[11] box-border flex items-center px-strip pt-strip pb-section"
+            style={{
+              minHeight: BREATHING,
+              marginBottom: `calc(-1 * ${BREATHING})`,
+            }}
+          >
+            {viewTabs}
+          </div>
+        )}
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
         <div
@@ -1035,7 +1203,10 @@ export const SequenceGrid: FC<{
             stuck ? "sticky" : "relative",
           )}
           // stuck under the row
-          style={{ height: fullLayer, top: stuck ? rowHeight : 0 }}
+          style={{
+            height: radar ? undefined : fullLayer,
+            top: stuck ? rowHeight : 0,
+          }}
         >
           <div
             ref={frame}
@@ -1047,19 +1218,23 @@ export const SequenceGrid: FC<{
             className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background"
             style={
               {
-                minWidth: minimumFrameWidth,
                 "--swatch-space": `${swatchSpace}px`,
                 marginRight: "var(--swatch-space)",
-                "--grid-scroll": "0px",
-                "--grid-lift": "0px",
-                // pushed up by the lanes, out of their way
-                top: "calc(-1 * var(--grid-lift))",
-                "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
-                "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
-                height: "var(--grid-height)",
                 paddingTop: BREATHING,
-                paddingBottom: BREATHING_BELOW,
-                paddingInline: "var(--grid-step-height)",
+                ...(radar
+                  ? {}
+                  : {
+                      minWidth: minimumFrameWidth,
+                      "--grid-scroll": "0px",
+                      "--grid-lift": "0px",
+                      // pushed up by the lanes, out of their way
+                      top: "calc(-1 * var(--grid-lift))",
+                      "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
+                      "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
+                      height: "var(--grid-height)",
+                      paddingBottom: BREATHING_BELOW,
+                      paddingInline: "var(--grid-step-height)",
+                    }),
               } as CSSProperties
             }
             onPointerDown={onFramePointerDown}
@@ -1078,10 +1253,10 @@ export const SequenceGrid: FC<{
                 after them. */}
             {sequenceRow && (
               <div
-                className="pointer-events-none absolute inset-x-0 top-0 z-[1] box-border grid grid-cols-[1fr_auto_1fr] items-center gap-strip px-panel"
-                style={{ height: BREATHING }}
+                className="step-view-heading pointer-events-none absolute inset-x-0 top-0 z-[1] box-border grid grid-cols-[1fr_auto_1fr] items-center px-panel"
+                style={{ height: HEADER }}
               >
-                <span className="flex min-w-0">
+                <span className="flex min-w-0 pe-strip">
                   {/* the name's own inset is the chip's, and while it is
                       edited the chip takes all the room there is */}
                   <span
@@ -1094,16 +1269,22 @@ export const SequenceGrid: FC<{
                     <PatchName />
                   </span>
                 </span>
+                <div
+                  className="col-start-2 row-start-1 min-w-0"
+                  hidden={actionsAway}
+                >
+                  {viewTabs}
+                </div>
                 <span
                   className={cn(
                     CHIP,
-                    "px-strip transition-opacity duration-200",
+                    "col-start-2 row-start-1 justify-self-center px-strip transition-opacity duration-200",
                     !actionsAway && "pointer-events-none opacity-0",
                   )}
                 >
                   <ActionIcons shown={actionsAway} />
                 </span>
-                <span className="flex min-w-0 justify-end">
+                <span className="col-start-3 row-start-1 flex min-w-0 justify-end">
                   <span
                     className={cn(
                       CHIP,
@@ -1116,191 +1297,122 @@ export const SequenceGrid: FC<{
                 </span>
               </div>
             )}
-            {/* Keep each pad at the golden ratio as the frame shrinks. Incomplete rows
+            {radar ? (
+              <RadarView
+                selected={shownStep}
+                pageStep={pageStep}
+                playing={playing}
+                busy={isPlaying || isRecording}
+                lens={stepView}
+                panelId={panelId}
+                fifths={fifths}
+                onFifths={setFifths}
+                onSelect={stepTo}
+                grid={grid}
+                renderStep={renderStep}
+              />
+            ) : (
+              <>
+                {/* Keep each pad at the golden ratio as the frame shrinks. Incomplete rows
                 remain centered in the grid. */}
-            <div
-              ref={grid}
-              className="relative grid content-center"
-              // the steps read left to right, like the patterns and the
-              // envelopes, whichever way the text runs
-              dir="ltr"
-              style={{
-                width: gridSpan,
-                height: `calc(var(--grid-step-height) * ${rows} + ${rows - 1} * ${GAP})`,
-                gap: GAP,
-                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-                gridTemplateRows: `repeat(${rows}, auto)`,
-              }}
-            >
-              {Array.from({ length: stepCount(size) }, (_, index) => {
-                const { source, dests, autoRest, state, hasNotes } = drawn(
-                  marks[index],
-                )
-                const active = playing === index
-                const arrival = arrivals.get(index)
-                const bounce =
-                  arrival !== undefined
-                    ? { className: "step-land", delay: arrival.delay }
-                    : edit !== null
-                      ? editBounce(edit, index, stepCount(size))
-                      : landing.className === null
-                        ? null
-                        : {
-                            className: landing.className,
-                            delay: index * landing.gap,
-                          }
-                return (
-                  <JumpCuePad
-                    // biome-ignore lint/suspicious/noArrayIndexKey: a step's index is its identity in the grid
-                    key={index}
-                    step={index + 1}
-                    avatar={avatars ? (tiles[index] ?? undefined) : undefined}
-                    state={state}
-                    hasNotes={hasNotes}
-                    selected={grouped.has(index)}
-                    playing={active}
-                    recordingTarget={isRecording && target === index}
-                    playbackIndicator={
-                      <StepArc frames={tiles[index]?.frames} />
-                    }
-                    fluid
-                    aria-label={stepName(
-                      format("sequencer-step-number", {
-                        step: padStep(index),
-                      }),
-                      marks[index],
-                      isRecording && target === index,
-                    )}
-                    // one Tab stop for the grid, on the step selected; the
-                    // arrows move between the rest
-                    tabIndex={index === shownStep ? 0 : -1}
-                    onKeyDown={(event) => onStepKey(index, event)}
-                    data-has-notes={hasNotes}
-                    data-state={state}
-                    data-jump-source={source}
-                    data-jump-dest={dests[0]}
-                    data-jump-dests={
-                      dests.length > 1 ? dests.join(",") : undefined
-                    }
-                    data-active={active}
-                    data-selected={grouped.has(index)}
-                    data-step-index={index}
-                    data-target={isRecording && target === index}
-                    index={index}
-                    mark={marks[index]}
-                    jumpSource={source}
-                    jumpDestination={dests.length > 0 ? dests : undefined}
-                    autoRest={autoRest}
-                    // held without the page's own long-press menu
-                    className={cn(
-                      "[-webkit-touch-callout:none]",
-                      bounce?.className,
-                    )}
-                    style={
-                      {
-                        animationDelay:
-                          bounce === null ? undefined : `${bounce.delay}ms`,
-                      } as CSSProperties
-                    }
-                    onClick={(event) => onStepClick(index, event)}
-                    // a shift-click would also select the text between
-                    onMouseDown={(event) => {
-                      if (event.shiftKey) {
-                        event.preventDefault()
-                      }
-                    }}
-                    onContextMenu={(event) => {
-                      event.preventDefault()
-                      openMenu(index, menuPoint(event))
-                    }}
-                    {...longPress(index)}
-                    draggable={!coarse}
-                    onPointerEnter={() => stepMidi.prepare(index)}
-                    onPointerDown={(event) => {
-                      stepMidi.prepare(index)
-                      longPress(index).onPointerDown(event)
-                    }}
-                    onFocus={() => stepMidi.prepare(index)}
-                    onDragStart={(event) => stepMidi.drag(index, event)}
-                  />
-                )
-              })}
-              {/* The grid's last step as it was before an insert pushed it
+                <div
+                  ref={grid}
+                  role="tabpanel"
+                  id={panelId}
+                  aria-labelledby={`${panelId}-grid`}
+                  className="relative grid content-center"
+                  // the steps read left to right, like the patterns and the
+                  // envelopes, whichever way the text runs
+                  dir="ltr"
+                  style={{
+                    width: gridSpan,
+                    height: `calc(var(--grid-step-height) * ${rows} + ${rows - 1} * ${GAP})`,
+                    gap: GAP,
+                    gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                    gridTemplateRows: `repeat(${rows}, auto)`,
+                  }}
+                >
+                  {Array.from({ length: stepCount(size) }, (_, index) =>
+                    renderStep(index),
+                  )}
+                  {/* The grid's last step as it was before an insert pushed it
                   off the end: over its cell, it slides out past the grid's
                   edge, one cell on from the last column, then falls away.
                   Placed absolutely, it takes the cell without moving the
                   steps. */}
-              {edit?.pushedOff !== undefined && (
-                <StepPad
-                  key={edit.id}
-                  step={last + 1}
-                  state={edit.pushedOff}
-                  fluid
-                  aria-hidden
-                  tabIndex={-1}
-                  data-falling-step
-                  className="step-fall pointer-events-none absolute inset-0 z-10"
-                  style={
-                    {
-                      gridRow: Math.floor(last / columns) + 1,
-                      gridColumn: (last % columns) + 1,
-                      "--fall-slide": `calc(${columns - (last % columns)} * (100% + ${GAP}))`,
-                      animationDelay: `${waveDelay(edit, last, last + 1)}ms`,
-                    } as CSSProperties
-                  }
-                />
-              )}
-            </div>
-            {/* the notes the sequence uses, under its name, its top level
+                  {edit?.pushedOff !== undefined && (
+                    <StepPad
+                      key={edit.id}
+                      step={last + 1}
+                      state={edit.pushedOff}
+                      fluid
+                      aria-hidden
+                      tabIndex={-1}
+                      data-falling-step
+                      className="step-fall pointer-events-none absolute inset-0 z-10"
+                      style={
+                        {
+                          gridRow: Math.floor(last / columns) + 1,
+                          gridColumn: (last % columns) + 1,
+                          "--fall-slide": `calc(${columns - (last % columns)} * (100% + ${GAP}))`,
+                          animationDelay: `${waveDelay(edit, last, last + 1)}ms`,
+                        } as CSSProperties
+                      }
+                    />
+                  )}
+                </div>
+                {/* the notes the sequence uses, under its name, its top level
                 with the grid's; in from the side as far as the name's text
                 (the chip's inset, then the name button's padding and
                 border), or less where the room left of the grid is
                 narrower */}
-            {sequenceRow && (
-              <div
-                className="pointer-events-auto absolute"
-                style={{
-                  top: BREATHING,
-                  left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${OCTAVE_KEYS_WIDTH}px - ${GAP}))`,
-                  // the tags beside the keys end a gap short of the grid
-                  right: `calc((100% + ${gridSpan}) / 2 + ${GAP})`,
-                }}
-              >
-                <SequenceScale />
-                <div className="mt-group flex flex-col items-start @container">
-                  <Tooltip content={localized["sequencer-step-avatars"]}>
-                    <Checkbox
-                      checked={avatars}
-                      onChange={setAvatars}
-                      label={
-                        <>
-                          <span className="sr-only">
-                            {localized["sequencer-step-avatars"]}
-                          </span>
-                          <StepAvatarIcon />
-                        </>
-                      }
-                    />
-                  </Tooltip>
-                  <Tooltip content={localized["sequencer-avatar-animate"]}>
-                    <Checkbox
-                      checked={animate}
-                      disabled={!avatars}
-                      onChange={setAnimation}
-                      label={
-                        <>
-                          <span className="@[6rem]:hidden">
-                            <MusicNoteIcon size={16} />
-                          </span>
-                          <span className="sr-only @[6rem]:not-sr-only">
-                            {localized["sequencer-avatar-animate"]}
-                          </span>
-                        </>
-                      }
-                    />
-                  </Tooltip>
-                </div>
-              </div>
+                {sequenceRow && (
+                  <div
+                    className="pointer-events-auto absolute"
+                    style={{
+                      top: BREATHING,
+                      left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${OCTAVE_KEYS_WIDTH}px - ${GAP}))`,
+                      // the tags beside the keys end a gap short of the grid
+                      right: `calc((100% + ${gridSpan}) / 2 + ${GAP})`,
+                    }}
+                  >
+                    <SequenceScale />
+                    <div className="mt-group flex flex-col items-start @container">
+                      <Tooltip content={localized["sequencer-step-avatars"]}>
+                        <Checkbox
+                          checked={avatars}
+                          onChange={setAvatars}
+                          label={
+                            <>
+                              <span className="sr-only">
+                                {localized["sequencer-step-avatars"]}
+                              </span>
+                              <StepAvatarIcon />
+                            </>
+                          }
+                        />
+                      </Tooltip>
+                      <Tooltip content={localized["sequencer-avatar-animate"]}>
+                        <Checkbox
+                          checked={animate}
+                          disabled={!avatars}
+                          onChange={setAnimation}
+                          label={
+                            <>
+                              <span className="@[6rem]:hidden">
+                                <MusicNoteIcon size={16} />
+                              </span>
+                              <span className="sr-only @[6rem]:not-sr-only">
+                                {localized["sequencer-avatar-animate"]}
+                              </span>
+                            </>
+                          }
+                        />
+                      </Tooltip>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
             <TileSwatches
               open={swatchesOpen}

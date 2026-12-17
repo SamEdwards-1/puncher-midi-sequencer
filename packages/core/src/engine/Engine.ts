@@ -802,7 +802,7 @@ export class Engine {
       beat,
     )
     const note = voicedNote(
-      scale,
+      voice.scale ?? scale,
       picked.note,
       voice.transposeAmt + (transposing ? transposeAmt : 0),
       voice.transposeFit,

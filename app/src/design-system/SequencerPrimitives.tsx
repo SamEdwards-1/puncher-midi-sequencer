@@ -117,6 +117,7 @@ export function StepPad({
   playbackIndicator,
   fluid = false,
   voices = [0],
+  children,
   className,
   style,
   ...props
@@ -198,6 +199,7 @@ export function StepPad({
             />
           ))}
       </span>
+      {children}
       <span className="ds-step-notes" aria-hidden="true">
         {state === "rest" && !autoRest ? (
           <RestIcon className="ds-step-rest" />

@@ -40,6 +40,7 @@ import {
   setScale,
   setSequencer,
   setStepNote,
+  setStepNotes,
   setStepState,
   setVoice,
   stepCount,
@@ -292,6 +293,11 @@ export function usePatchEditor() {
     addNote: useCallback(
       (step: number, note: number) =>
         apply(addStepNote(sequencerStore.patch, step, note)),
+      [apply, sequencerStore],
+    ),
+    replaceStepNotes: useCallback(
+      (index: number, notes: number[]) =>
+        apply(setStepNotes(sequencerStore.patch, index, notes)),
       [apply, sequencerStore],
     ),
     editNote: useCallback(

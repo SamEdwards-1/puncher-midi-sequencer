@@ -154,6 +154,60 @@ describe("files", () => {
 })
 
 describe("autosave", () => {
+  it.each([
+    false,
+    true,
+  ])("closes without a prompt after saving the latest patch (DEV=%s)", (dev) => {
+    const storage = memoryStorage()
+    const store = new RootStore({
+      requestMIDIAccess: null,
+      ticker: new ManualTicker(),
+      storage,
+    })
+    store.sequencerStore.patch = { ...createDefaultPatch(), tempo: 132 }
+    render(<App rootStore={store} />)
+    const leave = () =>
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+    try {
+      vi.stubEnv("DEV", dev)
+      vi.spyOn(storage, "setItem").mockImplementationOnce(() => {
+        throw new Error("Storage full")
+      })
+      expect(leave()).toBe(false)
+      expect(leave()).toBe(true)
+      expect(store.autoSave.restore()?.tempo).toBe(132)
+      expect(store.sequencerStore.isSaved).toBe(false)
+      storage.clear()
+      expect(leave()).toBe(true)
+      expect(store.autoSave.restore()?.tempo).toBe(132)
+    } finally {
+      vi.unstubAllEnvs()
+      store.dispose()
+    }
+  })
+
+  it("keeps Chromatic on recovery even when the notes suggest a scale", async () => {
+    const storage = memoryStorage()
+    const patch = { ...createDemoPatch(), scale: null }
+    new AutoSaveService(
+      () => patch,
+      () => false,
+      storage,
+    ).save()
+    const reopened = new RootStore({
+      requestMIDIAccess: null,
+      ticker: new ManualTicker(),
+      storage,
+    })
+    try {
+      await act(async () => reopened.init())
+      render(<App rootStore={reopened} />)
+      expect(reopened.sequencerStore.patch.scale).toBeNull()
+    } finally {
+      reopened.dispose()
+    }
+  })
+
   it("keeps unsaved work and brings it back", () => {
     const storage = memoryStorage()
     const store = new RootStore({

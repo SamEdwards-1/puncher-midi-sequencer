@@ -1,4 +1,4 @@
-import { FC, lazy, Suspense } from "react"
+import { FC } from "react"
 import { usePatternFileActions } from "../../actions/file"
 import mark from "../../assets/puncher-mark-colour.svg?raw"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
@@ -15,6 +15,7 @@ import { FileMenu, useFileMenu } from "../FileMenu/FileMenu"
 import { Columns, TRANSPORT_NAMES } from "../SequencerEditor/layout"
 import { TransportControls } from "../TransportPanel/TransportControls"
 import { cn } from "../ui/cn"
+import { lazyPart } from "../ui/lazyPart"
 import {
   MenuBarButton,
   MenuBarLink,
@@ -26,10 +27,10 @@ import {
 import { DotsVerticalIcon } from "../ui/mdi"
 
 // loaded the first time it opens rather than with the page
-const SettingsDialog = lazy(() =>
-  import("../Settings/SettingsDialog").then(({ SettingsDialog }) => ({
-    default: SettingsDialog,
-  })),
+const SettingsDialog = lazyPart(() =>
+  import("../Settings/SettingsDialog").then(
+    ({ SettingsDialog }) => SettingsDialog,
+  ),
 )
 
 export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
@@ -86,9 +87,7 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
           <TransportControls compact={!names} />
         </>
       )}
-      <Suspense fallback={null}>
-        {settingsOpen && <SettingsDialog onClose={settingsTab.close} />}
-      </Suspense>
+      {settingsOpen && <SettingsDialog onClose={settingsTab.close} />}
     </header>
   )
 }
