@@ -10,6 +10,8 @@ import {
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
+import showcase from "../content/showcase.json"
+import { docsFor } from "../lib/docs"
 import {
   localized,
   type SiteLanguage,
@@ -22,6 +24,23 @@ import { Footer } from "./footer"
 import { SearchTrigger } from "./header"
 import { LaunchButton } from "./launch-button"
 import { Screenshot } from "./screenshot"
+import { ShowcaseImages } from "./showcase-images"
+
+type Capture = {
+  media: string
+  copy: Record<SiteLanguage, { label?: string; alt: string }>
+}
+
+function captures(
+  feature: Capture & { alternates?: Capture[] },
+  lang: SiteLanguage,
+) {
+  return [feature, ...(feature.alternates ?? [])].map(({ media, copy }) => ({
+    src: `/showcase/${media}`,
+    label: copy[lang].label,
+    alt: copy[lang].alt,
+  }))
+}
 
 // the start cards' numbers, icons and guides, beside their words
 const CARDS = [
@@ -33,6 +52,12 @@ const CARDS = [
 /** The support site's front page, in a language. */
 export function HomePage({ lang }: { lang: SiteLanguage }) {
   const t = stringsFor(lang).home
+  const copy = showcase.copy[lang]
+  const media = `/showcase/${showcase.media}`
+  const section = docsFor(lang)
+    .find((doc) => doc.slug === showcase.guide)
+    ?.sections.find((item) => item.id === showcase.section)
+  if (!section) throw new Error("Missing showcase guide section")
   const guide = (slug: string) => localized(lang, `/docs/${slug}`)
   return (
     <>
@@ -95,6 +120,50 @@ export function HomePage({ lang }: { lang: SiteLanguage }) {
               </span>
             </div>
           </div>
+        </section>
+
+        <section
+          id="showcase"
+          aria-labelledby="showcase-title"
+          className="grid scroll-mt-20 items-center gap-7 border-b border-line py-10 md:grid-cols-[1fr_1.35fr] md:gap-12 md:py-14"
+        >
+          <div>
+            <p className="eyebrow flex items-center gap-2">
+              <span className="status-dot" /> PUNCHER <bdi>{showcase.tag}</bdi>
+            </p>
+            <h2
+              id="showcase-title"
+              className="mt-3 text-[31px] font-medium tracking-tight"
+            >
+              {copy.title}
+            </h2>
+            <p className="my-4 max-w-md text-[15px] leading-7 text-muted">
+              {copy.text}
+            </p>
+            <Link
+              href={guide(`${showcase.guide}#${showcase.section}`)}
+              className="text-link"
+            >
+              {section.title} <ArrowRight size={16} className="flip-rtl" />
+            </Link>
+          </div>
+          {media.endsWith(".png") ? (
+            <ShowcaseImages
+              images={captures(showcase, lang)}
+              width={showcase.width}
+              height={showcase.height}
+            />
+          ) : (
+            <video
+              className="w-full rounded-xl"
+              aria-label={copy.alt}
+              controls
+              playsInline
+              muted
+              preload="metadata"
+              src={media}
+            />
+          )}
         </section>
 
         <section className="start-section" aria-labelledby="start-title">

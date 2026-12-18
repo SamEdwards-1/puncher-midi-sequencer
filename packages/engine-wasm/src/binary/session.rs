@@ -951,6 +951,60 @@ mod tests {
         }
     }
     #[test]
+    fn binary_rejects_retired_sequencer_modulation_targets_before_creating_engines() {
+        let mut accepted = vec![];
+        for tag in [tag::CREATE, tag::RUNTIME_CREATE] {
+            for setting in [
+                "tonic",
+                "scale",
+                "transposeFit",
+                "size",
+                "direction",
+                "loop",
+                "transposeAmt",
+            ] {
+                let mut patch = patch_value();
+                *field(&mut patch, "modulations") = Value::Array(vec![Value::object([
+                    (
+                        "target",
+                        Value::object([
+                            ("kind", Value::String("sequencer".encode_utf16().collect())),
+                            ("setting", Value::String(setting.encode_utf16().collect())),
+                        ]),
+                    ),
+                    ("cc", Value::Number(20.)),
+                    ("from", Value::Null),
+                    ("to", Value::Null),
+                ])]);
+                let bytes = encode(&Packet {
+                    header: Header {
+                        engine: -1.,
+                        ..header()
+                    },
+                    records: vec![Record {
+                        tag,
+                        payload: vec![],
+                        cold: Some(Value::object([
+                            ("patch", patch),
+                            ("options", Value::object([])),
+                        ])),
+                    }],
+                })
+                .unwrap();
+                let mut session = Session::default();
+                let reply = decode(&session.binary(&bytes)).unwrap();
+                if reply.header.group != group::ERROR || !session.engines.is_empty() {
+                    accepted.push((tag, setting));
+                }
+            }
+        }
+        assert!(
+            accepted.is_empty(),
+            "Retired targets accepted: {accepted:?}"
+        );
+    }
+
+    #[test]
     fn strict_patch_rejects_noncanonical_fields_while_runtime_preserves_fractional_values() {
         for path in [
             vec!["tempo"],

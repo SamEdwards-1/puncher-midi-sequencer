@@ -20,6 +20,7 @@ import { FC, Fragment, ReactNode, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useCopiedDot, useSelectedDotsOf } from "../../hooks/useSequencerView"
 import { useStores } from "../../hooks/useStores"
@@ -247,6 +248,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
   const foldedAway = new Set<string>(DOT_FOLD_ORDER.slice(0, folded))
   const inline = folded === 0
   const [menuAt, setMenuAt] = useState<Point | null>(null)
+  useFeatureOpen("dot_options", menuAt !== null)
 
   // one of this dot's options, as a CC can drive it
   const target = (setting: DotSetting): DotTarget => ({

@@ -1,5 +1,5 @@
 import { decodeBinaryMessage, type PatchJSON } from "@midiseq/core"
-import { BatchPatchSender } from "./BatchTransport"
+import { BATCH_CHUNK, BatchPatchSender } from "./BatchTransport"
 import { FileService, FileStream, MIDI_FILE } from "./FileService"
 import {
   MIN_MIDI_FILE_BYTES,
@@ -116,7 +116,7 @@ export class MidiExporter {
         kind: "export",
         options: request.options,
         step: request.step,
-        budget: 256,
+        budget: BATCH_CHUNK,
       })
       const packet = prepared.buffer
       const identity = prepared.identity

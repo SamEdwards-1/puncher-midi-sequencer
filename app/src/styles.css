@@ -448,6 +448,16 @@
     background-color: var(--midiseq-scrollbar-hover);
   }
 
+  /* Hovering the chord list also hovers the grid. Give the list priority
+     without changing the grid's gutter as the pointer moves between them. */
+  .midiseq [data-grid-scroller]:has([data-chord-list]:is(:hover, [data-scrolling])) {
+    scrollbar-color: transparent transparent;
+  }
+
+  .midiseq [data-grid-scroller]:has([data-chord-list]:is(:hover, [data-scrolling]))::-webkit-scrollbar-thumb {
+    background-color: transparent;
+  }
+
   /* The piano roll scrolls the keys that don't fit with no bar of its own:
      the bar's gutter, gone once the roll grows tall enough for every key,
      would narrow the roll while it is there. */

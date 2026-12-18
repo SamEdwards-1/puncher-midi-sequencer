@@ -1,3 +1,4 @@
+import { createDemoPatch } from "@midiseq/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ManualTicker } from "../test/fakes"
 import RootStore from "./RootStore"
@@ -19,6 +20,7 @@ describe("recording controllers while the sequence plays", () => {
       ticker,
       now: () => now,
     })
+    rootStore.sequencerStore.patch = { ...createDemoPatch(), tempo: 120 }
     // plays on to `ms` after the first step lands, ticking as often as the
     // ticker does: time going by without a tick is a stall, which the
     // sequence pauses for

@@ -1,4 +1,5 @@
 import { useEffect } from "react"
+import { trackFailure } from "../services/analytics"
 import { modelContextOf, registerTools } from "../webmcp/modelContext"
 import { useSelectionAccess } from "./useSequencerView"
 import { useStores } from "./useStores"
@@ -18,12 +19,15 @@ export function useWebMCP() {
       return
     }
     const registration = new AbortController()
-    void import("../webmcp/tools").then(({ createTools }) =>
-      registerTools(
-        context,
-        createTools(rootStore, selection),
-        registration.signal,
-      ),
+    void import("../webmcp/tools").then(
+      ({ createTools }) =>
+        registerTools(
+          context,
+          createTools(rootStore, selection),
+          registration.signal,
+        ),
+      // an agent goes without the tools; the person has lost nothing
+      (error) => trackFailure("load the agent tools", error),
     )
     return () => registration.abort()
   }, [rootStore, selection])

@@ -115,6 +115,19 @@ describe("the envelope editor's playhead", () => {
   it("stops drawing offscreen and comes back where the sound is now", async () => {
     // the roll's observer, called as the roll leaves and re-enters the view
     const seen: ((entries: { isIntersecting: boolean }[]) => void)[] = []
+    const frames = new Map<number, FrameRequestCallback>()
+    let nextFrame = 0
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.set(++nextFrame, callback)
+      return nextFrame
+    })
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id))
+    const drawFrame = () =>
+      act(() => {
+        const callbacks = [...frames.values()]
+        frames.clear()
+        for (const callback of callbacks) callback(clock.time)
+      })
     vi.stubGlobal(
       "IntersectionObserver",
       class {
@@ -136,14 +149,24 @@ describe("the envelope editor's playhead", () => {
           }
         })
 
+      clock.time += 100
+      drawFrame()
+      expect(shownAt()).toBeCloseTo(0.2)
+      expect(x()).toBeCloseTo(X(0.2))
+
       roll(false)
-      clock.time += 250
-      await new Promise((resolve) => setTimeout(resolve, 100))
-      // scrolled away, it was left where it was
-      expect(shownAt()).toBe(0)
+      clock.time += 150
+      drawFrame()
+      // A scheduled frame ran, but the hidden roll's drawing stayed put.
+      expect(shownAt()).toBeCloseTo(0.2)
+      expect(x()).toBeCloseTo(X(0.2))
 
       roll(true)
       expect(shownAt()).toBeCloseTo(0.5)
+      clock.time += 100
+      drawFrame()
+      expect(shownAt()).toBeCloseTo(0.7)
+      expect(x()).toBeCloseTo(X(0.7))
     } finally {
       vi.unstubAllGlobals()
     }

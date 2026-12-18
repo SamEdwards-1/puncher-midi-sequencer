@@ -2,6 +2,12 @@
 
 ## Ending a task
 
+For a stable release, review changes since the last stable tag and set
+`merits_showcase` as described in README → Releases. When true, generate and
+visually verify a new app screenshot or silent demo, update the localized
+homepage showcase and merge that work before running the Release workflow.
+For maintenance changes such as a license, keep the existing showcase.
+
 When a task changes anything visible in the app, finish by running it in the
 preview (the `midiseq-app` configuration in your tool's launch config,
 `.claude/launch.json` or `.Codex/launch.json`) and give the preview URL

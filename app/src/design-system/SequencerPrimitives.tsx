@@ -50,8 +50,13 @@ export function VoiceBadge({
   )
 }
 
+type JumpPhase = "pending" | "landed"
+
 export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   step: number
+  avatar?: { path: string; color: number }
+  jumpSourcePhase?: JumpPhase
+  jumpDestinationPhases?: readonly (JumpPhase | undefined)[]
   state?: "note" | "normal" | "rest" | "skip"
   hasNotes?: boolean
   /**
@@ -96,6 +101,9 @@ export const jumpLetter = (color: number) =>
 /** Presentational pad: sequencing, keyboard shortcuts and playback stay with the caller. */
 export function StepPad({
   step,
+  avatar,
+  jumpSourcePhase,
+  jumpDestinationPhases,
   state = "note",
   hasNotes = true,
   selected,
@@ -109,6 +117,7 @@ export function StepPad({
   playbackIndicator,
   fluid = false,
   voices = [0],
+  children,
   className,
   style,
   ...props
@@ -119,10 +128,14 @@ export function StepPad({
       ? []
       : typeof jumpDestination === "number"
         ? [jumpDestination]
-        : jumpDestination.slice(0, MAX_DESTINATIONS)
-  )
-    .slice()
-    .reverse()
+        : jumpDestination
+  ).map((color, index) => ({ color, phase: jumpDestinationPhases?.[index] }))
+  // A live route must remain visible even in a crowded destination.
+  if (destinations.length > MAX_DESTINATIONS) {
+    destinations.sort((a, b) => Number(!!b.phase) - Number(!!a.phase))
+    destinations.length = MAX_DESTINATIONS
+  }
+  destinations.reverse()
   const active = playing && state !== "skip"
   const normal = state === "note" || state === "normal"
   const position =
@@ -150,6 +163,17 @@ export function StepPad({
       }
     >
       <span className="ds-step-surface" aria-hidden="true" />
+      {avatar && (
+        <svg
+          className="ds-step-avatar"
+          aria-hidden="true"
+          viewBox="0 0 5 5"
+          shapeRendering="crispEdges"
+          fill={`var(--midiseq-jump-${avatar.color})`}
+        >
+          <path d={avatar.path} />
+        </svg>
+      )}
       <span className="ds-focus-arrival" aria-hidden="true" />
       <span className="ds-step-label">
         {autoRest ? (
@@ -175,6 +199,7 @@ export function StepPad({
             />
           ))}
       </span>
+      {children}
       <span className="ds-step-notes" aria-hidden="true">
         {state === "rest" && !autoRest ? (
           <RestIcon className="ds-step-rest" />
@@ -185,6 +210,7 @@ export function StepPad({
       {jumpSource !== undefined && (
         <span
           className="ds-step-jump-source"
+          data-jump-phase={jumpSourcePhase}
           aria-hidden="true"
           style={{ color: `var(--midiseq-jump-${jumpSource})` }}
         >
@@ -194,11 +220,12 @@ export function StepPad({
       )}
       {destinations.length > 0 && (
         <span className="ds-step-jump-destinations" aria-hidden="true">
-          {destinations.map((color, place) => (
+          {destinations.map(({ color, phase }, place) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: a place in the row is its identity
               key={place}
               className="ds-step-jump-tag"
+              data-jump-phase={phase}
               style={{ color: `var(--midiseq-jump-${color})` }}
             >
               <span className="ds-step-jump-letter">{jumpLetter(color)}</span>

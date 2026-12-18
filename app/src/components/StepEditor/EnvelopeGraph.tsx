@@ -42,7 +42,6 @@ import {
   FC,
   KeyboardEvent,
   MouseEvent as ReactMouseEvent,
-  RefObject,
   useCallback,
   useEffect,
   useId,
@@ -53,6 +52,7 @@ import {
 } from "react"
 import { usePatchEditor, usePatchGesture } from "../../actions/patch"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
+import { useElementWidth } from "../../hooks/useElementWidth"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import { useOnscreen } from "../../hooks/useOnscreen"
 import { usePatchSelector } from "../../hooks/usePatch"
@@ -205,24 +205,6 @@ const square = (x: number, y: number, size: number) => ({
   width: size,
   height: size,
 })
-
-const useWidth = (ref: RefObject<HTMLElement | null>, fallback: number) => {
-  const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (element === null) {
-      return
-    }
-    setWidth(element.clientWidth)
-    if (typeof ResizeObserver === "undefined") {
-      return
-    }
-    const observer = new ResizeObserver(() => setWidth(element.clientWidth))
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [ref])
-  return width > 0 ? width : fallback
-}
 
 // a lollipop's head, this many pixels across
 const HEAD = 7
@@ -451,7 +433,7 @@ export const EnvelopeGraph: FC<{
   const format = useFormat()
   const frame = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
-  const width = useWidth(frame, FALLBACK_WIDTH)
+  const width = useElementWidth(frame, FALLBACK_WIDTH)
   // the roll and its ruler, which scroll the keys that don't fit
   const scroller = useRef<HTMLDivElement>(null)
   // the playhead and sounding notes stop drawing while the roll is offscreen

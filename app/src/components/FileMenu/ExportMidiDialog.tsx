@@ -61,6 +61,7 @@ export const ExportMidiDialog: FC<{
 
   return (
     <Dialog
+      feature={step === undefined ? "midi_export" : "step_midi_export"}
       title={
         step === undefined
           ? localized["sequencer-export-midi"]

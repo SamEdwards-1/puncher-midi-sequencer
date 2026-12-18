@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
-import { fileItem } from "../../test/menus"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -20,7 +19,10 @@ const setup = (edit: (patch: PatchJSON) => PatchJSON = (patch) => patch) => {
 }
 
 const open = async () => {
-  const item = fileItem("Insert chord progression…")
+  const row = screen.getByRole("group", { name: "Sequencer" })
+  const item = within(row).getByRole("button", {
+    name: "Insert chord progression",
+  })
   await act(async () => {
     fireEvent.click(item)
   })
@@ -44,6 +46,58 @@ const summary = () =>
   document.querySelector("[data-chord-summary]")?.textContent ?? ""
 
 describe("the chord progression dialog", () => {
+  it("inserts the edited custom order after visiting presets and undoes it together", async () => {
+    setup()
+    const before = rootStore.sequencerStore.patch
+    const dialog = await open()
+    await press(dialog, "Custom")
+    const insert = within(dialog).getByRole<HTMLButtonElement>("button", {
+      name: "Insert",
+    })
+    expect(insert.disabled).toBe(true)
+    await press(dialog, "Add C")
+    await press(dialog, "Add G")
+    await press(dialog, "Move earlier")
+    await press(dialog, "Presets")
+    await press(dialog, "Custom")
+    const names = () =>
+      Array.from(
+        dialog.querySelectorAll("[data-chord-name]"),
+        (el) => el.textContent,
+      )
+    expect(names()).toEqual(["G", "C"])
+    await press(dialog, "Remove")
+    expect(names()).toEqual(["C"])
+    await press(dialog, "Add Am")
+    await press(dialog, "Insert")
+    const after = rootStore.sequencerStore.patch
+    expect(after.steps[0].notes).toContain(60)
+    expect(after.steps[1].notes.map((note) => note % 12)).toContain(9)
+    act(() => rootStore.history.undo())
+    expect(rootStore.sequencerStore.patch).toEqual(before)
+  })
+
+  it("inserts the borrowed minor add-nine and a secondary dominant from the palette", async () => {
+    setup()
+    const dialog = await open()
+    await press(dialog, "Custom")
+    const family = within(dialog).getByRole("combobox", {
+      name: "Chord palette",
+    })
+    fireEvent.change(family, { target: { value: "borrowed" } })
+    await press(dialog, "Add Fm(add9)")
+    fireEvent.change(family, { target: { value: "dominants" } })
+    await press(dialog, "Add E7")
+    await press(dialog, "Insert")
+    const notes = rootStore.sequencerStore.patch.steps
+    expect(notes[0].notes.map((n) => n % 12).sort((a, b) => a - b)).toEqual([
+      0, 5, 7, 8,
+    ])
+    expect(notes[1].notes.map((n) => n % 12).sort((a, b) => a - b)).toEqual([
+      2, 4, 8, 11,
+    ])
+  })
+
   it("import lands as one undo", async () => {
     setup((patch) => ({ ...patch, size: 2 }))
     const before = rootStore.sequencerStore.patch

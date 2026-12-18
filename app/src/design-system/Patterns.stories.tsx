@@ -23,6 +23,7 @@ export const ExportSettings: StoryObj<typeof meta> = {
         </Button>
         {dialog && (
           <Dialog
+            feature="midi_export"
             title="Export MIDI"
             closeLabel="Close"
             onClose={() => setDialog(false)}

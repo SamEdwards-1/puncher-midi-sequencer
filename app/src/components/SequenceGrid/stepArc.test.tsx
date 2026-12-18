@@ -48,6 +48,106 @@ const setup = () => {
 }
 
 describe("the playing step's arc", () => {
+  it("permutes only the sounding shape by step number and phase without recoloring", async () => {
+    localStorage.setItem("midiseq.stepAvatars", "true")
+    localStorage.setItem("midiseq.avatarDance", "true")
+    try {
+      setup()
+      act(() => {
+        const patch = rootStore.sequencerStore.patch
+        rootStore.sequencerStore.patch = {
+          ...patch,
+          steps: patch.steps.map((item) => ({ ...item, notes: [60] })),
+        }
+      })
+      const avatar = (n: number) => step(n).querySelector(".ds-step-avatar")
+      const shape = (n: number) =>
+        avatar(n)?.querySelector("path")?.getAttribute("d")
+      const idle = shape(1)
+      expect(idle).toBeTruthy()
+      const color = avatar(1)?.getAttribute("fill")
+      expect(shape(2)).toBe(idle)
+      act(() => rootStore.player.play())
+      runFor(600)
+      await waitFor(() => expect(shape(2)).not.toBe(idle))
+      const first = shape(2)
+      expect(shape(1)).toBe(idle)
+      runFor(250)
+      await waitFor(() => expect(shape(2)).not.toBe(first))
+      expect(avatar(2)?.getAttribute("fill")).toBe(color)
+      runFor(250)
+      await waitFor(() => expect(shape(3)).not.toBe(idle))
+      expect(shape(3)).not.toBe(first)
+      expect(shape(2)).toBe(idle)
+      act(() => rootStore.player.stop())
+      expect(shape(3)).toBe(idle)
+    } finally {
+      localStorage.removeItem("midiseq.stepAvatars")
+      localStorage.removeItem("midiseq.avatarDance")
+    }
+  })
+
+  it("marks only the incoming jump pair before and after its landing", () => {
+    setup()
+    act(() => {
+      const patch = rootStore.sequencerStore.patch
+      rootStore.sequencerStore.patch = {
+        ...patch,
+        steps: patch.steps.map((item, i) =>
+          i === 0 || i === 2
+            ? { ...item, jump: { ...item.jump, dest: 3 } }
+            : item,
+        ),
+      }
+      rootStore.player.play()
+    })
+    const pair = (phase: string) => {
+      const selector = `[data-jump-phase="${phase}"]`
+      expect(
+        step(1).querySelector(".ds-step-jump-source" + selector),
+      ).not.toBeNull()
+      expect(
+        step(4).querySelectorAll(".ds-step-jump-tag" + selector),
+      ).toHaveLength(1)
+      expect(step(4).querySelector(selector)?.textContent).toBe("A")
+      expect(step(3).querySelector(selector)).toBeNull()
+    }
+    runFor(500)
+    pair("pending")
+    runFor(100)
+    pair("landed")
+    runFor(500)
+    expect(document.querySelector("[data-jump-phase]")).toBeNull()
+    act(() => rootStore.player.stop())
+  })
+
+  it("only cues successful visits when normal playback reaches the same target", () => {
+    setup()
+    act(() => {
+      const patch = rootStore.sequencerStore.patch
+      rootStore.sequencerStore.patch = {
+        ...patch,
+        steps: patch.steps.map((item, i) =>
+          i === 0
+            ? {
+                ...item,
+                jump: { ...item.jump, dest: 1, rule: { kind: "every", n: 2 } },
+              }
+            : item,
+        ),
+      }
+      rootStore.player.play()
+    })
+    runFor(500)
+    expect(document.querySelector("[data-jump-phase]")).toBeNull()
+    runFor(100)
+    expect(rootStore.player.step).toBe(1)
+    expect(document.querySelector("[data-jump-phase]")).toBeNull()
+    runFor(7900)
+    expect(step(1).querySelector('[data-jump-phase="pending"]')).not.toBeNull()
+    act(() => rootStore.player.stop())
+  })
+
   it("is not shown while stopped", () => {
     setup()
     expect(arcs()).toHaveLength(0)

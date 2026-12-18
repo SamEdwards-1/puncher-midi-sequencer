@@ -1,9 +1,38 @@
 import assert from "node:assert/strict"
-import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { runInNewContext } from "node:vm"
 import ts from "typescript"
 import { docs, docsFor, translatedLanguages } from "./load-docs.mjs"
+
+test("a guide saved with Windows line endings keeps its screenshot, caption and body", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "puncher-guide-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const dir = join(root, "content", "docs")
+  mkdirSync(dir, { recursive: true })
+  const lines = [
+    "---", "title: Steps", "description: Edit a step", "group: Sequencer", "order: 1", "---",
+    "## Select a step {#select}", "", "Click the step.", "", "![Selected step](/screenshots/grid.png)",
+  ]
+  writeFileSync(join(dir, "crlf.md"), lines.join("\r\n"))
+  writeFileSync(join(dir, "lf.md"), lines.join("\n"))
+  const loader = new URL("./load-docs.mjs", import.meta.url)
+  const readSections = `
+    import { docs } from ${JSON.stringify(loader.href)}
+    console.log(JSON.stringify(Object.fromEntries(docs.map(doc => [doc.slug, doc.sections]))))
+  `
+  const output = execFileSync(process.execPath, ["--input-type=module", "--eval", readSections], {
+    cwd: root, encoding: "utf8",
+  })
+  const { lf, crlf } = JSON.parse(output)
+  assert.deepEqual(lf, [
+    { id: "select", title: "Select a step", body: "Click the step.", image: "grid.png", caption: "Selected step" },
+  ])
+  assert.deepEqual(crlf, lf)
+})
 
 test("guide URLs and section anchors are unique and safe", () => {
   assert.equal(new Set(docs.map(({ slug }) => slug)).size, docs.length)

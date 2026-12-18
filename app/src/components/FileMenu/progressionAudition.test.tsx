@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
-import { fileItem } from "../../test/menus"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -18,7 +17,7 @@ const open = async () => {
   // a bar a chord, which the timings below count in
   rootStore.sequencerStore.patch = { ...createDefaultPatch(), pace: "1bar" }
   render(<App rootStore={rootStore} />)
-  const item = fileItem("Insert chord progression…")
+  const item = screen.getByRole("button", { name: "Insert chord progression" })
   await act(async () => {
     fireEvent.click(item)
   })

@@ -6,6 +6,7 @@ import {
 } from "@midiseq/core"
 import { FC, Fragment, ReactNode, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES } from "../../theory/scales"
 import { FitSelect, ScaleSelects } from "../Scale/ScalePicker"
@@ -93,10 +94,11 @@ const Pair: FC<{ joined: boolean; children: ReactNode }> = ({
  * envelopes' colour while one drives it. `end`, when given, closes the
  * strip at its far right, after ⋯.
  */
-export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
-  className,
-  end,
-}) => {
+export const SequenceRow: FC<{
+  className?: string
+  chordButton?: ReactNode
+  end?: ReactNode
+}> = ({ className, chordButton, end }) => {
   const { settings, detected, best, detect } = useSequencerSettings()
   const { editSequencer, editScale } = usePatchEditor()
   const localized = useLocalization()
@@ -104,6 +106,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
   const { strip, folded } = useStripFolds(false, undefined, FOLD_ORDER)
   const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
+  useFeatureOpen("sequence_settings", moreOpen)
   // with nothing left behind ⋯, its panel is shut, not to open again by
   // itself when the row next narrows
   if (folded === 0 && moreOpen) {
@@ -378,6 +381,12 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
           {control(name, false)}
         </div>
       ))}
+
+      {chordButton && (
+        <StripRow label={localized["sequencer-chord-progression"]}>
+          {chordButton}
+        </StripRow>
+      )}
 
       {/* ⋯ at the end of the line, while it holds any */}
       {folded > 0 && (
