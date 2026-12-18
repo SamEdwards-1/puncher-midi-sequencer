@@ -513,32 +513,35 @@ impl Engine {
         });
         let pattern = self.index.dot(index, dot, step, time);
         let current = self.current_step();
-        let settings = self.index.sequencer(step, time);
-        let mut notes = self.index.patch.steps[current].notes.clone();
-        notes.sort_by(|a, b| a.total_cmp(b));
-        notes.truncate(settings.max_notes_per_step);
-        if !pattern.on || self.index.patch.steps[current].state == "rest" || notes.is_empty() {
+        let chord = &self.index.patch.steps[current];
+        if !pattern.on || chord.state == "rest" || chord.notes.is_empty() {
             return;
         }
-        let joining = self
-            .index
-            .dot(
-                index,
-                (dot + voice.pattern_length - 1) % voice.pattern_length,
-                step,
-                time,
-            )
-            .articulation;
+        let settings = self.index.sequencer(step, time);
+        if settings.max_notes_per_step == 0 {
+            return;
+        }
         if !probability(pattern.probability, &mut self.state.rng)
             || !condition(&pattern.condition, pass, last)
         {
             return;
         }
+        let joining = self.index.dot(
+            index,
+            (dot + voice.pattern_length - 1) % voice.pattern_length,
+            step,
+            time,
+        );
+        let mut ordered = std::borrow::Cow::Borrowed(chord.notes.as_slice());
+        if !ordered.is_sorted() {
+            ordered.to_mut().sort_by(f64::total_cmp);
+        }
+        let notes = &ordered[..ordered.len().min(settings.max_notes_per_step)];
         let r = &mut self.state.runtime.voices[index];
         let c = r
             .cursor
             .get_or_insert_with(|| initial_cursor(&voice.rule, notes.len()));
-        let Some(picked) = pick(&voice.rule, &notes, c, index, &mut self.state.rng) else {
+        let Some(picked) = pick(&voice.rule, notes, c, index, &mut self.state.rng) else {
             return;
         };
         let transpose = voice.transpose_amt
@@ -590,7 +593,7 @@ impl Engine {
             } else {
                 on + hit_pace * voice.gate
             };
-            let tie = hit == 0 && joining == "tie";
+            let tie = hit == 0 && joining.articulation == "tie";
             let previous = r.active_note.clone();
             if tie
                 && previous
