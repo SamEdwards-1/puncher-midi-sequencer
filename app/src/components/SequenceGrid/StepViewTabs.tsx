@@ -1,6 +1,6 @@
 import { KeyboardEvent } from "react"
 import { useLocalization } from "../../localize/useLocalization"
-import { Button } from "../ui/Button"
+import { cn } from "../ui/cn"
 import type { Lens } from "./Radar/RadarView"
 
 export type StepView = "grid" | Lens
@@ -44,13 +44,12 @@ export function StepViewTabs({ panelId, value, onChange }: Props) {
     <div
       role="tablist"
       aria-label={text["sequencer-radar-view"]}
-      className="step-view-tabs ds-button-group pointer-events-auto flex min-w-0 items-center justify-center overflow-hidden rounded-control *:rounded-none *:focus-visible:-outline-offset-2"
+      className="step-view-tabs pointer-events-auto flex min-w-0 items-center justify-center"
     >
       {views.map((view, index) => (
-        <Button
+        <button
           key={view}
-          size="sm"
-          active={value === view}
+          type="button"
           role="tab"
           id={`${panelId}-${view}`}
           aria-selected={value === view}
@@ -58,10 +57,15 @@ export function StepViewTabs({ panelId, value, onChange }: Props) {
           tabIndex={value === view ? 0 : -1}
           onClick={() => onChange(view)}
           onKeyDown={(event) => onKey(event, index)}
-          className="flex-auto justify-center whitespace-nowrap"
+          className={cn(
+            "h-8 flex-none whitespace-nowrap border-b-[0.15rem] px-3 text-small focus-visible:-outline-offset-2",
+            value === view
+              ? "border-theme text-fg"
+              : "border-transparent text-fg-secondary hover:text-fg",
+          )}
         >
           {labels[view]}
-        </Button>
+        </button>
       ))}
     </div>
   )

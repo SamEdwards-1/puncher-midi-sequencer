@@ -36,9 +36,8 @@
 .step-view-mobile .step-view-tabs {
   width: 100%;
   flex-wrap: wrap;
-  --midiseq-control-height: 1.65rem;
 }
-@media (min-width: 385px) and (max-width: 440px) {
+@media (max-width: 440px) {
   .step-view-mobile .step-view-tabs > button {
     padding-inline: 0.28rem;
   }
