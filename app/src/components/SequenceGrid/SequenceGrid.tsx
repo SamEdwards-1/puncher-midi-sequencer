@@ -287,6 +287,24 @@ const BREATHING = `calc(${HEADER} + ${BREATHING_BELOW})`
 // still where the editors below it need the room to be in view
 const START_SHARE = 0.6
 
+// The four views (Grid, Pitch classes, Intervals, Voice leading) share one
+// height, so a change of tab never moves the editors under them. Voice
+// leading's wheel needs the most, so it sets the least that height can be;
+// the grid sets it where its own pads need more. In rem, and the share of the
+// window between them.
+const WHEEL = { min: 23, max: 25, share: 0.43 }
+// The narrowest column, in rem, where a chart still sits beside its details
+// (radar.css stacks them under 44rem, inside the panel's insets). Stacked
+// charts are two or three times the grid's height, so there each view keeps
+// its own.
+const SHARED_HEIGHT_WIDTH = 46
+// What the scale's keys and names take beside the grid, in px: the inset, the
+// keys, and the longest usual name on one line. Pads grow no wider than
+// leaves it, or they would run under the names.
+const SCALE_ROOM = 176
+const rootFontSize = () =>
+  Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+
 const useSize = (ref: RefObject<HTMLElement | null>) => {
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
@@ -729,17 +747,36 @@ export const SequenceGrid: FC<{
   const minStepWidth = stepEditor ? MIN_STEP_WIDTH : PHONE_MIN_STEP_WIDTH
   const minimumGridWidth = columns * minStepWidth + (columns - 1) * GRID_GAP
   const smallestLayer = layerAtWidth(minimumGridWidth)
+  // the tallest a pad can be and its row still fit the column: the shared
+  // height can be more than the pads have the width to fill
+  const padRoom = width - (columns - 1) * GRID_GAP
+  const widestStepHeight = Math.max(
+    minStepWidth / PHI,
+    Math.min(
+      padRoom / (columns + 2 / PHI),
+      sequenceRow
+        ? (padRoom - 2 * SCALE_ROOM) / columns
+        : Number.POSITIVE_INFINITY,
+    ) / PHI,
+  )
   // the editors under the grid, and how tall they are with the roll at its
   // own height: zero until they have been measured
   const editors = useRef<HTMLDivElement>(null)
   const [editorsHeight, setEditorsHeight] = useState(0)
+  const rem = rootFontSize()
+  const sharedHeight = width >= SHARED_HEIGHT_WIDTH * rem
+  const wheelLayer =
+    Math.min(
+      WHEEL.max * rem,
+      Math.max(WHEEL.min * rem, window.innerHeight * WHEEL.share),
+    ) +
+    GRID_BREATHING +
+    GRID_BREATHING_BELOW
   const fullLayer = Math.max(
     smallestLayer,
+    sharedHeight ? wheelLayer : 0,
     Math.min(
-      layerAtWidth(
-        ((width - (columns - 1) * GRID_GAP) / (columns + 2 / PHI)) * columns +
-          (columns - 1) * GRID_GAP,
-      ),
+      layerAtWidth(widestStepHeight * PHI * columns + (columns - 1) * GRID_GAP),
       below * START_SHARE,
       editorsHeight > 0 ? below - editorsHeight : Number.POSITIVE_INFINITY,
     ),
@@ -1135,13 +1172,14 @@ export const SequenceGrid: FC<{
           )}
           // stuck under the row
           style={{
-            height: radar ? undefined : fullLayer,
+            height: radar && !sharedHeight ? undefined : fullLayer,
             top: stuck ? rowHeight : 0,
           }}
         >
           <div
             ref={frame}
             data-grid-frame
+            data-shared-height={sharedHeight}
             // without Preflight, padding would add to the height it is given
             // it runs on into the actions and the step editor under it, and
             // draws no edge line even once they have gone under it: the
@@ -1151,7 +1189,11 @@ export const SequenceGrid: FC<{
               {
                 paddingTop: BREATHING,
                 ...(radar
-                  ? {}
+                  ? sharedHeight && {
+                      height: fullLayer,
+                      paddingBottom: BREATHING_BELOW,
+                      "--view-body": `${fullLayer - GRID_BREATHING - GRID_BREATHING_BELOW}px`,
+                    }
                   : {
                       minWidth: minimumGridWidth + (2 * minStepWidth) / PHI,
                       "--grid-scroll": "0px",
@@ -1159,7 +1201,7 @@ export const SequenceGrid: FC<{
                       // pushed up by the lanes, out of their way
                       top: "calc(-1 * var(--grid-lift))",
                       "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
-                      "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
+                      "--grid-step-height": `min(${widestStepHeight}px, (var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
                       height: "var(--grid-height)",
                       paddingBottom: BREATHING_BELOW,
                       paddingInline: "var(--grid-step-height)",
