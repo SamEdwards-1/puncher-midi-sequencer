@@ -844,7 +844,8 @@ impl Engine {
             } else {
                 0.0
             };
-        let Some(note) = voiced(settings.scale, picked, transpose, voice.transpose_fit) else {
+        let scale = voice.scale.or(settings.scale);
+        let Some(note) = voiced(scale, picked, transpose, voice.transpose_fit) else {
             return;
         };
         let r = &mut self.state.runtime.voices[index];

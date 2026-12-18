@@ -5,7 +5,7 @@ import {
   risingModulation,
   sameTarget,
 } from "./modulation"
-import { MAX_PACE_BEATS, migratePace, PACE_BEATS, PaceId } from "./paces"
+import { MAX_PACE_BEATS, PACE_BEATS, PaceId } from "./paces"
 import { normalizeSteps, SCALE_FITS, ScaleJSON } from "./scale"
 import {
   MAX_NUMERATOR,
@@ -61,9 +61,8 @@ const stepIndex = integer(0, 63)
 // read as up
 const fit = withDefault(oneOf(SCALE_FITS), "up")
 
-export const PaceIdSchema: Check<PaceId> = before(
-  (value) => (typeof value === "string" ? migratePace(value) : value),
-  oneOf(Object.keys(PACE_BEATS) as PaceId[]),
+export const PaceIdSchema: Check<PaceId> = oneOf(
+  Object.keys(PACE_BEATS) as PaceId[],
 )
 
 export const ProbabilitySchema: Check<Probability> = oneOf([
@@ -200,7 +199,19 @@ export const VOICE_FIELDS = {
   program: withDefault(midiValue, 0),
 }
 
-export const VoiceSchema: Check<VoiceJSON> = object(VOICE_FIELDS)
+export const ScaleSchema: Check<ScaleJSON> = object({
+  tonic: integer(0, 11),
+  name: string,
+  steps: after(array(integer(0, 11), { min: 1, max: 12 }), normalizeSteps),
+  fit,
+})
+
+// Scale changes require a full patch sync, so keep them out of the compact
+// voice delta fields shared with the binary receiver.
+export const VoiceSchema: Check<VoiceJSON> = object({
+  ...VOICE_FIELDS,
+  scale: optional(ScaleSchema),
+})
 
 /**
  * A custom preset (customPresets.ts): in one of the slots, named, its pace,
@@ -341,13 +352,6 @@ export const ModulationSchema: Check<ModulationJSON> = after(
     })
   },
 )
-
-export const ScaleSchema: Check<ScaleJSON> = object({
-  tonic: integer(0, 11),
-  name: string,
-  steps: after(array(integer(0, 11), { min: 1, max: 12 }), normalizeSteps),
-  fit,
-})
 
 export const PatchSchema: Check<PatchJSON> = object({
   version: oneOf([1]),

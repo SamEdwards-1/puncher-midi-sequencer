@@ -25,12 +25,15 @@ function parseDoc(
   filename: string,
   dir = contentDir,
 ): { doc: Doc; order: number } {
-  const source = readFileSync(join(dir, filename), "utf8")
-  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
+  const source = readFileSync(join(dir, filename), "utf8").replaceAll(
+    "\r\n",
+    "\n",
+  )
+  const frontmatter = source.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
   if (!frontmatter) throw new Error(`${filename}: missing frontmatter`)
 
   const metadata = Object.fromEntries(
-    frontmatter[1].split(/\r?\n/).map((line) => {
+    frontmatter[1].split("\n").map((line) => {
       const separator = line.indexOf(":")
       if (separator < 0)
         throw new Error(`${filename}: invalid frontmatter line: ${line}`)
@@ -84,9 +87,6 @@ export const docs: Doc[] = readdirSync(contentDir)
   .map((filename) => parseDoc(filename))
   .sort((a, b) => a.order - b.order)
   .map(({ doc }) => doc)
-
-export const groups = [...new Set(docs.map((doc) => doc.group))]
-export const getDoc = (slug: string) => docs.find((doc) => doc.slug === slug)
 
 /**
  * The guides as a language has them (content/i18n/<language>/<slug>.md):

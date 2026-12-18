@@ -9,7 +9,7 @@ import type {
   AudioRenderRequest,
 } from "../audio/audioExport"
 import { LocalizedError } from "../localize/messages"
-import { BatchPatchSender } from "./BatchTransport"
+import { BATCH_CHUNK, BatchPatchSender } from "./BatchTransport"
 import { snapshotExportPatch } from "./snapshotExportPatch"
 
 export interface AudioRenderJob {
@@ -173,7 +173,7 @@ export const createWorkerAudioRenderer = (
           layout: "combined",
           modulationCCs: settings.modulationCCs,
         },
-        budget: 256,
+        budget: BATCH_CHUNK,
       })
       const packet = prepared.buffer
       // Commit before posting: the next render's delta must build on what was

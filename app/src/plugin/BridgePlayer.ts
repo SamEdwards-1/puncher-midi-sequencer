@@ -127,6 +127,10 @@ export class BridgePlayer implements Player {
   isPlaying = false
   isPaused = false
   step: StepIndex | null = null
+  // Native transport does not report jump cues.
+  readonly upcomingJump = null
+  readonly landedJump = null
+  private previewRequest = 0
   preview: Player["preview"] = null
   voiceDots: number[] | null = null
   playingDots: (number | null)[] | null = null
@@ -461,6 +465,7 @@ export class BridgePlayer implements Player {
     const msPerBeat = 60000 / this.tempo
     const time = globalThis.performance?.now() ?? Date.now()
     this.preview = {
+      request: ++this.previewRequest,
       step: step as StepIndex,
       time,
       msPerBeat,

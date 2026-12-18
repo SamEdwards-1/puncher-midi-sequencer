@@ -100,6 +100,7 @@ const SignatureDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <Dialog
+      feature="time_signature"
       title={localized["sequencer-time-signature"]}
       closeLabel={localized["sequencer-time-signature-close"]}
       onClose={onClose}

@@ -2,11 +2,13 @@ import {
   CLOCKS_PER_BEAT,
   clockBytes,
   createActions,
+  createRng,
   DEFAULT_ACCENT_AMOUNT,
   EngineActions,
   EngineEvent,
   EngineSnapshot,
   type HostMeterInfo,
+  jumpPasses,
   ModulatedSetting,
   modulatedSettings,
   NoteOffEvent,
@@ -88,6 +90,35 @@ export interface StepProgress {
   lengthBeats: number
 }
 
+interface JumpCue {
+  from: StepIndex
+  to: StepIndex
+}
+
+// A normal advance can land on the very same target. Replay the first
+// roll of advance on a private copy of the pre-landing random stream.
+function jumpCue(
+  patch: PatchJSON,
+  { runtime, rng }: EngineSnapshot,
+  to: StepIndex | null,
+): JumpCue | null {
+  const from = runtime.envelope?.step
+  if (
+    from === undefined ||
+    to === null ||
+    runtime.pendingFirstStep ||
+    runtime.queued !== null
+  )
+    return null
+  const jump = patch.steps[from]?.jump
+  if (
+    jump?.dest !== to ||
+    !jumpPasses(jump, runtime.jumpCounts[runtime.position] ?? 0, createRng(rng))
+  )
+    return null
+  return { from, to }
+}
+
 /**
  * A round of the sequencer on its way or sounding: when it lands, the step
  * it lands on — or null where Hold keeps the one it was on — and the engine
@@ -95,6 +126,7 @@ export interface StepProgress {
  * should the patch change.
  */
 interface Round {
+  jump: JumpCue | null
   id: number
   beat: number
   time: number
@@ -119,6 +151,8 @@ export interface RoundNotes extends PreparedNotes {
  * the step last, and when it ends.
  */
 export interface StepPreview {
+  /** Stable across timing corrections, distinct even on a repeat of the same step. */
+  request: number
   step: StepIndex
   time: number
   msPerBeat: number
@@ -166,6 +200,8 @@ export class SequencerPlayer {
   // the stored step sounding, null when stopped: the one the grid lights and
   // the step editor follows. Flip changes the order steps come in, never
   // which step is shown for the one sounding.
+  upcomingJump: JumpCue | null = null
+  landedJump: JumpCue | null = null
   step: StepIndex | null = null
   // the clicked step sounding on its own, until another is clicked or the
   // sound is stopped; it may have finished
@@ -330,6 +366,8 @@ export class SequencerPlayer {
       isPlaying: observable,
       isPaused: observable,
       step: observable,
+      upcomingJump: observable.ref,
+      landedJump: observable.ref,
       preview: observable.ref,
       voiceDots: observable.ref,
       playingDots: observable.ref,
@@ -527,6 +565,7 @@ export class SequencerPlayer {
     const now = this.now()
     const start = now + this.router.minimumLeadMs(now)
     this.preview = {
+      request: this.previewRequest,
       step,
       time: start,
       msPerBeat,
@@ -1032,6 +1071,8 @@ export class SequencerPlayer {
     this.rounds = []
     this.round = null
     this.isPlaying = false
+    this.upcomingJump = null
+    this.landedJump = null
     this.step = null
     // the panic above silenced it
     this.dropPreview()
@@ -1210,6 +1251,7 @@ export class SequencerPlayer {
           ? this.timeAt(round.beat)
           : Math.max(this.timeAt(round.beat), now),
         step: round.step,
+        jump: jumpCue(this.patch, round.from, round.step),
         from: round.from,
         picture: null,
         notesRevision: -1,
@@ -1317,7 +1359,9 @@ export class SequencerPlayer {
     while (this.rounds.length > 0 && this.rounds[0].time <= now) {
       round = this.rounds.shift() ?? null
     }
+    this.upcomingJump = this.rounds[0]?.jump ?? null
     if (round !== this.round) {
+      this.landedJump = round?.jump ?? null
       this.round = round
       this.roundNotes = this.notesOf(round)
     }

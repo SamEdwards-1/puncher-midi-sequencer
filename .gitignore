@@ -6,6 +6,8 @@ dist
 coverage
 storybook-static
 *.log
+# left by Git Bash when one of its programs crashes
+*.stackdump
 .DS_Store
 .next
 out

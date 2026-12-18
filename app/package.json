@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "description": "midiseq browser app",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "predev": "node ../scripts/fetch-soundfont.mjs",

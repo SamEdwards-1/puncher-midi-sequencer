@@ -14,12 +14,12 @@ import {
   KeyboardEvent,
   memo,
   MouseEvent as ReactMouseEvent,
-  RefObject,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react"
+import { useElementWidth } from "../../hooks/useElementWidth"
 import type {
   ImportCounts,
   ImportPreviewPlan,
@@ -88,24 +88,6 @@ const arrow = (
 
 export const sourceColour = (index: number) =>
   `var(--midiseq-jump-${index % SOURCE_COLOURS})`
-
-const useWidth = (ref: RefObject<HTMLElement | null>) => {
-  const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (element === null) {
-      return
-    }
-    setWidth(element.clientWidth)
-    if (typeof ResizeObserver === "undefined") {
-      return
-    }
-    const observer = new ResizeObserver(() => setWidth(element.clientWidth))
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [ref])
-  return width > 0 ? width : FALLBACK_WIDTH
-}
 
 // The theme's colours, as a canvas needs them: its custom properties read
 // off the page, since a canvas can't be given var(…).
@@ -196,7 +178,7 @@ export const MidiPreview: FC<{
     // whole page's styles, which on every draw would cost more than the
     // drawing does.
     const colours = useRef<ReturnType<typeof readColours> | null>(null)
-    const width = useWidth(frame)
+    const width = useElementWidth(frame, FALLBACK_WIDTH)
     const [view, setView] = useState<View>(WHOLE_STEP)
     // the time pressed on the ruler, as a fraction of the file, while a
     // zoom or scroll lasts

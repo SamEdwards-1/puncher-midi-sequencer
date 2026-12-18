@@ -10,22 +10,22 @@ import { SequencerProvider } from "../SequencerEditor/SequencerProvider"
 
 // Standalone shell. Inside Signal, the provider + editor pair becomes a route.
 export const RootView: FC = () => {
-  const { sequencerStore } = useStores()
+  const { autoSave } = useStores()
   useKeyboardShortcuts()
   useScrollingMark()
   useSelectedVoiceSync()
   useWebMCP()
 
-  // warns before closing with work that hasn't been saved to a file
   useEffect(() => {
+    if (!autoSave) return
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!sequencerStore.isSaved) {
-        event.preventDefault()
-      }
+      // A previous snapshot may have been cleared or replaced by another tab.
+      // Only interrupt navigation if we cannot preserve the current patch.
+      if (!autoSave.save({ force: true })) event.preventDefault()
     }
     window.addEventListener("beforeunload", onBeforeUnload)
     return () => window.removeEventListener("beforeunload", onBeforeUnload)
-  }, [sequencerStore])
+  }, [autoSave])
 
   // The stylesheet scopes its own resets to midiseq, so they stop at the
   // sequencer and leave a host page's elements alone.

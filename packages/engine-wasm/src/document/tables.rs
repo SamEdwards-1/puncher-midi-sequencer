@@ -77,16 +77,6 @@ pub const PACE_BEATS: &[(&str, f64)] = &[
     ("32ndT", 0.08333333333333333),
 ];
 
-/// migratePace for the golden-ratio paces older files name: old -> now.
-pub const MIGRATED_PACES: &[(&str, &str)] = &[
-    ("gWhole", "2bar"),
-    ("g2nd", "2ndD"),
-    ("g4th", "4thD"),
-    ("g8th", "8thD"),
-    ("g16th", "16thD"),
-    ("g32nd", "32ndD"),
-];
-
 /// RHYTHM_PRESETS, in their own order (recognizePattern searches it).
 pub const PRESETS: &[Preset] = &[
     Preset { id: "every-dot", notation: "xxxxxxxx", dots: &[dot(true, "none", "none", 0, 1, 100, "always"), dot(true, "none", "none", 0, 1, 100, "always"), dot(true, "none", "none", 0, 1, 100, "always"), dot(true, "none", "none", 0, 1, 100, "always"), dot(true, "none", "none", 0, 1, 100, "always"), dot(true, "none", "none", 0, 1, 100, "always"), dot(true, "none", "none", 0, 1, 100, "always"), dot(true, "none", "none", 0, 1, 100, "always")] },

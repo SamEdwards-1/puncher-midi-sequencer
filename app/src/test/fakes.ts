@@ -4,6 +4,7 @@ import {
   BatchResultStream,
 } from "../services/BatchTransport"
 import { stepResultRecords } from "../services/batchResultRecords"
+import { FileService } from "../services/FileService"
 import { MIDISink } from "../services/MIDISink"
 import { MidiExporter } from "../services/MidiExporter"
 import { MidiImportSession } from "../services/MidiImportSession"
@@ -290,3 +291,28 @@ export const immediateMidiImportSession = () =>
     }
     return worker as unknown as Worker
   })
+
+/**
+ * A stand-in for the browser's file pickers, holding one file in memory:
+ * `opened` is the text it opens with, and `written` what has been saved.
+ */
+export const fakeFiles = (opened = "", name = "song.midiseq.json") => {
+  const written: string[] = []
+  const handle = {
+    name,
+    getFile: async () => ({ name, text: async () => opened }),
+    createWritable: async () => ({
+      write: async (text: string) => {
+        written.push(text)
+      },
+      close: async () => {},
+    }),
+  } as unknown as FileSystemFileHandle
+  return {
+    written,
+    service: new FileService({
+      showOpenFilePicker: async () => [handle],
+      showSaveFilePicker: async () => handle,
+    }),
+  }
+}

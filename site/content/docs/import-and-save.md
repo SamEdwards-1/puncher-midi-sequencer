@@ -7,7 +7,7 @@ order: 13
 
 ## Save an editable patch {#patch-files}
 
-**File → Save** writes a `.midiseq.json` file. In Chrome and Edge, saving can write back to the file you opened; other browsers download a copy. **Save as** creates a separate file.
+**File → Save** writes a `.midiseq.json` file. In Chrome and Edge, saving can write back to the file you opened; other browsers download a copy. **Save as** suggests a copy with one extra word, such as `Bitter Flare Prism.midiseq.json`. The patch name stays the same.
 
 The browser keeps a working copy every ten seconds. New, Open, and closing the tab warn about unsaved changes. Save a patch file for anything you want to keep outside this browser.
 
@@ -33,7 +33,7 @@ One undo restores the state before the import. Set default import options in **S
 
 ## Insert a chord progression {#chord-progressions}
 
-Choose **File → Insert chord progression…** to give a sequence a harmonic start in one move. Pick a progression, a **Key** and how it should land, listen if you like, and press **Insert**. It is one undo; **Cancel** changes nothing.
+Choose **Sequence toolbar → Insert chord progression…** to give a sequence a harmonic start in one move. Pick a progression, a **Key** and how it should land, listen if you like, and press **Insert**. It is one undo; **Cancel** changes nothing.
 
 Notes go on steps, not on a voice: each chord fills one step, and the voices choose from its notes by their [rule](/docs/voices#note-rules). Reach for the rules and [rhythm presets](/docs/voices#rhythm-presets) next, to turn the chords into arpeggios or a bass line.
 
@@ -44,7 +44,7 @@ Inserting leaves the sequencer's pace and the voices as they are, so they decide
 - **Voicing**: **Smooth** takes each chord in the inversion that moves least from the one before. **Root position** keeps the root lowest, so chords jump but voice 1 plays a bass line.
 - **Octave** sets the key note's octave. Lowest notes stay near the key note, so a long progression doesn't climb.
 
-**Insert chord progression…** is on the **File** menu and on a step's right-click menu, and both follow the selection. With one step selected it goes in straight after it, and later steps move along with the jumps that lead to them, so no notes are replaced. With several selected it replaces them: it goes where the first was, and later steps move to fit, so the sequence shrinks if the progression is shorter. This works after the grid's last step too, and a sequence can grow from any of these, even an empty one. An empty sequence fills from step 1. Chords landing on empty steps fill them in place; only steps with something on them move along, so the sequence grows only then. An empty selected step takes the first chord itself. The dialog says where it will go and what happens to the length. If the result would have too many steps, it says so and **Insert** is off until you choose a shorter progression. A new chord step plays and has no jump or CC envelopes of its own.
+**Insert chord progression…** is on the sequence toolbar and on a step's right-click menu, and both follow the selection. With one step selected it goes in straight after it, and later steps move along with the jumps that lead to them, so no notes are replaced. With several selected it replaces them: it goes where the first was, and later steps move to fit, so the sequence shrinks if the progression is shorter. This works after the grid's last step too, and a sequence can grow from any of these, even an empty one. An empty sequence fills from step 1. Chords landing on empty steps fill them in place; only steps with something on them move along, so the sequence grows only then. An empty selected step takes the first chord itself. The dialog says where it will go and what happens to the length. If the result would have too many steps, it says so and **Insert** is off until you choose a shorter progression. A new chord step plays and has no jump or CC envelopes of its own.
 
 Click a chord in the strip to hear it, or press **Play** to go through them all, as they would sound. Both are off while the sequence plays.
 

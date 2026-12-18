@@ -149,6 +149,8 @@ export type ParseResult =
  * 4/4, from opening it. (Plug-in dev builds from before main's 11 → 12 saved
  * signatures as version 12; `signatures` isn't gated by version, so those
  * still open.)
+ * 12 → 13: a voice may have its own scale. Older patches inherit the
+ * sequence scale. Older readers would silently discard overrides.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {

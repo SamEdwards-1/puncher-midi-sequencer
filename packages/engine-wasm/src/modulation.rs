@@ -34,37 +34,11 @@ pub const VOICE_RULES: [&str; 18] = [
     "walk",
     "norepeat",
 ];
-const SCALE_NAMES: [&str; 10] = [
-    "major",
-    "minor",
-    "dorian",
-    "phrygian",
-    "lydian",
-    "mixolydian",
-    "harmonicMinor",
-    "majorPentatonic",
-    "minorPentatonic",
-    "minorBlues",
-];
-const SCALE_STEPS: [&[f64]; 10] = [
-    &[0., 2., 4., 5., 7., 9., 11.],
-    &[0., 2., 3., 5., 7., 8., 10.],
-    &[0., 2., 3., 5., 7., 9., 10.],
-    &[0., 1., 3., 5., 7., 8., 10.],
-    &[0., 2., 4., 6., 7., 9., 11.],
-    &[0., 2., 4., 5., 7., 9., 10.],
-    &[0., 2., 3., 5., 7., 8., 11.],
-    &[0., 2., 4., 7., 9.],
-    &[0., 3., 5., 7., 10.],
-    &[0., 3., 5., 6., 7., 10.],
-];
-
 // === Modulation ranges ===
 /// A modulation range entry, as `choices` types it. Copy, so reading one
 /// while rendering clones nothing (a serde Value would clone its string).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Choice {
-    Null,
     Bool(bool),
     Num(f64),
     Str(&'static str),
@@ -113,18 +87,9 @@ fn choices(t: &Target) -> Vec<(Value, Choice)> {
             .collect(),
         "rule" => strings(&VOICE_RULES),
         "transposeAmt" => numbers(-24, 24),
-        "size" => numbers(1, 64),
         "maxNotesPerStep" => numbers(1, 4),
-        "direction" => strings(&DIRECTIONS),
-        "loop" => strings(&["recorded", "all", "custom"]),
         "transposeFit" => strings(&["up", "down", "exclude", "ignore"]),
         "patternLength" => numbers(1, 16),
-        "tonic" => numbers(0, 11),
-        "scale" => {
-            let mut c = vec![(Value::Null, Choice::Null)];
-            c.extend(strings(&SCALE_NAMES));
-            c
-        }
         "channel" => numbers(1, 16),
         "program" => numbers(0, 127),
         "articulation" => strings(&["none", "hold", "tie"]),
@@ -230,6 +195,7 @@ pub struct VoiceView<'a> {
     pub rule: &'a str,
     pub transpose_amt: f64,
     pub transpose_fit: &'a str,
+    pub scale: Option<ScaleView<'a>>,
     pub pattern_length: usize,
     pub velocity: f64,
     pub channel: usize,
@@ -244,6 +210,10 @@ impl<'a> From<&'a Voice> for VoiceView<'a> {
             rule: &v.rule,
             transpose_amt: v.transpose_amt,
             transpose_fit: &v.transpose_fit,
+            scale: v.scale.as_ref().map(|s| ScaleView {
+                tonic: s.tonic,
+                steps: &s.steps,
+            }),
             pattern_length: v.pattern_length,
             velocity: v.velocity,
             channel: v.channel,
@@ -506,10 +476,7 @@ impl Index {
         }
         d
     }
-    #[allow(
-        clippy::indexing_slicing,
-        reason = "i indexes modulations; SCALE_NAMES and SCALE_STEPS are parallel 10-entry tables"
-    )]
+    #[allow(clippy::indexing_slicing, reason = "i indexes modulations")]
     pub fn sequencer(&self, step: Option<usize>, time: f64) -> Settings<'_> {
         let p = &self.patch;
         let mut s = Settings {
@@ -528,39 +495,16 @@ impl Index {
         let Some(step) = step else {
             return s;
         };
-        let mut tonic = p.scale.as_ref().map(|s| s.tonic);
-        let mut name = p.scale.as_ref().map(|s| s.name.as_str());
         for i in &self.sequencer {
             let Some(v) = self.value(*i, step, time) else {
                 continue;
             };
             match p.modulations[*i].target.setting.as_str() {
-                "tonic" => tonic = v.as_f64(),
-                "scale" => name = v.as_str(),
                 "pace" => s.pace = as_str(v),
-                "direction" => s.direction = as_str(v),
-                "loop" => s.loop_mode = as_str(v),
                 "syncVoices" => s.sync_voices = as_bool(v),
-                "size" => s.size = as_usize(v),
                 "maxNotesPerStep" => s.max_notes_per_step = as_usize(v),
-                "transposeAmt" => s.transpose_amt = as_f64(v),
                 _ => (),
             }
-        }
-        if name == p.scale.as_ref().map(|s| s.name.as_str()) {
-            if let Some(scale) = &mut s.scale {
-                scale.tonic = tonic.unwrap_or(scale.tonic);
-            }
-        } else {
-            s.scale = name.and_then(|name| {
-                SCALE_NAMES
-                    .iter()
-                    .position(|n| *n == name)
-                    .map(|i| ScaleView {
-                        tonic: tonic.unwrap_or(0.0),
-                        steps: SCALE_STEPS[i],
-                    })
-            });
         }
         s
     }

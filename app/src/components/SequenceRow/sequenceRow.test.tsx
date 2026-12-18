@@ -260,9 +260,9 @@ describe("the sequence row's width", () => {
     expect(patch().loop.mode).toBe("all")
   })
 
-  it("keeps the size, all else behind ⋯, where nothing else fits", () => {
-    // the size, ⋯ and the copy of the step
-    rowWidth(300)
+  it("keeps Size as the last unfolded setting beside the chord button", () => {
+    // Size, the chord button, ⋯ and the copy of the step
+    rowWidth(400)
     setup()
     expect(shown()).toEqual(["size"])
   })

@@ -167,6 +167,7 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <Dialog
+      feature="audio_export"
       title={localized["sequencer-render-audio"]}
       closeLabel={localized["sequencer-export-cancel"]}
       onClose={rendering ? stop : onClose}

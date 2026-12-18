@@ -6,7 +6,6 @@ import { NO_AUDIO_UI } from "../../platform/PlatformUI"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
-import { fileItem } from "../../test/menus"
 import { AppShell } from "../App/AppShell"
 
 let rootStore: RootStore
@@ -20,7 +19,7 @@ const open = async (ui = BROWSER_UI) => {
   // a bar a chord, which the timings below count in
   rootStore.sequencerStore.patch = { ...createDefaultPatch(), pace: "1bar" }
   render(<AppShell rootStore={rootStore} ui={ui} />)
-  const item = fileItem("Insert chord progression…")
+  const item = screen.getByRole("button", { name: "Insert chord progression" })
   await act(async () => {
     fireEvent.click(item)
   })

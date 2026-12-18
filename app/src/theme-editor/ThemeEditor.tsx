@@ -65,6 +65,7 @@ import { shelveOffscreen } from "./offscreen"
 import { PaletteWheel } from "./PaletteWheel"
 import { ScrubNumber } from "./ScrubNumber"
 import { savedThemes } from "./savedThemes"
+import { useProjectHistory } from "./useProjectHistory"
 import { VSCodeImport } from "./VSCodeImport"
 
 const storageKey = "puncher.theme-studio.project.v1"
@@ -302,7 +303,7 @@ type Picked = {
 }
 
 export function ThemeEditor() {
-  const [project, setProject] = useState<Project>(() => {
+  const projectHistory = useProjectHistory(() => {
     try {
       const saved = localStorage.getItem(storageKey)
       return saved ? open(saved) : initial()
@@ -310,8 +311,7 @@ export function ThemeEditor() {
       return initial()
     }
   })
-  const [history, setHistory] = useState<Project[]>([])
-  const [future, setFuture] = useState<Project[]>([])
+  const { project, setProject, change, canUndo, canRedo } = projectHistory
   const [selected, setSelected] = useState("theme")
   const [linked, setLinkedMoves] = useState(true)
   const [all, setAll] = useState(false)
@@ -381,8 +381,6 @@ export function ThemeEditor() {
   const hovering = useRef(0)
   const resizing = useRef<{ x: number; width: number } | null>(null)
   const gesture = useRef<{
-    snapshot: Project
-    recorded: boolean
     // puts back what shelveOffscreen hid; set on the gesture's first move
     unshelve?: () => void
   } | null>(null)
@@ -418,11 +416,6 @@ export function ThemeEditor() {
     ),
   )
 
-  const change = (next: Project) => {
-    setHistory((past) => [...past.slice(-99), project])
-    setFuture([])
-    setProject(next)
-  }
   // A drag is one undo step: every move in it starts again from the project
   // as it was when the drag began.
   // While a drag moves colors the preview's own transitions are off: each
@@ -431,17 +424,18 @@ export function ThemeEditor() {
   const beginGesture = useStable(() => {
     // a press that never saw its release mustn't leave parts shelved
     gesture.current?.unshelve?.()
-    gesture.current = { snapshot: project, recorded: false }
+    gesture.current = {}
+    projectHistory.beginGesture()
     previewOf(frame.current)?.setAttribute("data-moving", "")
   })
   const endGesture = useStable(() => {
     gesture.current?.unshelve?.()
     gesture.current = null
+    projectHistory.endGesture()
     previewOf(frame.current)?.removeAttribute("data-moving")
   })
   const apply = (edit: (base: Project) => Project) => {
     const current = gesture.current
-    const base = current?.snapshot ?? project
     // Per-frame path: every move of a drag restyles the whole preview, so
     // its out-of-sight parts are shelved for the drag (offscreen.ts). Done on
     // the first move, not the press: a click that moves nothing shouldn't pay
@@ -450,12 +444,7 @@ export function ThemeEditor() {
       const scope = previewOf(frame.current)
       current.unshelve = scope ? shelveOffscreen(scope) : () => {}
     }
-    if (!current || !current.recorded) {
-      setHistory((past) => [...past.slice(-99), base])
-      setFuture([])
-      if (current) current.recorded = true
-    }
-    setProject(edit(base))
+    projectHistory.apply(edit)
   }
   const moveColor = useStable((id: string, next: Partial<OKLCH>) =>
     apply((base) => {
@@ -574,19 +563,14 @@ export function ThemeEditor() {
   }, [inspect])
 
   const undo = () => {
-    const previous = history.at(-1)
-    if (previous) {
-      setHistory(history.slice(0, -1))
-      setFuture([project, ...future])
-      setProject(previous)
+    if (canUndo) {
+      projectHistory.undo()
       setNotice("Undid the last edit.")
     }
   }
   const redo = () => {
-    if (future[0]) {
-      setHistory([...history, project])
-      setProject(future[0])
-      setFuture(future.slice(1))
+    if (canRedo) {
+      projectHistory.redo()
       setNotice("Redid the last edit.")
     }
   }
@@ -690,10 +674,10 @@ export function ThemeEditor() {
           <span className="te-badge">THEME STUDIO · DEV</span>
         </div>
         <nav aria-label="Project actions">
-          <button type="button" disabled={!history.length} onClick={undo}>
+          <button type="button" disabled={!canUndo} onClick={undo}>
             Undo
           </button>
-          <button type="button" disabled={!future.length} onClick={redo}>
+          <button type="button" disabled={!canRedo} onClick={redo}>
             Redo
           </button>
           <button type="button" onClick={() => file.current?.click()}>

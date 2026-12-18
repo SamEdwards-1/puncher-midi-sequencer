@@ -1,17 +1,17 @@
-# Netlify publishes the `release` branch as production, so publishing a GitHub
-# release, rather than merging to main, is what puts a new version live. This
-# moves `release` to the commit the release's tag points at; Netlify sees the
-# push and builds it. Running it by hand with an older tag rolls back.
+# Netlify builds the release branch. Validate the exact commit before publishing.
 name: Release
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag to deploy, e.g. v1.2.0
+        description: Stable tag, e.g. v1.2.0
         required: true
+      merits_showcase:
+        description: Does this release introduce a feature worth demonstrating?
+        required: true
+        type: choice
+        options: [choose, 'true', 'false', redeploy]
 
 permissions:
   contents: write
@@ -22,19 +22,60 @@ concurrency:
 
 jobs:
   deploy:
-    # Pre-releases are tagged but not deployed.
-    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      DECISION: ${{ inputs.merits_showcase }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Move the release branch to the tag
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the feature decision before publishing
+        if: inputs.merits_showcase != 'redeploy'
         env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          last=$(gh release view --json tagName -q .tagName)
+          node scripts/check-showcase.mjs "$TAG" "$DECISION" "$last"
+          node scripts/secrets.mjs "$last..HEAD"
+          echo "Showcase for $TAG: $DECISION (previous release $last)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Decode the showcase to reject broken images and videos
+        if: inputs.merits_showcase == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          file=$(node -p "require('./site/content/showcase.json').media")
+          ffmpeg -v error -xerror -abort_on empty_output -i "site/public/showcase/$file" -map 0:v:0 -f null -
+      - name: Verify localized content and build the site
+        if: inputs.merits_showcase != 'redeploy'
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm --dir site test
+          pnpm --dir site build
+      - name: Publish the checked commit or restore a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$DECISION" == redeploy ]]; then
+            [[ $(gh release view "$TAG" --json isDraft,isPrerelease -q '.isDraft or .isPrerelease') == false ]]
+          else
+            if git show-ref --verify --quiet "refs/tags/$TAG"; then
+              echo "::error::Use a new tag for publication"
+              exit 1
+            fi
+            gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes
+            git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+            [[ $(git rev-parse "refs/tags/$TAG^{commit}") == "$GITHUB_SHA" ]]
+          fi
           commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
           if ! git merge-base --is-ancestor "$commit" origin/main; then
             echo "::error::$TAG ($commit) is not on main"

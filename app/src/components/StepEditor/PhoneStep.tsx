@@ -19,6 +19,7 @@ import {
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useSelectedDot } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
@@ -146,6 +147,7 @@ const DotBar: FC = () => {
   const localized = useLocalization()
   const format = useFormat()
   const [sheet, setSheet] = useState(false)
+  useFeatureOpen("dot_options", sheet)
   const bar = useRef<HTMLDivElement>(null)
   const closeSheet = () => {
     setSheet(false)

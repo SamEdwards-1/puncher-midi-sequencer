@@ -41,6 +41,12 @@ revision)` is the resident single-handle facade, and `applyBatchBuffer` its
 owned-packet twin (see Owned result bridge). Handles are monotonically
 allocated u32s, never reused; exhaustion is explicit.
 
+Patch ingress uses the current modulation target schema for both saved and
+runtime patches. Sequencer automation accepts only `pace`, `maxNotesPerStep`
+and `syncVoices`; navigation, scale and transpose remain base patch settings.
+Older patch files drop their retired automation in the TypeScript file migration
+before reaching this ABI.
+
 ## Reserved boundary IO
 
 `reserve_io(inputBytes, outputBytes)` configures retained input and

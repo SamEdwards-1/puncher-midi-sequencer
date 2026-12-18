@@ -640,6 +640,7 @@ export const ImportMidiDialog: FC<{
 
   return (
     <Dialog
+      feature="midi_import"
       title={format("sequencer-import-midi", { name })}
       closeLabel={localized["sequencer-export-cancel"]}
       onClose={onClose}

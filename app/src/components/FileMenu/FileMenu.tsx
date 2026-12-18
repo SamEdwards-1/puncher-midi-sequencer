@@ -1,4 +1,4 @@
-import { FC, lazy, Suspense, useEffect, useRef, useState } from "react"
+import { FC, useEffect, useRef, useState } from "react"
 import { useFileActions, useMidiFileLoader } from "../../actions/file"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useSelectedStep } from "../../hooks/useSequencerView"
@@ -13,24 +13,16 @@ import { MidiImportSession } from "../../services/MidiImportSession"
 import { MidiImportPreview } from "../../services/midiImportProtocol"
 import { RecentFile } from "../../services/RecentFilesStorage"
 import { Loading } from "../ui/Loading"
+import { lazyPart } from "../ui/lazyPart"
 import { MenuBarMenu, MenuDivider, MenuGroup, MenuItem } from "../ui/Menu"
 
 // opened from the menu, so loaded the first time they are rather than with
 // the page
-const ChordProgressionDialog = lazy(() =>
-  import("./ChordProgressionDialog").then(({ ChordProgressionDialog }) => ({
-    default: ChordProgressionDialog,
-  })),
+const ExportMidiDialog = lazyPart(() =>
+  import("./ExportMidiDialog").then(({ ExportMidiDialog }) => ExportMidiDialog),
 )
-const ExportMidiDialog = lazy(() =>
-  import("./ExportMidiDialog").then(({ ExportMidiDialog }) => ({
-    default: ExportMidiDialog,
-  })),
-)
-const ImportMidiDialog = lazy(() =>
-  import("./ImportMidiDialog").then(({ ImportMidiDialog }) => ({
-    default: ImportMidiDialog,
-  })),
+const ImportMidiDialog = lazyPart(() =>
+  import("./ImportMidiDialog").then(({ ImportMidiDialog }) => ImportMidiDialog),
 )
 
 export const FileMenu: FC = () => {
@@ -62,7 +54,6 @@ export const useFileMenu = () => {
   const [rendering, setRendering] = useState(false)
   // the browser's slot (lazy there); the plugin has no audio export
   const { RenderAudioDialog } = usePlatformUI()
-  const [importingChords, setImportingChords] = useState(false)
   const [selectedStep] = useSelectedStep()
   const { load: loadMidiFile, cancel: cancelMidi } = useMidiFileLoader()
   const importRevision = useRef(0)
@@ -117,9 +108,6 @@ export const useFileMenu = () => {
       <MenuDivider />
       <MenuItem close={close} onSelect={() => importMidi()}>
         <Localized name="sequencer-file-import-midi" />
-      </MenuItem>
-      <MenuItem close={close} onSelect={() => setImportingChords(true)}>
-        <Localized name="sequencer-file-import-chord-progression" />
       </MenuItem>
       <MenuDivider />
       <MenuItem
@@ -187,28 +175,23 @@ export const useFileMenu = () => {
         onCancel={closeImport}
         cancelLabel={localized["sequencer-export-cancel"]}
       />
-      <Suspense fallback={null}>
-        {importing?.status === "ready" && (
-          <ImportMidiDialog
-            name={importing.name}
-            prepared={importing.prepared}
-            session={importing.session}
-            onClose={closeImport}
-          />
-        )}
-        {importingChords && (
-          <ChordProgressionDialog onClose={() => setImportingChords(false)} />
-        )}
-        {exporting !== null && (
-          <ExportMidiDialog
-            step={exporting.kind === "step" ? exporting.step : undefined}
-            onClose={() => setExporting(null)}
-          />
-        )}
-        {rendering && RenderAudioDialog !== null && (
-          <RenderAudioDialog onClose={() => setRendering(false)} />
-        )}
-      </Suspense>
+      {importing?.status === "ready" && (
+        <ImportMidiDialog
+          name={importing.name}
+          prepared={importing.prepared}
+          session={importing.session}
+          onClose={closeImport}
+        />
+      )}
+      {exporting !== null && (
+        <ExportMidiDialog
+          step={exporting.kind === "step" ? exporting.step : undefined}
+          onClose={() => setExporting(null)}
+        />
+      )}
+      {rendering && RenderAudioDialog !== null && (
+        <RenderAudioDialog onClose={() => setRendering(false)} />
+      )}
     </>
   )
 

@@ -2,7 +2,7 @@
 // MidiseqFileSchema and entities/schema.ts PatchSchema, built from the
 // combinators of entities/validate.ts (validate.rs), with what they
 // normalise on the way (customPresets.ts presetNameOf and bySlot, scale.ts
-// normalizeSteps, paces.ts migratePace, modulation.ts choiceIndex for a
+// normalizeSteps, modulation.ts choiceIndex for a
 // range's ends).
 //
 // Invariants:
@@ -15,7 +15,7 @@
 //   through a set here, with the same keep-the-first result.
 use super::choices::{choice_index, choice_value, choices};
 use super::json::{index_of, js_number, num, J};
-use super::tables::{C, CUSTOM_PRESET_IDS, MIGRATED_PACES, PACE_BEATS};
+use super::tables::{C, CUSTOM_PRESET_IDS, PACE_BEATS};
 use super::validate::{
     array, boolean, exactly, fail, integer, midi, nullable, number, object, one_of, put,
     put_optional, string, whole, Check, Count, Invalid, Seg, Within, ANY,
@@ -26,35 +26,6 @@ use std::collections::HashSet;
 
 // === PACES (paces.ts) ===
 
-// Object.prototype's names: `id in GOLDEN_BEATS` is true for these too,
-// and nearestPace of what they hold (not numbers) compares NaN, so keeps
-// the slowest pace. A file naming one opens in TypeScript; so it does here.
-const OBJECT_PROTOTYPE: &[&str] = &[
-    "constructor",
-    "__defineGetter__",
-    "__defineSetter__",
-    "hasOwnProperty",
-    "__lookupGetter__",
-    "__lookupSetter__",
-    "isPrototypeOf",
-    "propertyIsEnumerable",
-    "toString",
-    "valueOf",
-    "__proto__",
-    "toLocaleString",
-];
-
-// PACES[0]: the slowest pace
-fn slowest_pace() -> &'static str {
-    PACE_BEATS
-        .iter()
-        .fold(None::<(&str, f64)>, |best, &(id, beats)| match best {
-            Some((_, most)) if most >= beats => best,
-            _ => Some((id, beats)),
-        })
-        .map_or("", |(id, _)| id)
-}
-
 // MAX_PACE_BEATS
 fn max_pace_beats() -> f64 {
     PACE_BEATS
@@ -63,24 +34,10 @@ fn max_pace_beats() -> f64 {
         .fold(0.0, f64::max)
 }
 
-/// migratePace: what a pace id from an older file means now.
-fn migrate_pace(id: &str) -> &str {
-    if let Some(&(_, now)) = MIGRATED_PACES.iter().find(|(old, _)| *old == id) {
-        return now;
-    }
-    if OBJECT_PROTOTYPE.contains(&id) {
-        return slowest_pace();
-    }
-    id
-}
-
 /// PaceIdSchema.
 fn pace(value: Option<&J>) -> Check {
     let ids: Vec<C> = PACE_BEATS.iter().map(|&(id, _)| C::Str(id)).collect();
-    match value {
-        Some(J::Str(s)) => one_of(Some(&J::Str(migrate_pace(s).to_owned())), &ids),
-        _ => one_of(value, &ids),
-    }
+    one_of(value, &ids)
 }
 
 // === PATCH PARTS (schema.ts) ===
@@ -308,6 +265,7 @@ fn voice(value: Option<&J>) -> Check {
         None => Ok(num(0.0)),
         _ => midi(v),
     })?;
+    put_optional(&mut out, o, "scale", scale)?;
     Ok(Value::Object(out))
 }
 

@@ -3,6 +3,7 @@ import {
   createFile,
   createPatternsFile,
   FILE_EXTENSION,
+  generatePatchNoun,
   MIDI_EXTENSION,
   MidiExportOptions,
   PATTERNS_EXTENSION,
@@ -142,6 +143,7 @@ export function useFileActions() {
     autoSave,
     recorder,
     recentFiles,
+    player,
   } = useStores()
 
   /**
@@ -219,10 +221,13 @@ export function useFileActions() {
     newPatch: useCallback(() => {
       if (confirmDiscard()) {
         endTake()
+        // The new patch starts stopped. stop() also releases every sounding
+        // note; it runs after the discard prompt so cancelling keeps playing.
+        player.stop()
         load(withPatchName(createDefaultPatch()), null)
         track("patch_new")
       }
-    }, [confirmDiscard, endTake, load]),
+    }, [confirmDiscard, endTake, load, player]),
 
     open: useCallback(async () => {
       if (!confirmDiscard()) {
@@ -231,6 +236,9 @@ export function useFileActions() {
       endTake()
       const opened = await attempt("open a file", () => fileService.open())
       if (opened !== null) {
+        // a picked file replaces the patch, so it stops like File → New does;
+        // a cancelled picker (null) leaves playback alone
+        player.stop()
         loadText(opened, "picker")
       }
     }, [confirmDiscard, endTake, fileService, loadText]),
@@ -246,10 +254,11 @@ export function useFileActions() {
           fileService.reopen(recent.handle),
         )
         if (opened !== null) {
+          player.stop()
           loadText(opened, "recent")
         }
       },
-      [confirmDiscard, endTake, fileService, recentFiles, loadText],
+      [confirmDiscard, endTake, fileService, recentFiles, loadText, player],
     ),
 
     save: useCallback(async () => {
@@ -270,7 +279,7 @@ export function useFileActions() {
       const name = await attempt("save the patch", () =>
         fileService.saveAs(
           text,
-          nameFor(sequencerStore.fileName, sequencerStore.patch.name),
+          `${exportBaseNameFor(sequencerStore.fileName, sequencerStore.patch.name)} ${generatePatchNoun()}${FILE_EXTENSION}`,
         ),
       )
       saved(name, "save_as")

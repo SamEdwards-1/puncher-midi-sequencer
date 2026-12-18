@@ -45,6 +45,8 @@ export type Player = Pick<
   | "isPaused"
   | "step"
   | "preview"
+  | "upcomingJump"
+  | "landedJump"
   | "voiceDots"
   | "playingDots"
   | "modulated"

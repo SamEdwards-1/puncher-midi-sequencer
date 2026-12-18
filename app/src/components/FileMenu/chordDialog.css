@@ -1,0 +1,179 @@
+.ds-dialog:has(.progression-sidebar) {
+  max-width: 65rem;
+  height: min(52rem, 100dvh - 2rem);
+  max-height: calc(100dvh - 2rem);
+}
+
+.progression-sidebar,
+.progression-detail {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.progression-sidebar {
+  flex: 0 0 30%;
+  border-inline-end: 1px solid var(--midiseq-editor-grid);
+  padding-inline-end: 1rem;
+}
+
+.progression-sidebar [role="option"] {
+  align-items: flex-start;
+  flex-direction: column;
+  padding: 0.4rem 0.65rem;
+}
+
+.progression-label, .progression-sidebar [role="group"] > [aria-hidden] {
+  display: block;
+  margin: 0;
+  color: var(--midiseq-fg-secondary);
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.progression-sidebar > h3 {
+  margin-block: 1rem 0.25rem;
+}
+
+.progression-sidebar [role="group"] > [aria-hidden] {
+  padding: 0.65rem 0.6rem 0.25rem;
+}
+
+.progression-detail {
+  flex: 1;
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.progression-preview {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding: clamp(0.7rem, 2vw, 1.35rem);
+  border: 1px solid var(--midiseq-editor-grid);
+  border-radius: var(--midiseq-control-radius);
+  background: var(--midiseq-editor-background);
+}
+
+.progression-name {
+  margin: 0.2rem 0 0;
+  color: var(--midiseq-fg);
+  font-size: clamp(1.25rem, 2.4vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.score-scroll, .score-sheet {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.score-scroll { overflow-x: auto; padding: 2px; }
+.score-sheet { width: clamp(calc(var(--chords) * 5.6rem), 100%, calc(var(--chords) * 10rem)); }
+.score-sheet h4 { position: sticky; left: 0; width: max-content; margin: 1rem 0 0.35rem; }
+.score-paths { display: block; width: 100%; height: 9rem; flex: 1 0 9rem; }
+.progression-score {
+  display: grid;
+  grid-template-columns: repeat(var(--chords), minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progression-score :is(button, [role="img"]), .chord-palette button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  border: 1px solid var(--midiseq-divider);
+  border-radius: var(--midiseq-control-radius);
+  background: var(--midiseq-background);
+  color: var(--midiseq-fg);
+  text-align: start;
+}
+
+.progression-score :is(button, [role="img"]) { padding: 0.5rem; }
+.progression-score button:hover:enabled, .chord-palette button:hover:enabled {
+  background: var(--midiseq-background-secondary);
+}
+.progression-score button[aria-pressed="true"], .progression-score button[aria-current="true"] {
+  box-shadow: inset 0 0 0 2px var(--midiseq-step-ring, var(--midiseq-theme));
+}
+
+.score-meta, .progression-edit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--midiseq-fg-secondary);
+}
+
+.progression-score strong {
+  margin: 0.35rem 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.score-degree { font-size: 0.75rem; color: var(--midiseq-fg-secondary); }
+
+.progression-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1rem;
+}
+.progression-fields > div > :last-child { width: 100%; }
+.progression-placement {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+}
+.ds-dialog:has(.progression-sidebar) > div:last-child {
+  align-items: end;
+  margin-top: 0.7rem;
+  border-top: 1px solid var(--midiseq-editor-grid);
+}
+.progression-edit { justify-content: flex-start; margin-top: 0.8rem; flex-wrap: wrap; }
+.progression-edit > span { margin-inline-end: auto; }
+.progression-empty {
+  margin: 1rem 0 0;
+  padding: 1.2rem 0.8rem;
+  border: 1px dashed var(--midiseq-divider);
+  color: var(--midiseq-fg-secondary);
+  font-size: 0.85rem;
+}
+.chord-palette {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.8rem;
+}
+.chord-palette button { padding: 0.35rem 0.5rem; }
+.chord-palette small { color: var(--midiseq-fg-secondary); }
+.chord-palette strong { font-size: 0.9rem; }
+
+@media (max-width: 639px) {
+  .progression-sidebar {
+    flex: 0 1 auto;
+    min-height: 6.5rem;
+    max-height: 20dvh;
+    border: 0;
+    padding: 0;
+  }
+  .progression-sidebar > h3 { margin-block: 0.4rem 0; }
+  .progression-sidebar [role="option"] { flex-direction: row; }
+  .chord-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .score-sheet { min-width: 100%; width: calc(var(--chords) * 4.25rem); }
+  .progression-score :is(button, [role="img"]) { padding: 0.35rem; }
+  .progression-score strong { font-size: 0.95rem; overflow-wrap: anywhere; }
+  .progression-score { gap: 0.2rem; }
+}
+@media (max-height: 30rem) {
+  .progression-sidebar { max-height: 19rem; }
+  .progression-detail { overflow: visible; }
+}

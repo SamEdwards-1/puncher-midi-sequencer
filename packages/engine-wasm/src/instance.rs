@@ -668,7 +668,7 @@ fn step_arg(step: u8) -> Result<Option<usize>, InstanceError> {
 // Real-time safety at the bounds (#424): a patch at every validated maximum
 // (64 steps of 16 notes, 4 voices of 16 ratchet-4 dots, 8 mod outputs) with
 // steps at MAX_STEP_ENVELOPES envelopes, modulations on actions, rules,
-// programs, scale, direction and size, and the random+ direction, prepared
+// programs, transpose, sync and note count, and random+ direction, prepared
 // through the real MSQB path. Holds the zero-allocation contract at sizes
 // the fixtures never reach.
 #[cfg(test)]
@@ -757,23 +757,23 @@ mod stress {
                 "target": { "kind": "dot", "setting": "ratchet", "voice": 0, "dot": 0 },
                 "cc": 3, "from": 1, "to": 4,
             }),
+            modulation("voice", "transposeAmt", json!(0), 4, json!(-24), json!(24)),
             modulation(
                 "sequencer",
-                "scale",
-                none.clone(),
-                4,
-                none.clone(),
-                json!("minorBlues"),
-            ),
-            modulation(
-                "sequencer",
-                "direction",
+                "syncVoices",
                 none.clone(),
                 5,
-                json!("fwd"),
-                json!("random+"),
+                json!(false),
+                json!(true),
             ),
-            modulation("sequencer", "size", none.clone(), 6, json!(16), json!(64)),
+            modulation(
+                "sequencer",
+                "maxNotesPerStep",
+                none.clone(),
+                6,
+                json!(1),
+                json!(4),
+            ),
             modulation("action", "flip", none.clone(), 7, json!(false), json!(true)),
             modulation(
                 "action",
@@ -870,15 +870,17 @@ mod stress {
         let mut counts = [0; 2];
         let allocations = measured(|| {
             i.start(0.0, NONE).unwrap();
-            for block in 1..=48 {
+            // With size fixed at 64, random+ visits the four dense steps less
+            // often than when the old size modulation narrowed the sequence.
+            for block in 1..=192 {
                 render(&mut i, f64::from(block) * 0.125, &mut out, &mut counts);
             }
             i.swap_patch(&mut other);
-            render(&mut i, 8.0, &mut out, &mut counts);
-            i.stop(8.0, &mut out).unwrap();
-            i.start(8.0, 0).unwrap();
-            render(&mut i, 10.0, &mut out, &mut counts);
-            i.panic(10.0, &mut out).unwrap();
+            render(&mut i, 26.0, &mut out, &mut counts);
+            i.stop(26.0, &mut out).unwrap();
+            i.start(26.0, 0).unwrap();
+            render(&mut i, 28.0, &mut out, &mut counts);
+            i.panic(28.0, &mut out).unwrap();
         });
         assert!(counts[0] > 500, "note-ons, CCs: {counts:?}");
         assert!(counts[1] > 50_000, "note-ons, CCs: {counts:?}");

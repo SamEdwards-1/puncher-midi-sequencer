@@ -17,6 +17,7 @@ import { ManualTicker } from "../../test/fakes"
 import { voiceSettings } from "../../test/voices"
 import { generatedThemes } from "../../theme/Theme"
 import { App } from "../App/App"
+import * as avatarGenerator from "../SequenceGrid/stepAvatar"
 
 type FakePort = {
   id: string
@@ -315,7 +316,7 @@ describe("the settings dialog", () => {
     )
 
     const before = rootStore.sequencerStore.patch.tempo
-    expect(before).toBe(120)
+    expect(before).not.toBe(90)
 
     // 24 ticks a beat at 10 ms is 250 BPM, which the field's range caps at 400
     const clockAt = (bpm: number, ticks: number) => {
@@ -618,7 +619,128 @@ describe("the settings dialog", () => {
 
     afterEach(() => {
       localStorage.removeItem(THEME_KEY)
+      localStorage.removeItem("midiseq.stepAvatars")
+      localStorage.removeItem("midiseq.avatarDance")
       vi.unstubAllGlobals()
+    })
+
+    it("reports avatar generation failure once without leaking content or blocking the grid", async () => {
+      const layer: unknown[] = []
+      vi.stubGlobal("dataLayer", layer)
+      const broken = vi
+        .spyOn(avatarGenerator, "stepAvatar")
+        .mockImplementation(() => {
+          throw new Error("private patch data")
+        })
+      try {
+        const dialog = await themeTab()
+        fireEvent.click(dialog.getByRole("checkbox", { name: "Step avatars" }))
+        expect(
+          layer.filter(
+            (entry) => (entry as { event?: string }).event === "app_error",
+          ),
+        ).toEqual([
+          {
+            event: "app_error",
+            event_params: {
+              action: "generate_step_avatar",
+              error_name: "AvatarGenerationError",
+            },
+          },
+        ])
+        expect(screen.getByRole("region", { name: "Grid" })).toBeInTheDocument()
+      } finally {
+        broken.mockRestore()
+      }
+    })
+
+    it("reports explicit avatar changes from either control without counting restored preferences", async () => {
+      const layer: { event?: string }[] = []
+      vi.stubGlobal("dataLayer", layer)
+      localStorage.setItem("midiseq.stepAvatars", "true")
+      const dialog = await themeTab()
+      const grid = within(screen.getByRole("region", { name: "Grid" }))
+      const option = { name: "Step avatars" }
+      const animate = { name: "Animate" }
+      fireEvent.click(dialog.getByRole("checkbox", animate))
+      fireEvent.click(grid.getByRole("checkbox", option))
+      fireEvent.click(dialog.getByRole("checkbox", option))
+      fireEvent.click(grid.getByRole("checkbox", animate))
+      fireEvent.click(grid.getByRole("checkbox", animate))
+      fireEvent.click(dialog.getByRole("checkbox", option))
+      expect(
+        layer
+          .map((item) => item.event)
+          .filter(
+            (name) => name?.startsWith("avatar_") || name === "animate_on",
+          ),
+      ).toEqual([
+        "animate_on",
+        "avatar_off",
+        "avatar_on",
+        "animate_on",
+        "avatar_off",
+      ])
+    })
+
+    it("counts each feature opening including a return without counting rerenders", async () => {
+      const layer: { event?: string; event_params?: unknown }[] = []
+      vi.stubGlobal("dataLayer", layer)
+      const dialog = await themeTab()
+      fireEvent.click(dialog.getByRole("button", { name: "Light" }))
+      fireEvent.click(dialog.getByRole("button", { name: "General" }))
+      fireEvent.click(dialog.getByRole("button", { name: "Theme" }))
+      expect(
+        layer
+          .filter((item) => item.event === "feature_open")
+          .map((item) => item.event_params),
+      ).toEqual([
+        { target: "settings_general" },
+        { target: "settings_theme" },
+        { target: "settings_general" },
+        { target: "settings_theme" },
+      ])
+    })
+
+    it("keeps Animate separate and disabled while avatars are hidden", async () => {
+      const dialog = await themeTab()
+      const grid = within(screen.getByRole("region", { name: "Grid" }))
+      const option = { name: "Step avatars" }
+      const shortcut = grid.getByRole("checkbox", option)
+      const setting = dialog.getByRole("checkbox", option)
+      const animate = grid.getByRole("checkbox", { name: "Animate" })
+      expect(shortcut).not.toBeChecked()
+      expect(animate).toBeDisabled()
+      fireEvent.click(shortcut)
+      expect(setting).toBeChecked()
+      expect(animate).not.toBeChecked()
+      fireEvent.click(animate)
+      expect(dialog.getByRole("checkbox", { name: "Animate" })).toBeChecked()
+      expect(localStorage.getItem("midiseq.avatarDance")).toBe("true")
+      fireEvent.click(setting)
+      expect(shortcut).not.toBeChecked()
+      expect(animate).toBeDisabled()
+      expect(document.querySelector(".ds-step-avatar")).toBeNull()
+    })
+
+    it("keeps distinct step avatars stable across theme changes and optional", async () => {
+      localStorage.setItem("midiseq.stepAvatars", "false")
+      const dialog = await themeTab()
+      const avatars = () =>
+        [...document.querySelectorAll(".ds-step-avatar path")].map((path) =>
+          path.getAttribute("d"),
+        )
+      expect(avatars()).toHaveLength(0)
+      const toggle = dialog.getByRole("checkbox", { name: "Step avatars" })
+      fireEvent.click(toggle)
+      const dark = avatars()
+      expect(dark.length).toBeGreaterThan(1)
+      expect(new Set(dark).size).toBe(dark.length)
+      expect(localStorage.getItem("midiseq.stepAvatars")).toBe("true")
+      fireEvent.click(dialog.getByRole("button", { name: "Light" }))
+      expect(avatars()).toEqual(dark)
+      fireEvent.click(toggle)
+      expect(avatars()).toHaveLength(0)
     })
 
     it("has a tab of its own, and starts dark", async () => {

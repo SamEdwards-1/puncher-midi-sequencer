@@ -1,3 +1,4 @@
+import { createDemoPatch } from "@midiseq/core"
 import { act, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { StoreContext } from "../../hooks/useStores"
@@ -24,6 +25,7 @@ describe("elapsed musical clock counter", () => {
       ticker: new ManualTicker(),
       now: () => now,
     })
+    root.sequencerStore.patch = { ...createDemoPatch(), tempo: 120 }
     const view = render(
       <StoreContext.Provider value={root}>
         <ClockCounter />
@@ -70,6 +72,7 @@ describe("elapsed musical clock counter", () => {
       ticker,
       now: () => now,
     })
+    root.sequencerStore.patch = { ...createDemoPatch(), tempo: 120 }
     render(
       <StoreContext.Provider value={root}>
         <ClockCounter />

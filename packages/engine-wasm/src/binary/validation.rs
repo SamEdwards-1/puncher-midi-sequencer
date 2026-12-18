@@ -90,8 +90,7 @@ const RULES: &str = "nth|lowest|highest|random|up|down|updown|downup|updown+|dow
 const CONDITIONS: &str = "always|last|notLast|2:2|3:3|4:4|5:5|6:6|7:7|8:8|1x|2x|3x|4x|5x|6x|7x";
 const VOICE_SETTINGS: &str = "enabled|pace|gate|rule|transposeAmt|transposeFit|patternLength|\
                               channel|program|preset|euclidHits|euclidLength|euclidRotate";
-const SEQUENCER_SETTINGS: &str =
-    "pace|tonic|scale|transposeFit|size|direction|loop|transposeAmt|maxNotesPerStep|syncVoices";
+const SEQUENCER_SETTINGS: &str = "pace|maxNotesPerStep|syncVoices";
 const DOT_SETTINGS: &str = "articulation|ratchet|probability|condition";
 fn dot(v: &Value, strict: bool) -> Result<()> {
     boolean(v.get("on")?)?;
@@ -124,6 +123,7 @@ fn fit(v: &Value) -> Result<()> {
 }
 fn voice(v: &Value, strict: bool) -> Result<()> {
     boolean(v.get("enabled")?)?;
+    opt(v, "scale", scale)?;
     choice(v.get("pace")?, PACES)?;
     choice(v.get("rule")?, RULES)?;
     fit(v.get("transposeFit")?)?;

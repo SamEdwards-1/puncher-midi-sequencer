@@ -1,9 +1,10 @@
-import { atom, useAtomValue, useSetAtom } from "jotai"
+import { atom, useAtom, useAtomValue, useSetAtom } from "jotai"
 import { atomWithStorage } from "jotai/utils"
 import { focusAtom } from "jotai-optics"
 import { useCallback, useContext, useSyncExternalStore } from "react"
 import { Language } from "../localize/useLocalization"
 import type { ThemeSource } from "../platform/Platform"
+import { track } from "../services/analytics"
 import {
   DEFAULT_THEME_CHOICE,
   ThemeChoice,
@@ -72,6 +73,43 @@ const themeStorageAtom = atomWithStorage<unknown>(
 // on a screen reader's or speech input's stray keys. A key of its own, so a
 // settings object saved before it existed needs no migration.
 const actionKeysAtom = atomWithStorage<boolean>("midiseq.actionKeys", true)
+const avatarsAtom = atomWithStorage("midiseq.stepAvatars", false)
+const animateAtom = atomWithStorage("midiseq.avatarDance", false)
+// Read at once, so a pane left closed never shows open first.
+const tileSwatchesAtom = atomWithStorage(
+  "midiseq.tileSwatches",
+  false,
+  undefined,
+  { getOnInit: true },
+)
+
+export const useTileSwatches = () => useAtom(tileSwatchesAtom)
+
+// Both the grid and Settings write through these callbacks. Restoring
+// preferences or hiding a checked Animate control is not a user toggle.
+export function useAvatarAnimation() {
+  const [enabled, set] = useAtom(animateAtom)
+  return [
+    enabled,
+    (next: boolean) => {
+      if (enabled === next) return
+      set(next)
+      if (next) track("animate_on")
+    },
+  ] as const
+}
+
+export function useStepAvatars() {
+  const [enabled, set] = useAtom(avatarsAtom)
+  return [
+    enabled,
+    (next: boolean) => {
+      if (enabled === next) return
+      set(next)
+      track(next ? "avatar_on" : "avatar_off")
+    },
+  ] as const
+}
 
 // focused atoms
 const languageAtom = focusAtom(settingStorageAtom, (optic) =>

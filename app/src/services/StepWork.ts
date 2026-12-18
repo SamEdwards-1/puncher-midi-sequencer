@@ -7,6 +7,7 @@ import {
   StepIndex,
 } from "@midiseq/core"
 import {
+  BATCH_CHUNK,
   BatchPatchSender,
   BatchResultReader,
   continueBatch,
@@ -359,7 +360,7 @@ export class StepWork {
               kind: "export" as const,
               step: job.step,
               options: job.options,
-              budget: 256,
+              budget: BATCH_CHUNK,
             }
           : {
               kind: "preview" as const,
@@ -367,7 +368,7 @@ export class StepWork {
                 job.kind === "events" ? ("events" as const) : ("step" as const),
               step: job.step,
               accentAmount: job.accentAmount,
-              budget: 256,
+              budget: BATCH_CHUNK,
             }
       const prepared = this.sender.prepare(job.id, job.id, job.patch, operation)
       const packet = prepared.buffer

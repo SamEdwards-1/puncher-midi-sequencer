@@ -117,30 +117,3 @@ export const dotsPerStep = (
     ),
     patternLength,
   )
-
-/**
- * Paces once included golden-ratio durations — a note times 1.618 — which no
- * longer exist. A patch that names one is read as the pace closest to it in
- * length, so an old file still plays at about the speed it did.
- */
-export const nearestPace = (beats: number): PaceId =>
-  PACES.reduce((nearest, id) =>
-    Math.abs(PACE_BEATS[id] - beats) < Math.abs(PACE_BEATS[nearest] - beats)
-      ? id
-      : nearest,
-  )
-
-const GOLDEN_RATIO = 1.618033988749895
-
-const GOLDEN_BEATS: Record<string, number> = {
-  gWhole: 4 * GOLDEN_RATIO,
-  g2nd: 2 * GOLDEN_RATIO,
-  g4th: GOLDEN_RATIO,
-  g8th: 0.5 * GOLDEN_RATIO,
-  g16th: 0.25 * GOLDEN_RATIO,
-  g32nd: 0.125 * GOLDEN_RATIO,
-}
-
-/** What a pace id from an older file means now. */
-export const migratePace = (id: string): string =>
-  id in GOLDEN_BEATS ? nearestPace(GOLDEN_BEATS[id]) : id

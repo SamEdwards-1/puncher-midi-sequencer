@@ -408,6 +408,7 @@ export const checkRuntimePatch = (value: unknown): void => {
     VOICE_FIELDS.pace(own.pace)
     VOICE_FIELDS.rule(own.rule)
     VOICE_FIELDS.transposeFit(own.transposeFit)
+    optional(own, "scale", (value) => checked(ScaleSchema, value))
     finite(own.gate)
     finite(own.transposeAmt)
     finite(own.velocity)

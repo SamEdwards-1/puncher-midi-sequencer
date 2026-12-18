@@ -2,6 +2,7 @@ import { SERVICE_TRANSPORT_SCHEMA, TRANSPORT_SCHEMA, validateServiceObservation,
 /** Joins separately captured engine/live phases without hiding setup failures. */
 import { readFileSync, writeFileSync } from "node:fs"
 import { basename } from "node:path"
+import { isDeepStrictEqual } from "node:util"
 const [enginePath, livePath, outPath, appPath] = process.argv.slice(2)
 if (!enginePath || !livePath || !outPath)
   throw new Error(
@@ -14,9 +15,12 @@ for (const key of ["revision", "independentWorkerPairs"])
 for (const key of ["plan", "fixtures", "tasks", "scenarios"])
   if (JSON.stringify(engine.info[key]) !== JSON.stringify(live.info[key]))
     throw new Error(`Incompatible ${key}`)
-const { flags: engineFlags, ...engineEnvironment } = engine.environment
-const { flags: liveFlags, ...liveEnvironment } = live.environment
-if (JSON.stringify(engineEnvironment) !== JSON.stringify(liveEnvironment))
+// Phase-specific browser flags are recorded in phases, not compared as machine identity.
+const sameEnvironment = (left, right) => isDeepStrictEqual(
+  { ...left, flags: undefined },
+  { ...right, flags: undefined },
+)
+if (!sameEnvironment(engine.environment, live.environment))
   throw new Error("Different environments")
 if (!engine.complete || engine.failure) throw new Error("Invalid engine phase")
 if ((engine.info.plan.schema === 2 && engine.info.plan.serviceTransportSchema !== SERVICE_TRANSPORT_SCHEMA) || (engine.info.plan.serviceTransportSchema !== undefined && engine.info.plan.serviceTransportSchema !== SERVICE_TRANSPORT_SCHEMA)) throw new Error("Unsupported service transport schema")
@@ -98,12 +102,11 @@ if (appPath) {
     app.errors.length ||
     app.revision !== engine.revision ||
     app.appStressPlan.schema !== engine.info.plan.schema ||
-    app.independentWorkerPairs !== engine.independentWorkerPairs ||
-    app.environment.cpu !== engine.environment.cpu ||
-    app.environment.browserVersion.product !==
-      engine.environment.browserVersion.product
+    app.independentWorkerPairs !== engine.independentWorkerPairs
   )
     throw new Error("Invalid app stress phase")
+  if (!sameEnvironment(app.environment, engine.environment))
+    throw new Error("Different app stress environment")
   if ((engine.info.plan.schema === 2 && app.appStressPlan.transportSchema !== TRANSPORT_SCHEMA) || (app.appStressPlan.transportSchema !== undefined && app.appStressPlan.transportSchema !== TRANSPORT_SCHEMA)) throw new Error("Unsupported playback transport schema")
   if (app.appStressPlan.transportSchema === TRANSPORT_SCHEMA) for (const row of app.appStress) validateTransportObservation(row.traffic?.transport)
   const seen = new Set(

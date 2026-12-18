@@ -163,6 +163,7 @@ export class AppStore {
     if (this.autoSave !== null) {
       const recovered = this.autoSave.restore()
       if (recovered !== null) {
+        this.sequencerStore.initialScaleHandled = true
         this.sequencerStore.patch = withPatchName(recovered)
         this.sequencerStore.isSaved = false
       }

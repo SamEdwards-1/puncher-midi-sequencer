@@ -128,7 +128,9 @@ describe("the plugin editor", () => {
     expect(
       screen.getByRole("button", { name: "2 Voice 2, select voice" }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(/\bch \d+/)).toBeNull()
+    // The envelope editor also names CC channels outside the voice lanes.
+    const lanes = within(screen.getByRole("region", { name: "Patterns" }))
+    expect(lanes.queryByText(/\bch \d+/)).toBeNull()
   })
 
   // #468: the phone's voice sheet adds "Voice {n}" before the instrument; the
@@ -500,10 +502,9 @@ describe("the plugin editor", () => {
   // an ordinary patch edit
   it("auditions a chord progression through native, then inserts it into the running editor", async () => {
     const { store, bridge } = await renderEditor()
-    fireEvent.click(screen.getByRole("button", { name: "File" }))
     await act(async () => {
       fireEvent.click(
-        screen.getByRole("menuitem", { name: "Insert chord progression…" }),
+        screen.getByRole("button", { name: "Insert chord progression" }),
       )
     })
     const dialog = await opened("Insert chord progression")
@@ -515,7 +516,7 @@ describe("the plugin editor", () => {
 
     await act(async () => {
       fireEvent.click(
-        within(dialog).getByRole("button", { name: "Step 2, G major" }),
+        within(dialog).getByRole("button", { name: "Step 3, G major" }),
       )
     })
     const preview = bridge.sent

@@ -12,6 +12,11 @@ import {
   parseFile as parseFileOnce,
   serializeFile,
 } from "./file"
+import {
+  createPatternsFile,
+  parsePatternsFile,
+  serializePatterns,
+} from "./patterns"
 
 // === The native file corpus (#429) ===
 // Every file this suite opens, with what parseFile made of it, is the corpus
@@ -55,6 +60,24 @@ const parseFile = (text: string) => {
   corpus.set(kept, parseFileOnce(kept))
   return parseFileOnce(text)
 }
+
+it("retains independent voice scales in both patches and pattern files", () => {
+  const patch = createDefaultPatch()
+  const scale = {
+    tonic: 1,
+    name: "custom",
+    steps: [0, 4, 7],
+    fit: "up" as const,
+  }
+  patch.voices[2].scale = scale
+  const file = parseFile(serializeFile(createFile(patch)))
+  const patterns = parsePatternsFile(
+    serializePatterns(createPatternsFile(patch)),
+  )
+  expect(file.ok && file.patch.voices[2].scale).toEqual(scale)
+  expect(patterns.ok && patterns.voices[2].scale).toEqual(scale)
+  expect(file.ok && file.patch.voices[0].scale).toBeUndefined()
+})
 
 // Every sequencer and voice setting moved off its default, each voice
 // differently, with every dot option in use somewhere.
@@ -297,6 +320,60 @@ describe("the file format", () => {
         probability: 100,
       })
     }
+  })
+
+  it.each([
+    ["__proto__", "sequencer"],
+    ["constructor", "sequencer"],
+    ["toString", "sequencer"],
+    ["__proto__", "voice"],
+    ["constructor", "voice"],
+    ["toString", "voice"],
+  ])("rejects inherited pace %s on the %s", (pace, location) => {
+    const file = JSON.parse(serializeFile(createFile(createDefaultPatch())))
+    if (location === "sequencer") file.patch.pace = pace
+    else file.patch.voices[0].pace = pace
+    expect(parseFile(JSON.stringify(file))).toMatchObject({
+      ok: false,
+      error: expect.stringContaining(
+        location === "sequencer" ? "patch.pace" : "patch.voices.0.pace",
+      ),
+    })
+  })
+
+  it.each([
+    {
+      target: { kind: "voice", voice: 0, setting: "pace" },
+      from: { toString: null },
+      to: "4th",
+    },
+    {
+      target: { kind: "voice", voice: 0, setting: "pace" },
+      from: "32nd",
+      to: { toString: null },
+    },
+    {
+      target: { kind: "dot", voice: 0, dot: 0, setting: { toString: null } },
+      from: 0,
+      to: 1,
+    },
+    {
+      target: { kind: "dot", voice: 0, dot: 0, setting: "__proto__" },
+      from: 0,
+      to: 1,
+    },
+    {
+      target: { kind: "dot", voice: 0, dot: 0, setting: "constructor" },
+      from: 0,
+      to: 1,
+    },
+  ])("returns a parse error for malformed legacy modulation %j", (modulation) => {
+    const file = { ...createFile(createDefaultPatch()), version: 11 }
+    const patch = { ...file.patch, modulations: [{ cc: 74, ...modulation }] }
+    expect(parseFile(JSON.stringify({ ...file, patch }))).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("patch.modulations.0"),
+    })
   })
 
   describe("in a file from before modulations ran low to high", () => {
