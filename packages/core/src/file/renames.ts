@@ -4,7 +4,7 @@
 // so the old names are free for settings of their own.
 
 import { modulationChoices, risingModulation } from "../entities/modulation"
-import { ModulationJSON } from "../entities/types"
+import { ModulationJSON, ModulationValue } from "../entities/types"
 
 type Names = ReadonlyMap<string, string>
 
@@ -263,14 +263,27 @@ export const withoutSequencerAutomation = (patch: unknown): unknown =>
 // which used to run the other way, as their fields list them. A range from
 // before that falls in this order has its ends swapped and each of its CC's
 // points turned over, so every step plays the value it played.
+const isRangeValue = (value: unknown): value is ModulationValue =>
+  value === null ||
+  typeof value === "boolean" ||
+  typeof value === "string" ||
+  (typeof value === "number" && Number.isFinite(value))
+
 const fallingRange = (modulation: unknown): boolean => {
-  if (!isObject(modulation) || !isObject(modulation.target)) {
+  if (
+    !isObject(modulation) ||
+    !isObject(modulation.target) ||
+    typeof modulation.target.kind !== "string" ||
+    typeof modulation.target.setting !== "string" ||
+    !isRangeValue(modulation.from) ||
+    !isRangeValue(modulation.to)
+  ) {
     return false
   }
   const json = modulation as unknown as ModulationJSON
-  // Not checked yet, so its setting may be one no version knows, which has no
-  // choices. The check drops it after this.
-  if (modulationChoices(json.target) === undefined) {
+  // Leave malformed values and unknown settings for the schema to reject.
+  // Prototype keys in the dot-choice table are objects/functions, not choices.
+  if (!Array.isArray(modulationChoices(json.target))) {
     return false
   }
   return risingModulation(json) !== json
