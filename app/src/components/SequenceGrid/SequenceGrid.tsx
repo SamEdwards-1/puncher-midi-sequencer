@@ -1232,6 +1232,7 @@ export const SequenceGrid: FC<{
           <div
             className="step-view-mobile relative z-[11] box-border flex items-center px-strip pt-strip pb-section"
             style={{
+              marginRight: swatchSpace,
               minHeight: BREATHING,
               marginBottom: `calc(-1 * ${BREATHING})`,
             }}

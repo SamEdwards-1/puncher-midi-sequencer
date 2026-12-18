@@ -45,7 +45,7 @@ const ko: Translation = {
     "저장된 음을 낮은 순서대로 짝지으며 옥타브 중복도 포함합니다.",
   "motion-unavailable":
     "비교 불가: 두 스텝 모두 같은 수의 음이 필요합니다. 쉼표, 건너뛴 스텝, 누락된 음은 선을 끊습니다.",
-  "motion-hear": "변화 듣기",
+  "motion-hear": "앞뒤 스텝과 함께 재생",
   "sequencer-panel": "시퀀서",
   "sequencer-grid": "그리드",
   "sequencer-step-editor": "스텝 편집기",

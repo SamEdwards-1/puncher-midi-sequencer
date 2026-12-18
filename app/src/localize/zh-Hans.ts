@@ -42,7 +42,7 @@ const zhHans: Translation = {
   "motion-pairing": "将存储的音符从低到高配对，包括八度重复音。",
   "motion-unavailable":
     "无法比较：两个步骤都需要音符且数量相同。休止、跳过和缺失音符会中断连线。",
-  "motion-hear": "试听变化",
+  "motion-hear": "连同前后步播放",
   "sequencer-panel": "音序器",
   "sequencer-grid": "网格",
   "sequencer-step-editor": "步编辑器",

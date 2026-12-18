@@ -45,7 +45,7 @@ const ja: Translation = {
     "保存された音を低い順に対応させます。オクターブの重複も含みます。",
   "motion-unavailable":
     "比較不可：両ステップに同じ数の音が必要です。休符、スキップ、音の欠落で線が途切れます。",
-  "motion-hear": "変化を聴く",
+  "motion-hear": "前後のステップと再生",
   "sequencer-panel": "シーケンサー",
   "sequencer-grid": "グリッド",
   "sequencer-step-editor": "ステップエディター",

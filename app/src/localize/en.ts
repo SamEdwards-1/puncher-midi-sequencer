@@ -52,7 +52,7 @@ const en = {
     "Stored notes are paired from lowest to highest, including octave doubles.",
   "motion-unavailable":
     "No comparison: both steps need notes and the same note count. Rests, skips and missing notes break the trace.",
-  "motion-hear": "Hear change",
+  "motion-hear": "Play in context",
   "sequencer-panel": "Sequencer",
   "sequencer-grid": "Grid",
   "sequencer-step-editor": "Step Editor",

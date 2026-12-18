@@ -66,14 +66,14 @@ describe("Radar step view", () => {
     }
     expect(panel.querySelector("p.text-error")).toBeNull()
   })
-  it("keeps Hear change beside the chord in both Radar headings", () => {
+  it("keeps Play in context beside the chord in both Radar headings", () => {
     setup()
     fireEvent.click(pad(1))
     for (const view of ["Intervals", "Voice leading"]) {
       showView(view)
-      expect(button("Hear change").closest(".radar-heading")).toHaveTextContent(
-        "Am7",
-      )
+      expect(
+        button("Play in context").closest(".radar-heading"),
+      ).toHaveTextContent("Am7")
     }
   })
   it("keeps the step editor notes in sync with Voice leading selection and uncommitted voicings", () => {
@@ -119,17 +119,17 @@ describe("Radar step view", () => {
       ).toHaveAttribute("aria-pressed", "false")
     }
   })
-  it("keeps the selected step view highlighted with the matching scale pill style", () => {
+  it("joins the four step views in one button group with a single active tab", () => {
     setup()
     showView("Intervals")
     expect(screen.getByRole("tablist", { name: "Step view" })).toHaveClass(
-      "gap-strip",
+      "ds-button-group",
       "justify-center",
     )
     for (const tab of within(
       screen.getByRole("tablist", { name: "Step view" }),
     ).getAllByRole("tab")) {
-      expect(tab).toHaveAttribute("data-size", "pill")
+      expect(tab).toHaveAttribute("data-size", "sm")
       expect(tab).toHaveAttribute(
         "data-active",
         String(tab.textContent === "Intervals"),
@@ -224,7 +224,7 @@ describe("Radar step view", () => {
     try {
       const hear = () => {
         preview.mockClear()
-        choose("Hear change")
+        choose("Play in context")
         act(() => {
           vi.advanceTimersByTime(5000)
         })
@@ -265,7 +265,7 @@ describe("Radar step view", () => {
     const preview = vi.spyOn(root.player, "previewStep")
     vi.useFakeTimers()
     try {
-      choose("Hear change")
+      choose("Play in context")
       act(() => {
         vi.advanceTimersByTime(5000)
       })
@@ -274,7 +274,7 @@ describe("Radar step view", () => {
         before.steps[1].notes,
       )
       expect(preview.mock.calls[2][1]?.steps[2]).toBe(before.steps[2])
-      choose("Hear change")
+      choose("Play in context")
       choose("Cancel")
       act(() => {
         vi.advanceTimersByTime(5000)
@@ -314,7 +314,7 @@ describe("Radar step view", () => {
     choose("Movement up")
     expect(root.sequencerStore.patch).toBe(before)
     const preview = vi.spyOn(root.player, "previewStep")
-    choose("Hear change")
+    choose("Play in context")
     const draft = preview.mock.calls.at(-1)?.[1]
     expect(draft?.steps[1].notes).not.toEqual(before.steps[1].notes)
     choose("Apply to step")
@@ -348,7 +348,7 @@ describe("Radar step view", () => {
     fireEvent.click(pad(1))
     vi.useFakeTimers()
     try {
-      choose("Hear change")
+      choose("Play in context")
       const first = root.player.preview
       if (!first) throw new Error("First step did not start")
       expect(first.step).toBe(0)

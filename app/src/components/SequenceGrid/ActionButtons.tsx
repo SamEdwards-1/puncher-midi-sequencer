@@ -24,7 +24,8 @@ import { Tooltip } from "../ui/Tooltip"
 import { FlipIcon } from "./FlipIcon"
 import { SyncIcon } from "./SyncIcon"
 
-const ACTION_BUTTON = "h-8 min-w-20 touch-none rounded-2xl text-body"
+const ACTION_BUTTON =
+  "flex h-8 min-w-20 touch-none items-center justify-center gap-1 rounded-2xl px-3 text-body"
 
 const ACTION_ICON =
   "relative flex h-7 w-7 touch-none items-center justify-center rounded-full"
@@ -160,7 +161,10 @@ const useActionHint = (action: Action) => {
  * its modulation over its right end, showing while the button is hovered. The
  * button is its own label.
  */
-const ActionButton: FC<{ action: Action }> = ({ action }) => {
+const ActionButton: FC<{
+  action: Action
+  icon: MdiReactIconComponentType
+}> = ({ action, icon: Icon }) => {
   const { target, held, live, className, handlers } = useAction(action)
   const hint = useActionHint(action)
   return (
@@ -176,6 +180,7 @@ const ActionButton: FC<{ action: Action }> = ({ action }) => {
           className={cn(ACTION_BUTTON, className)}
           {...handlers}
         >
+          <Icon size={16} aria-hidden />
           <Localized name={`sequencer-action-${action}`} />
           <LiveMark live={live} />
         </button>
@@ -247,8 +252,8 @@ export const ActionButtons: FC = memo(() => {
         "py-strip",
       )}
     >
-      {ACTIONS.map(({ action }) => (
-        <ActionButton key={action} action={action} />
+      {ACTIONS.map(({ action, icon }) => (
+        <ActionButton key={action} action={action} icon={icon} />
       ))}
       <Latch />
     </div>

@@ -128,12 +128,16 @@ describe("voice leading", () => {
       />,
     )
     expect(screen.getByText("A3 → G#3: −1 semitone (Down)")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Hear change" }))
+    fireEvent.click(screen.getByRole("button", { name: "Play in context" }))
     expect(hear).toHaveBeenCalledOnce()
     rerender(<MotionDetail steps={[[60], [60]]} selected={1} onHear={null} />)
-    expect(screen.getByRole("button", { name: "Hear change" })).toBeDisabled()
+    expect(
+      screen.getByRole("button", { name: "Play in context" }),
+    ).toBeDisabled()
     rerender(<MotionDetail steps={[[], [60]]} selected={1} onHear={hear} />)
-    expect(screen.getByRole("button", { name: "Hear change" })).toBeDisabled()
+    expect(
+      screen.getByRole("button", { name: "Play in context" }),
+    ).toBeDisabled()
     expect(screen.getByText(/No comparison/)).toBeInTheDocument()
   })
 })

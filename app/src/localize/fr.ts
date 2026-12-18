@@ -51,7 +51,7 @@ const fr: Translation = {
     "Les notes enregistrées sont appariées du grave à l’aigu, y compris les doublures à l’octave.",
   "motion-unavailable":
     "Comparaison impossible : les deux étapes doivent avoir des notes en nombre égal. Les silences, étapes ignorées et notes absentes interrompent le tracé.",
-  "motion-hear": "Écouter le changement",
+  "motion-hear": "Écouter en contexte",
   "sequencer-panel": "Séquenceur",
   "sequencer-grid": "Grille",
   "sequencer-step-editor": "Éditeur de pas",

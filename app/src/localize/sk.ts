@@ -48,7 +48,7 @@ const sk: Translation = {
     "Uložené tóny sa párujú od najnižšieho po najvyšší vrátane oktávových zdvojení.",
   "motion-unavailable":
     "Nemožno porovnať: oba kroky musia mať rovnaký počet tónov. Pomlčky, preskočené kroky a chýbajúce tóny prerušia čiaru.",
-  "motion-hear": "Vypočuť zmenu",
+  "motion-hear": "Prehrať v kontexte",
   "sequencer-panel": "Sekvencér",
   "sequencer-grid": "Mriežka",
   "sequencer-step-editor": "Editor kroku",
