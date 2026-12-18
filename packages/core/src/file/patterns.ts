@@ -1,4 +1,4 @@
-import { VOICE_FIELDS } from "../entities/schema"
+import { ScaleSchema, VOICE_FIELDS } from "../entities/schema"
 import { PatchJSON, VOICE_COUNT, VoiceJSON } from "../entities/types"
 import {
   array,
@@ -15,7 +15,7 @@ import { withJoinsAhead } from "./joins"
 import { renamedVoice, savedBefore, withGate } from "./renames"
 
 export const PATTERNS_FORMAT = "midiseq-patterns"
-export const PATTERNS_VERSION = 4
+export const PATTERNS_VERSION = 5
 // Chrome's file pickers take an extension only if it is at most 16
 // characters of letters, digits, "+" and "." — no hyphen.
 export const PATTERNS_EXTENSION = ".midiseqpat.json"
@@ -29,12 +29,13 @@ export const PATTERNS_EXTENSION = ".midiseqpat.json"
 // as the voice has it. Version 2 renamed a voice's Offset to its Transpose;
 // see renames.ts. Version 3 moved each Hold and Tie back a dot, as they now
 // join their dot to the one after; see joins.ts. Version 4 renamed a voice's
-// Length to its Gate; see renames.ts.
+// Length to its Gate. Version 5 carries optional per-voice scales.
 export type VoicePattern = Partial<VoiceJSON> &
   Pick<VoiceJSON, "patternLength" | "pattern">
 
 export const VoicePatternSchema: Check<VoicePattern> = object({
   ...optionalFields(VOICE_FIELDS),
+  scale: optional(ScaleSchema),
   patternLength: VOICE_FIELDS.patternLength,
   pattern: VOICE_FIELDS.pattern,
 })
@@ -102,6 +103,14 @@ export const parsePatternsFile = (text: string): PatternsParseResult => {
     }
   }
   const { version, voices } = checked.value
+  // A saved v5 voice without an override explicitly follows the sequence.
+  // Older files knew nothing about scales, so leave those keys absent.
+  if (version >= 5) {
+    return {
+      ok: true,
+      voices: voices.map((voice) => ({ scale: undefined, ...voice })),
+    }
+  }
   return {
     ok: true,
     voices:
@@ -120,5 +129,9 @@ export const setPatterns = (
   voices: VoicePattern[],
 ): PatchJSON => ({
   ...patch,
-  voices: patch.voices.map((voice, index) => ({ ...voice, ...voices[index] })),
+  voices: patch.voices.map((voice, index) => {
+    const next = { ...voice, ...voices[index] }
+    if (next.scale === undefined) delete next.scale
+    return next
+  }),
 })

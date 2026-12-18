@@ -122,6 +122,7 @@ fn fit(v: &Value) -> Result<()> {
 }
 fn voice(v: &Value, strict: bool) -> Result<()> {
     boolean(v.get("enabled")?)?;
+    opt(v, "scale", scale)?;
     choice(v.get("pace")?, PACES)?;
     choice(v.get("rule")?, RULES)?;
     fit(v.get("transposeFit")?)?;

@@ -1,0 +1,59 @@
+PUNCHER - Proprietary License
+
+Copyright (c) 2026 Sam Edwards. All rights reserved.
+
+"The Software" means PUNCHER (also named "midiseq" in its source code): the
+source code, documentation, designs, images and other files in this
+repository, and every build made from them. "The Owner" is Sam Edwards.
+
+1. No open-source license
+
+   This source code is published so that it can be read. It is not open
+   source. Except as sections 2 and 3 allow, no one may copy, modify, run,
+   distribute, sublicense, sell, host or offer as a service the Software, or
+   any part of it, or make derivative works of it, without the Owner's prior
+   written permission.
+
+2. Using PUNCHER
+
+   You may use the copy of PUNCHER that the Owner hosts at
+   https://www.punchermidi.app, for personal or commercial music making. A
+   build that the Owner distributes under its own license terms is governed
+   by those terms.
+
+3. GitHub
+
+   Where this repository is public on GitHub, GitHub's Terms of Service let
+   other GitHub users view it and fork it within GitHub. This license does
+   not take those rights away, and grants nothing beyond them.
+
+4. What you make is yours
+
+   The Owner claims no rights in the music, MIDI files, audio, patches or
+   patterns you create with PUNCHER. You may use and sell them freely.
+
+5. Third-party components
+
+   The Software includes components owned by others, each under its own
+   license, listed in THIRD-PARTY-NOTICES.txt (in this repository at
+   app/public/THIRD-PARTY-NOTICES.txt). Those licenses govern those
+   components, and nothing here limits the rights they give you. In
+   particular, you may modify components licensed under the GNU Lesser
+   General Public License, and reverse engineer the Software as needed to
+   debug those modifications.
+
+6. Names and logos
+
+   Nothing here grants any right to use the PUNCHER name or logo, except as
+   needed to refer to the Software truthfully.
+
+7. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NONINFRINGEMENT. TO THE
+   FULLEST EXTENT THE LAW ALLOWS, THE OWNER IS NOT LIABLE FOR ANY CLAIM,
+   DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+To ask for permission, open an issue at
+https://github.com/SamEdwards-1/puncher-midi-sequencer/issues

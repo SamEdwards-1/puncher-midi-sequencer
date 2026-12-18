@@ -28,19 +28,13 @@ export const LOOP_MODES: LoopMode[] = ["recorded", "all", "custom"]
 export const sequencerTarget = (setting: SequencerSetting) =>
   ({ kind: "sequencer", setting }) as const
 
-// The apps whose patch, had it no scale, has been given the best found: once
-// an app, however often what shows the settings comes and goes, as a
-// phone's summary does with the Grid tab, so a scale taken away stays away.
-const scaleDefaulted = new WeakSet<object>()
-
 /**
  * The sequencer's settings, as the sequence row and a phone's summary and
  * sheet show them: the settings themselves, which edits to the steps and
  * voices leave be; and the scales found
  * in every note the steps hold, among those the sequencer offers, best
  * first, with how well each fits them. `detect` takes the best in one
- * click. On first load, a patch with no scale takes the best of those
- * found.
+ * click. Only a fresh session defaults to the best scale found.
  */
 export const useSequencerSettings = () => {
   const settings = usePatchSelector(
@@ -85,14 +79,13 @@ export const useSequencerSettings = () => {
       editScale(next)
     }
   }
-  // on first load, a patch with no scale takes the best of those found
-  const app = useStores()
+  const { sequencerStore } = useStores()
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on mount
   useEffect(() => {
-    if (scaleDefaulted.has(app)) {
+    if (sequencerStore.initialScaleHandled) {
       return
     }
-    scaleDefaulted.add(app)
+    sequencerStore.initialScaleHandled = true
     if (settings.scale === null && best) {
       detect()
     }

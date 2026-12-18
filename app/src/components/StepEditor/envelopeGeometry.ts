@@ -547,8 +547,8 @@ const stepKeys = (
   const added = [
     ...new Set(on.flatMap((each) => (each ? [patch.transposeAmt] : [0]))),
   ]
-  const scales = [patch.scale]
   return playing.flatMap((voice) => {
+    const scale = patch.voices[voice].scale ?? patch.scale
     const reached = (setting: VoiceSetting) =>
       stepModulates(patch, index, { kind: "voice", voice, setting })
     const transposes = orOwn(
@@ -562,10 +562,8 @@ const stepKeys = (
     return notes.flatMap((note) =>
       transposes.flatMap((transpose) =>
         added.flatMap((more) =>
-          fits.flatMap((fit) =>
-            scales.flatMap(
-              (scale) => voicedNote(scale, note, transpose + more, fit) ?? [],
-            ),
+          fits.flatMap(
+            (fit) => voicedNote(scale, note, transpose + more, fit) ?? [],
           ),
         ),
       ),

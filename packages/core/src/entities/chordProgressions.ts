@@ -137,15 +137,42 @@ export const CHORD_PROGRESSIONS: ChordProgression[] = [
 export const chordProgression = (id: string): ChordProgression | undefined =>
   CHORD_PROGRESSIONS.find((each) => each.id === id)
 
-export type ChordQuality =
-  | "major"
-  | "minor"
-  | "dominant7"
-  | "minor7"
-  | "major7"
-  | "halfDiminished7"
-  | "diminished"
-  | "sus4"
+export type ChordQuality = keyof typeof chordDefinitions
+
+// The first character sets numeral case. The suffix specifies the quality.
+export const CHORD_QUALITY_NOTATION = {
+  major: "I",
+  minor: "i",
+  diminished: "io",
+  augmented: "I+",
+  sus2: "Isus2",
+  sus4: "Isus4",
+  major6: "I6",
+  minor6: "i6",
+  dominant7: "I7",
+  major7: "Imaj7",
+  minor7: "i7",
+  halfDiminished7: "im7b5",
+  dim7: "io7",
+  add9: "Iadd9",
+  minorAdd9: "iadd9",
+  dominant9: "I9",
+  minor9: "i9",
+  major9: "Imaj9",
+  dominant11: "I11",
+  minor11: "i11",
+  dominant13: "I13",
+  minor13: "i13",
+  flat9: "I7b9",
+  sharp9: "I7#9",
+} satisfies Record<ChordQuality, string>
+
+const qualityByNotation = new Map(
+  (Object.keys(CHORD_QUALITY_NOTATION) as ChordQuality[]).map((quality) => [
+    CHORD_QUALITY_NOTATION[quality],
+    quality,
+  ]),
+)
 
 export interface Chord {
   // semitones above the key note, 0 to 11
@@ -162,32 +189,26 @@ const DEGREE_SEMITONES = [0, 2, 4, 5, 7, 9, 11]
 const NUMERALS = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
 
 // an optional b or #, a numeral all in one case, and an optional type
-const CHORD_NOTATION =
-  /^(b|#)?(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(maj7|m7b5|7|o|sus4)?$/
+const CHORD_NOTATION = /^(b|#)?(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)$/
 
-const notation = (text: string): RegExpExecArray => {
+const notation = (text: string) => {
   const match = CHORD_NOTATION.exec(text)
-  if (match === null) {
+  if (!match) throw new Error(`Not a chord: ${text}`)
+  const [, accidental, numeral, type] = match
+  const quality = qualityOf(type, numeral === numeral.toUpperCase())
+  if (!quality) {
     throw new Error(`Not a chord: ${text}`)
   }
-  return match
+  return { accidental, numeral, type, quality }
 }
 
-const qualityOf = (type: string | undefined, upper: boolean): ChordQuality => {
-  switch (type) {
-    case "maj7":
-      return "major7"
-    case "m7b5":
-      return "halfDiminished7"
-    case "7":
-      return upper ? "dominant7" : "minor7"
-    case "o":
-      return "diminished"
-    case "sus4":
-      return "sus4"
-    default:
-      return upper ? "major" : "minor"
-  }
+const qualityOf = (suffix: string, upper: boolean) => {
+  // These explicit suffixes historically accepted either numeral case.
+  if (suffix === "maj7") return "major7"
+  if (suffix === "o") return "diminished"
+  if (suffix === "m7b5") return "halfDiminished7"
+  if (suffix === "sus4") return "sus4"
+  return qualityByNotation.get((upper ? "I" : "i") + suffix)
 }
 
 /**
@@ -196,11 +217,10 @@ const qualityOf = (type: string | undefined, upper: boolean): ChordQuality => {
  * the table, so a bad one is a bug there.
  */
 export const parseChord = (text: string): Chord => {
-  const [, accidental, numeral, type] = notation(text)
+  const { accidental, numeral, quality } = notation(text)
   const lower = numeral.toLowerCase()
   const degree = NUMERALS.indexOf(lower)
   const shift = accidental === "b" ? -1 : accidental === "#" ? 1 : 0
-  const quality = qualityOf(type, numeral !== lower)
   return {
     root: (DEGREE_SEMITONES[degree] + shift + 12) % 12,
     intervals: [...chordDefinitions[quality].intervals],
@@ -215,8 +235,9 @@ export const progressionChords = (progression: ChordProgression): Chord[] =>
 
 /** The notation as shown: `b` as ♭, `m7b5` as ø7, `o` as °. */
 export const chordNumeral = (text: string): string => {
-  const [, accidental, numeral, type] = notation(text)
-  const shown = type === "m7b5" ? "ø7" : type === "o" ? "°" : (type ?? "")
+  const { accidental, numeral, type } = notation(text)
+  const shown =
+    type === "m7b5" ? "ø7" : type === "o7" ? "°7" : type === "o" ? "°" : type
   return `${accidental === "b" ? "♭" : (accidental ?? "")}${numeral}${shown}`
 }
 
@@ -269,7 +290,10 @@ const LOWEST_ABOVE_KEY = 5
  * at three notes drops its fifth, because the seventh says more. The fourth of
  * a sus4 stands where a third would.
  */
-const chordTones = ({ intervals }: Chord, notes: number): number[] =>
+const chordTones = (
+  { intervals }: Pick<Chord, "intervals">,
+  notes: number,
+): number[] =>
   notes === 3 && intervals.length === 4
     ? [intervals[0], intervals[1], intervals[3]]
     : intervals.slice(0, notes)
@@ -280,20 +304,32 @@ const chordTones = ({ intervals }: Chord, notes: number): number[] =>
  * the root an octave up instead would land on a key the inversion already has
  * wherever the root is on top, leaving a step with three different notes.
  */
-const chordShapes = (chord: Chord, notes: number): number[][] => {
+const chordShapes = (
+  chord: Pick<Chord, "intervals">,
+  notes: number,
+): number[][] => {
   const tones = chordTones(chord, notes)
-  return tones.map((_, inversion) => {
+  // The written root shape keeps the extension above the octave. Generate
+  // close-position inversions from pitch classes so every shape stays sorted.
+  const compound = tones.some((tone) => tone >= 12)
+  const close = compound ? tones.map(pitchClass).sort((a, b) => a - b) : tones
+  const inversions = close.map((_, inversion) => {
     const shape = [
-      ...tones.slice(inversion),
-      ...tones.slice(0, inversion).map((tone) => tone + 12),
+      ...close.slice(inversion),
+      ...close.slice(0, inversion).map((tone) => tone + 12),
     ]
     return shape.length < notes ? [...shape, shape[0] + 12] : shape
   })
+  return compound ? [tones, ...inversions] : inversions
 }
 
 // the shape's placements whose lowest note is in range: one, or two at the
 // pitch class the span holds twice
-const placements = (chord: Chord, shape: number[], key: number): number[][] => {
+const placements = (
+  chord: Pick<Chord, "root">,
+  shape: number[],
+  key: number,
+): number[][] => {
   const lowest = chord.root + shape[0]
   const below = pitchClass(lowest + LOWEST_BELOW_KEY) - LOWEST_BELOW_KEY
   const offsets = below + 12 <= LOWEST_ABOVE_KEY ? [below, below + 12] : [below]
@@ -313,6 +349,13 @@ const rootPosition = (chord: Chord, notes: number, key: number): number[] => {
 const movement = (from: number[], to: number[]) =>
   to.reduce((sum, note, index) => sum + Math.abs(note - from[index]), 0)
 
+/** All inversions considered by Smooth. The root is relative to the MIDI key. */
+export const progressionVoicings = (
+  chord: Pick<Chord, "root" | "intervals">,
+  notes: number,
+  key: number,
+) => chordShapes(chord, notes).flatMap((shape) => placements(chord, shape, key))
+
 // the placement moving least from the chord before, lowest to lowest and so
 // on; a tie goes to the lower one
 const smoothest = (
@@ -321,14 +364,12 @@ const smoothest = (
   key: number,
   before: number[],
 ): number[] =>
-  chordShapes(chord, notes)
-    .flatMap((shape) => placements(chord, shape, key))
-    .reduce((best, each) => {
-      const difference = movement(before, each) - movement(before, best)
-      return difference < 0 || (difference === 0 && each[0] < best[0])
-        ? each
-        : best
-    })
+  progressionVoicings(chord, notes, key).reduce((best, each) => {
+    const difference = movement(before, each) - movement(before, best)
+    return difference < 0 || (difference === 0 && each[0] < best[0])
+      ? each
+      : best
+  })
 
 /**
  * One sorted list of notes per chord. Smooth starts in root position and takes

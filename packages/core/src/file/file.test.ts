@@ -6,6 +6,29 @@ import { createDemoPatch } from "../entities/demoPatch"
 import { modulationValueAt } from "../entities/modulation"
 import { PatchJSON, StepJSON, VoiceJSON } from "../entities/types"
 import { createFile, FILE_VERSION, parseFile, serializeFile } from "./file"
+import {
+  createPatternsFile,
+  parsePatternsFile,
+  serializePatterns,
+} from "./patterns"
+
+it("retains independent voice scales in both patches and pattern files", () => {
+  const patch = createDefaultPatch()
+  const scale = {
+    tonic: 1,
+    name: "custom",
+    steps: [0, 4, 7],
+    fit: "up" as const,
+  }
+  patch.voices[2].scale = scale
+  const file = parseFile(serializeFile(createFile(patch)))
+  const patterns = parsePatternsFile(
+    serializePatterns(createPatternsFile(patch)),
+  )
+  expect(file.ok && file.patch.voices[2].scale).toEqual(scale)
+  expect(patterns.ok && patterns.voices[2].scale).toEqual(scale)
+  expect(file.ok && file.patch.voices[0].scale).toBeUndefined()
+})
 
 // Every sequencer and voice setting moved off its default, each voice
 // differently, with every dot option in use somewhere.

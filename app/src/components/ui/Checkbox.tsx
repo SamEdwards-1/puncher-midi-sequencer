@@ -9,7 +9,7 @@ import { CheckIcon, MinusIcon } from "./mdi"
  * dash; the input only takes it from script, so it is set there.
  */
 export const Checkbox: FC<{
-  label: string
+  label: ReactNode
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean

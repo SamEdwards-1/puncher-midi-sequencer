@@ -8,8 +8,6 @@ import {
 import {
   FC,
   Fragment,
-  lazy,
-  Suspense,
   useEffect,
   useId,
   useMemo,
@@ -18,6 +16,7 @@ import {
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
 import {
@@ -44,6 +43,7 @@ import {
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
+import { lazyPart } from "../ui/lazyPart"
 import {
   LinkVariantIcon,
   LinkVariantOffIcon,
@@ -57,10 +57,8 @@ import { Toggle } from "../ui/Toggle"
 import { PresetsWand } from "./PresetsWand"
 
 // The desktop panel loads when its wand is opened; the phone sheet stays eager.
-const PresetsPanel = lazy(() =>
-  import("./PresetsPanel").then(({ PresetsPanel }) => ({
-    default: PresetsPanel,
-  })),
+const PresetsPanel = lazyPart(() =>
+  import("./PresetsPanel").then(({ PresetsPanel }) => PresetsPanel),
 )
 
 // the 128 General MIDI programs, named in the language shown
@@ -148,6 +146,8 @@ export const VoiceOptions: FC<{
   const { strip, folded } = useStripFolds(sheet, layout, FOLD_ORDER)
   const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
+  useFeatureOpen("voice_settings")
+  useFeatureOpen("voice_more", moreOpen)
   // with nothing left behind ⋯, its panel is shut, not to open again by
   // itself when the strip next narrows
   if (folded === 0 && moreOpen) {
@@ -396,23 +396,21 @@ export const VoiceOptions: FC<{
                 onToggle={() => setPresetsOf(presetsOpen ? null : voiceIndex)}
               />
               {presetsOpen && (
-                <Suspense fallback={null}>
-                  <PresetsPanel
-                    id={presetsId}
-                    voiceIndex={voiceIndex}
-                    reach={reach}
-                    pace={control("pace", false)}
-                    anchor={wand}
-                    onClose={(refocus) => {
-                      setPresetsOf(null)
-                      if (refocus) {
-                        wand.current
-                          ?.querySelector<HTMLElement>("[data-presets-wand]")
-                          ?.focus()
-                      }
-                    }}
-                  />
-                </Suspense>
+                <PresetsPanel
+                  id={presetsId}
+                  voiceIndex={voiceIndex}
+                  reach={reach}
+                  pace={control("pace", false)}
+                  anchor={wand}
+                  onClose={(refocus) => {
+                    setPresetsOf(null)
+                    if (refocus) {
+                      wand.current
+                        ?.querySelector<HTMLElement>("[data-presets-wand]")
+                        ?.focus()
+                    }
+                  }}
+                />
               )}
             </div>
             {/* how many dots the pattern runs to, joined to what it plays and

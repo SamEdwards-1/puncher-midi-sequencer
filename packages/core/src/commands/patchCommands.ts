@@ -683,6 +683,38 @@ export const deleteSteps = (
     .sort((a, b) => b - a)
     .reduce((next, index) => deleteStep(next, index), patch)
 
+/**
+ * What Delete does to the steps selected: those in an unbroken run reaching
+ * the last step (`patch.size - 1`) are cleared and stay, empty; any others are
+ * taken out, those after them moving back, and the sequence is that many
+ * steps shorter. Selecting every step therefore only clears. The last step
+ * is either cleared or never removed, so `size` never falls below 1.
+ * Steps stored past the size move back with the rest, none pushed out.
+ * A custom loop's end stays within the shorter sequence.
+ */
+export const removeSteps = (
+  patch: PatchJSON,
+  indices: readonly StepIndex[],
+): PatchJSON => {
+  const chosen = new Set(indices.filter((index) => index < patch.size))
+  let first = patch.size
+  while (first > 0 && chosen.has(first - 1)) {
+    first -= 1
+  }
+  const cleared = [...chosen].filter((index) => index >= first)
+  const removed = [...chosen].filter((index) => index < first)
+  const emptied = cleared.reduce((next, index) => clearStep(next, index), patch)
+  const closed = deleteSteps(emptied, removed)
+  const size = patch.size - removed.length
+  const { mode, end } = closed.loop
+  return {
+    ...closed,
+    size,
+    loop:
+      mode === "custom" && end >= size ? { mode, end: size - 1 } : closed.loop,
+  }
+}
+
 export const setStepState = (
   patch: PatchJSON,
   index: StepIndex,

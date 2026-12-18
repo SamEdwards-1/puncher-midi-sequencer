@@ -37,19 +37,18 @@ export class AutoSaveService {
     window.removeEventListener("pagehide", this.flush)
   }
 
-  save() {
-    if (this.isSaved()) {
-      return
-    }
+  save({ force = false } = {}): boolean {
+    if (this.isSaved()) return true
+    if (!this.storage) return false
     const patch = this.getPatch()
-    if (patch === this.persisted) {
-      return
-    }
+    if (!force && patch === this.persisted) return true
     try {
-      this.storage?.setItem(KEY, serializeFile(createFile(patch)))
+      this.storage.setItem(KEY, serializeFile(createFile(patch)))
       this.persisted = patch
+      return true
     } catch {
       // storage can be full or blocked; the next tick retries
+      return false
     }
   }
 

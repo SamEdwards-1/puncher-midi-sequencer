@@ -25,7 +25,7 @@ import {
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 12
+export const FILE_VERSION = 13
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -142,6 +142,9 @@ export type ParseResult =
  * Pace and Probability range made by default, which ran from the longest pace
  * and the highest probability. The version keeps a version-11 app from
  * reading the turned-over points the old way up.
+ *
+ * 12 → 13: a voice may have its own scale. Older patches inherit the
+ * sequence scale. Older readers would silently discard overrides.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {

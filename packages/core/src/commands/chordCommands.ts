@@ -1,5 +1,6 @@
 import { hasContent } from "../engine/loopRange"
 import {
+  Chord,
   ChordQuality,
   ChordVoicing,
   chordName,
@@ -7,7 +8,7 @@ import {
   progressionChords,
   voiceProgression,
 } from "../entities/chordProgressions"
-import { sequencerScale } from "../entities/modulation"
+import { SEQUENCER_SCALES, sequencerScale } from "../entities/modulation"
 import { inScale, ScaleJSON } from "../entities/scale"
 import {
   MAX_STEPS,
@@ -30,8 +31,8 @@ import { deleteSteps, insertSteps } from "./patchCommands"
  */
 
 export interface ChordImportOptions {
-  // a CHORD_PROGRESSIONS id
-  progression: string
+  // A catalogue id, or the ordered chords from the custom builder.
+  progression: string | readonly Chord[]
   // 0 to 11
   tonic: number
   // the steps selected, see the top of this file
@@ -192,21 +193,26 @@ export const chordImportPlan = (
   patch: PatchJSON,
   options: ChordImportOptions,
 ): ChordImportPlan | null => {
-  const progression = chordProgression(options.progression)
-  if (progression === undefined) {
-    return null
-  }
-  const chords = progressionChords(progression)
+  const source = options.progression
+  const preset =
+    typeof source === "string" ? chordProgression(source) : undefined
+  const chords =
+    typeof source !== "string" ? source : preset && progressionChords(preset)
+  if (!chords?.length || chords.length > MAX_STEPS) return null
+  const scaleName = preset
+    ? preset.scale
+    : (SEQUENCER_SCALES.find(({ steps }) =>
+        chords.every((chord) =>
+          chord.intervals.every((interval) =>
+            steps.includes((chord.root + interval) % 12),
+          ),
+        ),
+      )?.name ?? null)
   const voiced = voiceProgression(chords, options)
   const placement = chordPlacement(patch, options.selection)
   const room = roomFor(patch, placement, chords.length)
   const size = patch.size - room.removed.length + room.count
-  const scale = scaleAfter(
-    patch,
-    progression.scale,
-    options.tonic,
-    voiced.flat(),
-  )
+  const scale = scaleAfter(patch, scaleName, options.tonic, voiced.flat())
   return {
     steps: chords.map((chord, index) => ({
       step: placement.at + index,

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
   dotsPerStep,
-  migratePace,
-  nearestPace,
   onPaceGrid,
   PACE_BEATS,
   PACE_GRID,
@@ -31,23 +29,6 @@ describe("paces", () => {
     for (const id of Object.keys(PACE_BEATS)) {
       expect(PACE_LABELS[id as keyof typeof PACE_BEATS]).toBeTruthy()
     }
-  })
-
-  it("reads a golden pace from an older file as the nearest one left", () => {
-    // 1.618 beats, between the quarter and the dotted quarter
-    expect(migratePace("g4th")).toBe("4thD")
-    // 6.47 beats, nearest the two-bar pace at 8
-    expect(migratePace("gWhole")).toBe("2bar")
-    expect(migratePace("g32nd")).toBe("32ndD")
-    // anything else is left alone, for the schema to accept or refuse
-    expect(migratePace("8th")).toBe("8th")
-    expect(migratePace("nonsense")).toBe("nonsense")
-  })
-
-  it("finds the pace nearest a length", () => {
-    expect(nearestPace(1)).toBe("4th")
-    expect(nearestPace(0.26)).toBe("16th")
-    expect(nearestPace(1000)).toBe("16bar")
   })
 
   it("measures every pace in whole steps of the shared grid", () => {

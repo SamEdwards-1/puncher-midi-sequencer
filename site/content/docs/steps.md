@@ -7,11 +7,68 @@ order: 5
 
 ## Select a step {#select-a-step}
 
+Turn on **Step avatars** below the scale keyboard or in **Settings → Theme**. Each nonempty step gets a pixel pattern and a theme color based on its contents. Turn on **Animate** below it to vary the pattern with the playing step’s number and timing while keeping its color. Both options start off. Reduced motion keeps avatars still.
+
+A dashed outline pairs the anchor and destination just before a jump. Both badges fill in when it lands and stay filled for that step.
+
 Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking a step that has something in it queues that step to play next, and clicking an empty step only selects it; during recording, it changes the recording target. On a desktop, a copy of the selected step sits at the far right of the sequencer's row: click it to hear the step again with the grid scrolled out of view.
 
 Audition step also makes the editor follow playback. Turn it off to keep a particular step open while the sequence runs.
 
 ![Filled steps contain material; colored pairs mark jumps. Step 8 is selected.](/screenshots/grid.png)
+
+## Read the notes with Radar {#radar}
+
+Choose **Grid**, **Pitch classes**, **Intervals** or **Voice leading** from the tabs above the steps. Grid opens first. With the tabs focused, use the arrow keys to switch views or Home and End to jump to the first or last tab. Your selection, saved edits, playback and undo history stay in place. On small screens the detail sits below the chart.
+
+- **Pitch classes** places C at the top and connects the notes clockwise. Choose **Chromatic / Fifths** for semitone or perfect-fifth order. Octave doubles share a point; one pitch is a dot and two form a line. An extra ring marks the chord root. A slash and color mark notes outside the selected scale; without a scale there are no exceptions. The detail names notes shared with the previous step and any scale exceptions.
+- **Intervals** counts pairs of distinct pitch classes on six axes, from 1 to 6 semitones. Each pair uses the shorter distance: a perfect fifth counts as 5, alongside a perfect fourth. Octave doubles add no pairs, and each tritone counts once. Select a count to read its exact note pairs. An equals sign marks steps with the same six counts; **Dm7** and **Am7** match even though their roots differ. Equal counts do not identify a unique chord. Empty and single-pitch steps have no pairs and do not match.
+- **Voice leading** compares adjacent steps in **grid order**, regardless of jumps or playback direction. The first step compares with the last across the active size. Notes are sorted low to high and paired by rank, keeping octave doubles. Longer spokes mean more total semitone movement; the detail shows held notes and each rise or fall. Rests, skips, missing notes and unequal note counts break the trace rather than implying zero movement. Larger sequences have pages of up to 16 selectable steps; comparisons continue across page boundaries.
+
+Try C major with **F3 A3 C4 E4** on step 13 and **F3 G#3 C4 D4** on step 14. Pitch classes marks G# outside the scale and shows F and C in common. Voice leading shows two held notes and descents of one and two semitones, totaling three.
+
+In **Intervals**, clicking a pad with **Audition step** on plays that step and the one immediately after it. **Play in context** also includes the previous step when available. For example, select step 14 to hear 13 → 14 → 15. The selection stays on 14. The preview stops at a rest, skip, empty step or the end of the grid.
+
+The diagrams analyze every stored note, including those above the playback limit. Empty, rest, skipped and CC-only steps retain their state cues. Changing a view changes how you read the sequence, while the voice settings still determine what you hear.
+
+### Shape a chord in Voice leading
+
+Stop playback and recording. Select a numbered step, then drag its point along the spoke or use **− / +**. The inner circle means zero. Small dots show available choices, and the number in the middle shows the selected value.
+
+- **Movement** changes the octave placement or inversion while keeping the same pitch classes. Drag inward for less travel from the previous step or outward for more. The options include inversions from the chord progression builder’s Smooth setting. Watch the next point too, since its starting chord has changed.
+- **Tension** changes the intervals within the chord, usually to another chord type on the same root. Each value offers the notes closest to the ones you have. See [how tension is scored](#tension).
+
+For a smaller edit, use **Move one note by a semitone**. Each row holds the other notes still. Try lowering E4 in C4 E4 G4. The result is C minor, and the tension score stays at zero. A blank side means the destination pitch is occupied or outside MIDI range.
+
+**Play in context** plays the preceding chord, the proposed chord and the following step if it has playable notes. When there’s no incoming comparison, the numbered audition button starts at the selected step. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or leaving Voice leading discards the preview.
+
+### How tension is scored {#tension}
+
+Tension measures how much the notes of one chord clash with each other. It ignores octaves and repeated notes, then adds points for every pair of different notes:
+
+| Distance between two notes | Points |
+|---|---|
+| Semitone or major seventh | 2 |
+| Tritone | 2 |
+| Whole tone or minor seventh | 1 |
+| Third, fourth, fifth or sixth | 0 |
+
+| Chord | Score | Pairs that add points |
+|---|---|---|
+| C or Cm | 0 | None |
+| Am7 | 1 | A–G |
+| Csus4 | 1 | F–G |
+| Cmaj7 | 2 | B–C |
+| C7 | 3 | E–A# (2) and A#–C (1) |
+| Cdim7 | 4 | C–F# and D#–A (2 each) |
+
+On the wheel, a point farther from the center is a tenser chord, so the line shows tension rising and falling through the sequence. **Movement** compares a step with the one before it. Tension looks only at the step itself, so a step after a gap still has a score.
+
+The score counts clashing intervals. It doesn’t tell you how strongly a chord wants to resolve:
+
+- Your key and the surrounding chords don’t change it. G7 scores 3 in any key, though it pulls hardest toward C.
+- Spacing doesn’t change it. Two notes a semitone apart score the same when they are octaves apart, where they sound milder.
+- An augmented chord scores 0, like a major chord, though it often sounds unsettled.
 
 ## Select several steps {#select-several}
 
@@ -21,9 +78,9 @@ Right-click a step, or long-press it on a touch screen, to open the step menu. A
 
 - **Copy** takes the steps in sequence order. **Paste** puts a copied group in at the selected step, moving the steps from there on along to make room; a single copied step still replaces the step it is pasted onto. The steps pasted are selected afterward.
 - **Insert before** and **Insert after** make as many empty steps as are selected.
-- **Convert to rest** and **Skip** set each step's state. An empty step that is not a rest has nothing to copy or delete, so those two are off for it.
+- **Convert to rest** and **Skip** set each step's state. An empty step that is not a rest has nothing to copy, so those two are off for it.
 - **Export step as MIDI** writes the step the editor shows as a MIDI file, as [Export Step MIDI](/docs/export) does.
-- **Clear** empties each step, unless every step selected is a rest, which has nothing to clear; **Delete** takes them all out, closing the gaps.
+- **Clear** empties each step, unless every step selected is a rest, which has nothing to clear; **Delete** does what the Delete or Backspace key does with the steps selected: steps in a run reaching the end of the sequence are cleared and stay, and any others are taken out, the later steps moving back to close the gaps and the sequence getting that many steps shorter (selecting every step only clears them).
 
 Each is one undo.
 
