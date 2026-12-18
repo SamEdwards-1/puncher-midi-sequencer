@@ -551,9 +551,7 @@ export const ImportMidiDialog: FC<{
 
   // what the options come to, said beside them, and all there is to see of
   // them when folded away
-  const chosenCount = sources.filter((source) =>
-    chosen.has(sourceKey(source)),
-  ).length
+  const chosenCount = options.sources.length
   const optionsSummary = [
     format("sequencer-import-tracks-chosen", {
       chosen: chosenCount,

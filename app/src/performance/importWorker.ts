@@ -50,8 +50,8 @@ export const measureImportWorker = async (repeats = 7) => {
           count = prepared.count
           const options = importOptions(parsed.midi.lengthBeats)
           const analyze = (selected: typeof options) => {
-            importPlan(patch, prepared, selected)
-            guessScales(importPitchWeights(prepared, selected))
+            const plan = importPlan(patch, prepared, selected)
+            guessScales(importPitchWeights(prepared, selected, plan.fates))
           }
           await span("initialPlan", () => analyze(options))
           await span("rangeReplan20", () => {

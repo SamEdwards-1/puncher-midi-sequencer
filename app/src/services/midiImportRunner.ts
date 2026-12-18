@@ -39,11 +39,7 @@ export const createMidiImportRunner = () => {
           longest: prepared.longest,
           sources: prepared.sources,
           ccs: prepared.ccs,
-          midi: {
-            bpm: prepared.midi.bpm,
-            timeSignature: prepared.midi.timeSignature,
-            lengthBeats: prepared.midi.lengthBeats,
-          },
+          midi: prepared.midi,
         }
         return {
           reply: { id: request.id, kind: "open", preview },
@@ -83,7 +79,9 @@ export const createMidiImportRunner = () => {
           if (fate >= plan.placed) counts.cut++
         }
       }
-      const guesses = guessScales(importPitchWeights(prepared, request.options))
+      const guesses = guessScales(
+        importPitchWeights(prepared, request.options, plan.fates),
+      )
       return {
         reply: {
           id: request.id,
