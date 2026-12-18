@@ -18,7 +18,6 @@ import {
 } from "../Modulation/ModulationButton"
 import { cn } from "../ui/cn"
 import { HandBackRightIcon, SineWaveIcon, SwapVerticalIcon } from "../ui/mdi"
-import { GUTTER_RIGHT } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 import { Tooltip } from "../ui/Tooltip"
 import { FlipIcon } from "./FlipIcon"
@@ -246,11 +245,7 @@ export const ActionButtons: FC = memo(() => {
     // grid's dots, no line between them
     <div
       data-action-buttons
-      className={cn(
-        "flex flex-wrap items-center justify-center gap-strip ps-panel",
-        GUTTER_RIGHT,
-        "py-strip",
-      )}
+      className="flex flex-wrap items-center justify-center gap-strip px-panel py-strip"
     >
       {ACTIONS.map(({ action, icon }) => (
         <ActionButton key={action} action={action} icon={icon} />

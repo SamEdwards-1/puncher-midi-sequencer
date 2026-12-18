@@ -874,13 +874,18 @@ export const SequenceGrid: FC<{
   // into the title bar instead.
   const frame = useRef<HTMLDivElement>(null)
   const actionRow = useRef<HTMLDivElement>(null)
+  const actionHeight = useOuterHeight(actionRow)
+  // On narrow screens the expanded drawer overlays the pads. Keep the
+  // actions reachable underneath it instead of covering them as well.
+  const overlay = swatchSpace < swatchWidth
+  const railExtension = overlay ? 0 : actionHeight
   const [actionsAway, setActionsAway] = useState(false)
   // the actions over the step editor: the one element from
   // render to render, so the step editor still sits out the grid drawing
   // again
   const actionsLead = useMemo(
     () => (
-      <div ref={actionRow}>
+      <div ref={actionRow} style={{ marginRight: "var(--swatch-space)" }}>
         <ActionButtons />
       </div>
     ),
@@ -915,6 +920,7 @@ export const SequenceGrid: FC<{
       givesWayAt,
       smallestLayer,
       fullLayer,
+      railExtension,
     )
   // Radar's frame scrolls with the action row at its natural height. Only
   // Grid shrinks over the actions and needs the compact buttons.
@@ -1206,6 +1212,7 @@ export const SequenceGrid: FC<{
           {
             // for the gutters inside to give up the scrollbar's width
             "--scrollbar-gutter": `${gutter}px`,
+            "--swatch-space": `${swatchSpace}px`,
             // what focus scrolls to lands below the row, not under it
             scrollPaddingTop: rowHeight,
           } as CSSProperties
@@ -1232,7 +1239,7 @@ export const SequenceGrid: FC<{
           <div
             className="step-view-mobile relative z-[11] box-border flex items-center px-strip pt-strip pb-section"
             style={{
-              marginRight: swatchSpace,
+              marginRight: "var(--swatch-space)",
               minHeight: BREATHING,
               marginBottom: `calc(-1 * ${BREATHING})`,
             }}
@@ -1264,7 +1271,6 @@ export const SequenceGrid: FC<{
             className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background"
             style={
               {
-                "--swatch-space": `${swatchSpace}px`,
                 marginRight: "var(--swatch-space)",
                 paddingTop: BREATHING,
                 ...(radar
@@ -1285,7 +1291,7 @@ export const SequenceGrid: FC<{
                       paddingBottom: BREATHING_BELOW,
                       paddingInline: "var(--grid-step-height)",
                     }),
-              } as CSSProperties & { "--swatch-space": string }
+              } as CSSProperties
             }
             onPointerDown={onFramePointerDown}
             onPointerMove={onFramePointerMove}
@@ -1467,6 +1473,8 @@ export const SequenceGrid: FC<{
             <TileSwatches
               open={swatchesOpen}
               width={swatchWidth}
+              overlay={overlay}
+              extension={railExtension}
               onOpen={setSwatchesOpen}
               tiles={tiles}
               selected={grouped}
@@ -1492,7 +1500,11 @@ export const SequenceGrid: FC<{
             <StepEditor column={column} lead={actionsLead} />
           ) : (
             // a phone's actions end at a line
-            <div ref={actionRow} className="border-b border-divider">
+            <div
+              ref={actionRow}
+              className="border-b border-divider"
+              style={{ marginRight: "var(--swatch-space)" }}
+            >
               <ActionButtons />
             </div>
           )}

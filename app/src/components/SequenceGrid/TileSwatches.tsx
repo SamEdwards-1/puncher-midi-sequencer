@@ -10,6 +10,8 @@ import type { stepAvatar } from "./stepAvatar"
 interface Props {
   open: boolean
   width: number
+  overlay: boolean
+  extension: number
   onOpen: (open: boolean) => void
   tiles: readonly (ReturnType<typeof stepAvatar> | null)[]
   selected: ReadonlySet<number>
@@ -21,6 +23,8 @@ interface Props {
 export const TileSwatches = memo(function TileSwatches({
   open,
   width,
+  overlay,
+  extension,
   onOpen,
   tiles,
   selected,
@@ -48,8 +52,13 @@ export const TileSwatches = memo(function TileSwatches({
   return (
     <aside
       aria-label={title}
-      className="absolute inset-y-0 z-10 box-border flex flex-col overflow-hidden border-l border-divider bg-background"
-      style={{ width, right: "calc(-1 * var(--swatch-space))" }}
+      className="absolute z-10 box-border flex flex-col overflow-hidden border-l border-divider bg-background"
+      style={{
+        width,
+        top: overlay ? "var(--midiseq-space-grid)" : 0,
+        bottom: -extension,
+        right: "calc(-1 * var(--swatch-space))",
+      }}
     >
       <h2 className={cn("m-0 shrink-0", !open && "h-full")}>
         <button

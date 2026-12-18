@@ -119,20 +119,15 @@ describe("Radar step view", () => {
       ).toHaveAttribute("aria-pressed", "false")
     }
   })
-  it("joins the four step views in one button group with a single active tab", () => {
+  it("centers the step view tabs and underlines only the selected view", () => {
     setup()
     showView("Intervals")
-    expect(screen.getByRole("tablist", { name: "Step view" })).toHaveClass(
-      "ds-button-group",
-      "justify-center",
-    )
-    for (const tab of within(
-      screen.getByRole("tablist", { name: "Step view" }),
-    ).getAllByRole("tab")) {
-      expect(tab).toHaveAttribute("data-size", "sm")
-      expect(tab).toHaveAttribute(
-        "data-active",
-        String(tab.textContent === "Intervals"),
+    const row = screen.getByRole("tablist", { name: "Step view" })
+    expect(row).toHaveClass("justify-center")
+    expect(row).not.toHaveClass("ds-button-group")
+    for (const tab of within(row).getAllByRole("tab")) {
+      expect(tab).toHaveClass(
+        tab.textContent === "Intervals" ? "border-theme" : "border-transparent",
       )
     }
   })
