@@ -36,6 +36,8 @@ export function ScrubNumber(props: ScrubNumberProps) {
   const [draft, setDraft] = useState<string | null>(null)
   // Escape leaves the field without committing what was typed
   const cancelled = useRef(false)
+  // Focus displays rounded text; only typing makes that text a new value.
+  const edited = useRef(false)
   const decimals = String(step).split(".")[1]?.length ?? 0
   const tidy = (number: number) =>
     Number(Math.min(max, Math.max(min, number)).toFixed(decimals))
@@ -112,7 +114,8 @@ export function ScrubNumber(props: ScrubNumberProps) {
   }
 
   const commit = () => {
-    const parsed = cancelled.current ? null : typed()
+    const parsed = cancelled.current || !edited.current ? null : typed()
+    edited.current = false
     cancelled.current = false
     setDraft(null)
     if (parsed !== null && tidy(parsed) !== value) onChangeOnce(tidy(parsed))
@@ -138,6 +141,7 @@ export function ScrubNumber(props: ScrubNumberProps) {
       value={draft ?? format(value)}
       onMouseDown={onMouseDown}
       onFocus={(event) => {
+        edited.current = false
         setDraft(format(value))
         // a click places the caret after focus, so the select waits for it
         const input = event.currentTarget
@@ -145,7 +149,10 @@ export function ScrubNumber(props: ScrubNumberProps) {
           if (document.activeElement === input) input.select()
         })
       }}
-      onChange={(event) => setDraft(event.target.value)}
+      onChange={(event) => {
+        edited.current = true
+        setDraft(event.target.value)
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
