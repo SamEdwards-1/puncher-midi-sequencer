@@ -430,22 +430,22 @@ describe("importing MIDI", () => {
     expect(step(1).className).not.toContain("step-land")
 
     await openImport()
-    await interact.click(dialog().getByRole("button", { name: "Import" }))
-    // The delays are read while the class is seen, in the one check: the
-    // wave's class is temporary, and waitFor resolves through a timer, so
-    // under a busy suite the wave could end before the next line ran.
-    const [first, middle, last] = await waitFor(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    try {
+      await interact.click(dialog().getByRole("button", { name: "Import" }))
       expect(step(1).className).toContain("step-land")
-      return [1, 33, 64].map((number) => step(number).style.animationDelay)
-    })
-    // The last starts 160ms in, so its 260ms motion ends at 420ms.
-    expect(first).toBe("0ms")
-    expect(parseFloat(middle)).toBeCloseTo((160 * 32) / 63)
-    expect(last).toBe("160ms")
-    // and done with once it has run
-    await waitFor(() => expect(step(1).className).not.toContain("step-land"), {
-      timeout: 1500,
-    })
+      expect(step(1).style.animationDelay).toBe("0ms")
+      expect(parseFloat(step(33).style.animationDelay)).toBeCloseTo(
+        (160 * 32) / 63,
+      )
+      expect(step(64).style.animationDelay).toBe("160ms")
+      act(() => {
+        vi.advanceTimersByTime(500)
+      })
+      expect(step(1).className).not.toContain("step-land")
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("keeps the preview in view while the options scroll under it", async () => {

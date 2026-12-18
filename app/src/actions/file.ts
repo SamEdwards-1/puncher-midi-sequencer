@@ -34,6 +34,7 @@ import {
   isGone,
   MIDI_FILE,
   MP3_FILE,
+  type OpenedFile,
   PATTERNS_FILE,
   PickedFile,
   WAV_FILE,
@@ -158,15 +159,17 @@ export function useFileActions() {
   const endTake = useCallback(() => recorder.setRecording(false), [recorder])
 
   const load = useCallback(
-    (patch: ReturnType<typeof createDefaultPatch>, fileName: string | null) => {
+    (patch: PatchJSON, opened: OpenedFile | null) => {
+      player.stop()
+      fileService.replaceDocument(opened?.handle ?? null)
       sequencerStore.patch = patch
-      sequencerStore.fileName = fileName
+      sequencerStore.fileName = opened?.name ?? null
       sequencerStore.isSaved = true
       // a fresh document starts with a clean slate
       history.clear()
       autoSave.clear()
     },
-    [sequencerStore, history, autoSave],
+    [sequencerStore, history, autoSave, player, fileService],
   )
 
   const confirmDiscard = useCallback(
@@ -187,9 +190,17 @@ export function useFileActions() {
     [fileService, recentFiles],
   )
 
-  // `source` says whether the file was picked or was a recent one
-  const loadText = useCallback(
-    (opened: { name: string; text: string }, source: "picker" | "recent") => {
+  const open = useCallback(
+    async (recent?: RecentFile) => {
+      if (!confirmDiscard()) return
+      endTake()
+      const revision = sequencerStore.revision
+      const opened = recent
+        ? await attemptRecent(recentFiles, "patch", recent, () =>
+            fileService.reopen(recent.handle),
+          )
+        : await attempt("open a file", () => fileService.open())
+      if (!opened) return
       const result = parseFile(opened.text)
       if (!result.ok) {
         window.alert(
@@ -197,97 +208,71 @@ export function useFileActions() {
         )
         return
       }
+      // The first confirmation covered only the edits made before the read.
+      if (
+        sequencerStore.revision !== revision &&
+        (sequencerStore.isSaved || !confirmDiscard())
+      )
+        return
       // Older unnamed patches use their filename, including recent files.
       load(
         withPatchName(result.patch, exportBaseNameFor(opened.name, "")),
-        opened.name,
+        opened,
       )
       remember(opened.name)
-      track("patch_open", { source })
+      track("patch_open", { source: recent ? "recent" : "picker" })
     },
-    [load, remember],
+    [
+      confirmDiscard,
+      endTake,
+      sequencerStore,
+      recentFiles,
+      fileService,
+      load,
+      remember,
+    ],
   )
 
-  const saved = useCallback(
-    (name: string | null, method: "save" | "save_as") => {
+  const save = useCallback(
+    async (method: "save" | "save_as") => {
+      endTake()
+      const { patch, fileName } = sequencerStore
+      const text = serializeFile(createFile(patch))
+      const name = await attempt("save the patch", () =>
+        method === "save"
+          ? fileService.save(text, nameFor(fileName, patch.name))
+          : fileService.saveAs(
+              text,
+              `${exportBaseNameFor(fileName, patch.name)} ${generatePatchNoun()}${FILE_EXTENSION}`,
+            ),
+      )
       if (name !== null) {
         sequencerStore.fileName = name
-        sequencerStore.isSaved = true
-        autoSave.clear()
+        if (sequencerStore.patch === patch) {
+          sequencerStore.isSaved = true
+          autoSave.clear()
+        }
         remember(name)
         track("patch_save", { method })
       }
     },
-    [sequencerStore, autoSave, remember],
+    [endTake, sequencerStore, fileService, autoSave, remember],
   )
 
   return {
     newPatch: useCallback(() => {
       if (confirmDiscard()) {
         endTake()
-        // The new patch starts stopped. stop() also releases every sounding
-        // note; it runs after the discard prompt so cancelling keeps playing.
-        player.stop()
         load(withPatchName(createDefaultPatch()), null)
         track("patch_new")
       }
-    }, [confirmDiscard, endTake, load, player]),
+    }, [confirmDiscard, endTake, load]),
 
-    open: useCallback(async () => {
-      if (!confirmDiscard()) {
-        return
-      }
-      endTake()
-      const opened = await attempt("open a file", () => fileService.open())
-      if (opened !== null) {
-        // a picked file replaces the patch, so it stops like File → New does;
-        // a cancelled picker (null) leaves playback alone
-        player.stop()
-        loadText(opened, "picker")
-      }
-    }, [confirmDiscard, endTake, fileService, loadText]),
+    open: useCallback(() => open(), [open]),
+    openRecent: open,
 
-    /** A patch from the recent ones, opened again without a picker. */
-    openRecent: useCallback(
-      async (recent: RecentFile) => {
-        if (!confirmDiscard()) {
-          return
-        }
-        endTake()
-        const opened = await attemptRecent(recentFiles, "patch", recent, () =>
-          fileService.reopen(recent.handle),
-        )
-        if (opened !== null) {
-          player.stop()
-          loadText(opened, "recent")
-        }
-      },
-      [confirmDiscard, endTake, fileService, recentFiles, loadText, player],
-    ),
-
-    save: useCallback(async () => {
-      endTake()
-      const text = serializeFile(createFile(sequencerStore.patch))
-      const name = await attempt("save the patch", () =>
-        fileService.save(
-          text,
-          nameFor(sequencerStore.fileName, sequencerStore.patch.name),
-        ),
-      )
-      saved(name, "save")
-    }, [endTake, sequencerStore, fileService, saved]),
-
-    saveAs: useCallback(async () => {
-      endTake()
-      const text = serializeFile(createFile(sequencerStore.patch))
-      const name = await attempt("save the patch", () =>
-        fileService.saveAs(
-          text,
-          `${exportBaseNameFor(sequencerStore.fileName, sequencerStore.patch.name)} ${generatePatchNoun()}${FILE_EXTENSION}`,
-        ),
-      )
-      saved(name, "save_as")
-    }, [endTake, sequencerStore, fileService, saved]),
+    save: useCallback(() => save("save"), [save]),
+    saveAs: useCallback(() => save("save_as"), [save]),
   }
 }
 

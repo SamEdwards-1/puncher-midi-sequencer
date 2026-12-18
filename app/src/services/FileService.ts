@@ -12,6 +12,7 @@ import {
 export interface OpenedFile {
   name: string
   text: string
+  handle: FileSystemFileHandle | null
 }
 
 // A binary file, such as MIDI, as it was read.
@@ -178,6 +179,8 @@ const handleStream = (handle: FileSystemFileHandle): FileStream => {
  */
 export class FileService {
   private handle: FileSystemFileHandle | null = null
+  private documentId = 0
+  private patchWrites = Promise.resolve()
 
   // the pickers live on window, where the DOM types don't declare them
   constructor(
@@ -193,24 +196,21 @@ export class FileService {
     return this.handle
   }
 
-  forget() {
-    this.handle = null
+  // Only a validated Open or a New command replaces the current document.
+  replaceDocument(handle: FileSystemFileHandle | null) {
+    this.documentId++
+    this.handle = handle
   }
 
-  async open(): Promise<OpenedFile | null> {
-    const opened = await this.pick(PATCH_FILE)
-    if (opened !== null && opened.handle !== null) {
-      this.handle = opened.handle
-    }
-    return opened
+  open() {
+    return this.pick(PATCH_FILE)
   }
 
   // Opens a patch file again by the handle kept for it, without a picker.
   async reopen(handle: FileSystemFileHandle): Promise<OpenedFile> {
     const file = await this.reread(handle)
     const text = await file.text()
-    this.handle = handle
-    return { name: file.name, text }
+    return { name: file.name, text, handle }
   }
 
   // A file, such as MIDI, again by the handle kept for it, not yet read.
@@ -252,31 +252,19 @@ export class FileService {
     }
   }
 
-  private async pick(
-    kind: FileKind,
-  ): Promise<(OpenedFile & { handle: FileSystemFileHandle | null }) | null> {
-    if (this.pickers.showOpenFilePicker === undefined) {
-      const opened = await this.openWithInput(kind)
-      return opened === null ? null : { ...opened, handle: null }
-    }
-    try {
-      const [handle] = await this.pickers.showOpenFilePicker(
-        openPickerOptions(kind),
-      )
-      const file = await handle.getFile()
-      return { name: file.name, text: await file.text(), handle }
-    } catch (error) {
-      return dismissed(error)
-    }
+  private async pick(kind: FileKind): Promise<OpenedFile | null> {
+    const picked = await this.pickFile(kind)
+    if (!picked) return null
+    const { file, handle } = picked
+    return { name: file.name, text: await file.text(), handle }
   }
 
   // Writes back to the open file when there is one, and asks where to put it
   // otherwise.
   async save(text: string, suggestedName: string): Promise<string | null> {
-    if (this.handle !== null) {
-      return this.write(this.handle, text)
-    }
-    return this.saveAs(text, suggestedName)
+    return this.handle === null
+      ? this.saveAs(text, suggestedName)
+      : this.writePatch(this.handle, text, this.documentId)
   }
 
   async saveAs(text: string, suggestedName: string): Promise<string | null> {
@@ -328,18 +316,37 @@ export class FileService {
     if (this.pickers.showSaveFilePicker === undefined) {
       return this.download(text, suggestedName, kind)
     }
-    try {
-      const handle = await this.pickers.showSaveFilePicker({
+    const documentId = this.documentId
+    const handle = await this.pickers
+      .showSaveFilePicker({
         ...pickerOptions(kind),
         suggestedName,
       })
-      if (remember) {
-        this.handle = handle
-      }
-      return await this.write(handle, text)
-    } catch (error) {
-      return dismissed(error)
-    }
+      .catch(dismissed)
+    if (!handle) return null
+    return remember
+      ? this.writePatch(handle, text, documentId)
+      : this.write(handle, text)
+  }
+
+  // A writable replaces its file at close. Serialize patch writes across
+  // both keyboard and menu saves, keeping picker calls in the user gesture.
+  private writePatch(
+    handle: FileSystemFileHandle,
+    text: FileContents,
+    documentId: number,
+  ) {
+    const write = this.patchWrites.then(async () => {
+      const name = await this.write(handle, text)
+      if (documentId !== this.documentId) return null
+      this.handle = handle
+      return name
+    })
+    this.patchWrites = write.then(
+      () => undefined,
+      () => undefined,
+    )
+    return write
   }
 
   private async write(
@@ -350,11 +357,6 @@ export class FileService {
     await writable.write(text)
     await writable.close()
     return handle.name
-  }
-
-  private async openWithInput(kind: FileKind): Promise<OpenedFile | null> {
-    const file = await this.fileFromInput(kind)
-    return file === null ? null : { name: file.name, text: await file.text() }
   }
 
   private fileFromInput(kind: FileKind): Promise<File | null> {

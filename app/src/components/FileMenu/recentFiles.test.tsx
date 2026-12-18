@@ -50,7 +50,7 @@ const midiBytes = () =>
  * be taken away to see a file that has since gone. `picks` are what the
  * pickers hand over, in turn.
  */
-const disk = () => {
+const disk = (close = async () => {}) => {
   const files = new Map<string, () => string | Uint8Array>()
   const handles = new Map<string, FileSystemFileHandle>()
   const handle = (name: string) => {
@@ -79,7 +79,7 @@ const disk = () => {
         write: async (text: string) => {
           files.set(name, () => text)
         },
-        close: async () => {},
+        close,
       }),
     } as unknown as FileSystemFileHandle
     handles.set(name, made)
@@ -136,6 +136,13 @@ const recent = (group: string) => {
 const recentPatches = () => recent("Recent patches")
 const recentMidi = () => recent("Recent MIDI imports")
 
+const clickFileItem = async (name: string) => {
+  const item = fileItem(name)
+  await act(async () => {
+    fireEvent.click(item)
+  })
+}
+
 const openFile = async (name: string, files: ReturnType<typeof disk>) => {
   files.picks.push(name)
   fireEvent.click(fileItem("Open…"))
@@ -155,6 +162,59 @@ beforeEach(() => {
 })
 
 describe("recent patches", () => {
+  it("Save after New asks for a destination instead of overwriting the previous song", async () => {
+    const files = disk()
+    const original = patchText(90)
+    files.files.set("old.json", () => original)
+    setup(files)
+    await openFile("old.json", files)
+    fireEvent.click(fileItem("New"))
+    files.picks.push("new.json")
+    await clickFileItem("Save")
+    expect(files.files.get("old.json")?.()).toBe(original)
+    expect(files.files.has("new.json")).toBe(true)
+  })
+
+  it("a rejected patch cannot become the next Save destination", async () => {
+    const files = disk()
+    files.files.set("old.json", () => patchText(90))
+    files.files.set("bad.json", () => "unreadable")
+    setup(files)
+    await openFile("old.json", files)
+    files.picks.push("bad.json")
+    await clickFileItem("Open…")
+    expect(window.alert).toHaveBeenCalled()
+    await clickFileItem("Save")
+    expect(files.files.get("bad.json")?.()).toBe("unreadable")
+    expect(rootStore.sequencerStore.fileName).toBe("old.json")
+  })
+
+  it("a failed Save as leaves the previous file attached", async () => {
+    const files = disk(async () => {
+      throw new Error("Disk full")
+    })
+    files.files.set("old.json", () => patchText(90))
+    setup(files)
+    await openFile("old.json", files)
+    files.picks.push("copy.json")
+    await clickFileItem("Save as…")
+    expect(window.alert).toHaveBeenCalled()
+    expect(files.service.currentHandle?.name).toBe("old.json")
+  })
+
+  it("a slow Save cannot mark a later edit as saved or clear its recovery copy", async () => {
+    const files = disk(async () => {
+      rootStore.sequencerStore.patch = { ...patch(), tempo: 150 }
+    })
+    setup(files)
+    const clear = vi.spyOn(rootStore.autoSave, "clear")
+    files.picks.push("song.json")
+    await clickFileItem("Save")
+    expect(patch().tempo).toBe(150)
+    expect(rootStore.sequencerStore.isSaved).toBe(false)
+    expect(clear).not.toHaveBeenCalled()
+  })
+
   it("lists patches opened and saved, newest first", async () => {
     const files = disk()
     files.files.set("a.midiseq.json", () => patchText(90))

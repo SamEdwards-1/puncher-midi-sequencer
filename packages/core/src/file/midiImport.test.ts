@@ -465,6 +465,41 @@ describe("importing a MIDI file", () => {
     })
   })
 
+  it("does not wrap the 65,537th track/channel source onto the first one", () => {
+    const notes = Array.from({ length: 16 }, (_, i) => ({
+      channel: i + 1,
+      note: 60,
+      velocity: 100,
+      start: 0,
+      end: 1,
+    }))
+    const tracks = Array.from({ length: 4097 }, (_, index) => ({
+      index,
+      name: "",
+      notes,
+      ccs: [],
+    }))
+    const prepared = prepareMidi({
+      tracks,
+      bpm: null,
+      timeSignature: null,
+      lengthBeats: 1,
+    })
+    const { fates } = dealNotes(
+      prepared,
+      options({ sources: [{ track: 4096, channel: 1 }] }),
+    )
+    expect(fates[0]).toBe(NOTE_UNCHOSEN)
+    expect(fates[65536]).toBe(0)
+  })
+
+  it("does not retain every raw note and CC alongside the prepared columns", () => {
+    const midi = scale()
+    const prepared = prepareMidi(midi)
+    expect(prepared.midi).not.toHaveProperty("tracks")
+    expect(midi.tracks[1].notes.length).toBeGreaterThan(0)
+  })
+
   it("says what became of every note", () => {
     const prepared = prepareMidi(scale())
     const { fates } = dealNotes(prepared, {

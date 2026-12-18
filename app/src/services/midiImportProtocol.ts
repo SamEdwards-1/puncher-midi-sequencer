@@ -6,7 +6,7 @@ import type {
 } from "@midiseq/core"
 import type { ScaleGuess } from "../theory/scales"
 
-/** Cached once on the page; the full MIDI and preparation stay in the worker. */
+/** Only the columns needed to draw the preview cross the worker boundary. */
 export type MidiImportPreview = Pick<
   PreparedMidi,
   | "count"
@@ -17,9 +17,8 @@ export type MidiImportPreview = Pick<
   | "longest"
   | "sources"
   | "ccs"
-> & {
-  midi: Pick<PreparedMidi["midi"], "bpm" | "timeSignature" | "lengthBeats">
-}
+  | "midi"
+>
 export interface ImportCounts {
   filtered: number
   quiet: number

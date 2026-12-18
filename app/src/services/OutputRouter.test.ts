@@ -20,6 +20,52 @@ const noteOff = (voice: 0 | 1 | 2 | 3, note = 60, channel = 1) => ({
 })
 
 describe("OutputRouter", () => {
+  it("removing an All port sends one release for a shared key", () => {
+    const old = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ ...emptyAssignment(), all: [old] }, 0)
+    router.route(noteOn(0), 5)
+    router.route(noteOn(1), 5)
+    router.setAssignment(emptyAssignment(), 8)
+    expect(old.ofType(0x80)).toEqual([{ data: [0x80, 60, 0], time: 8 }])
+  })
+
+  it("a voice port promoted to All does not strand its voice-only note", () => {
+    const sink = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ all: [], voices: [sink, null, null, null] }, 0)
+    router.route(noteOn(0), 5)
+    router.setAssignment({ ...emptyAssignment(), all: [sink] }, 8)
+    router.route(noteOff(0), 10)
+    expect(sink.ofType(0x80)).toHaveLength(1)
+  })
+
+  it("adding an All port does not swallow the final note-off on a retained port", () => {
+    const kept = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ ...emptyAssignment(), all: [kept] }, 0)
+    router.route(noteOn(0), 5)
+    router.route(noteOn(1), 5)
+    router.setAssignment(
+      { ...emptyAssignment(), all: [kept, new FakeSink()] },
+      6,
+    )
+    router.route(noteOff(0), 7)
+    router.route(noteOff(1), 9)
+    expect(kept.ofType(0x80)).toEqual([{ data: [0x80, 60, 0], time: 9 }])
+  })
+
+  it("releases a queued note after its start when its output is removed", () => {
+    const old = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ ...emptyAssignment(), all: [old] }, 0)
+    router.route(noteOn(0), 100)
+    router.setAssignment(emptyAssignment(), 5)
+    expect(
+      old.ofType(0x80).some(({ time }) => time !== undefined && time > 100),
+    ).toBe(true)
+  })
+
   it("repeats Stop after queued transport when an output cannot cancel messages", () => {
     const sent: { data: number[]; time: number | undefined }[] = []
     const sink = {

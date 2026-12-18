@@ -1,7 +1,8 @@
 // Accessible names that carry state after a fixed lead, matched by the lead
 // alone, so a query doesn't depend on what the step or voice holds.
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /** A step pad in the grid: "Step 03", then what it holds ("Step 03, rest"). */
 export const stepName = (step: number) =>
@@ -14,5 +15,5 @@ export const auditionName = (step: number) =>
 /** A voice's head in the lanes: "1 Violin, select voice". */
 export const voiceHead = (voice: number, instrument?: string) =>
   new RegExp(
-    `^${voice} ${instrument === undefined ? ".*" : escape(instrument)}, select voice$`,
+    `^${voice} ${instrument === undefined ? ".*" : escapeRegExp(instrument)}, select voice$`,
   )

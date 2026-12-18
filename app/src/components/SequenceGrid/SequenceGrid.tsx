@@ -1,4 +1,4 @@
-import { gridWidth, stepCount } from "@midiseq/core"
+import { gridWidth, type StepJSON, stepCount } from "@midiseq/core"
 import { atom, useAtom } from "jotai"
 import {
   CSSProperties,
@@ -95,7 +95,6 @@ interface JumpIn {
 
 /** What a step pad draws, and says in its name. */
 interface StepMark {
-  content: string
   notes: number
   autoRest: boolean
   state: "normal" | "rest" | "skip"
@@ -403,25 +402,22 @@ export const SequenceGrid: FC<{
   const columns = gridWidth(size)
   const rows = Math.ceil(stepCount(size) / columns)
   const last = stepCount(size) - 1
-  /**
-   * What each cell draws, as a compact signature so the grid only re-renders
-   * when it changes. A jump's colour comes from the step it leaves, so adding
-   * another seldom recolours the rest, and its source and destination both
-   * carry it. Where an earlier step's jump already has that colour, as steps
-   * 1 and 9 would, it takes the next one free, so no two share one until
-   * there are more jumps than colours. A step targeted by several jumps shows
-   * each one's colour, in a row of target icons, as a copy of a step that
-   * jumps to a step outside those copied leaves it. An empty step between
-   * two with notes is shown as a rest.
-   */
-  // A JSON string, so the selector compares by value; parsed once per change.
-  const marksJson = useMobxSelector(() => {
-    const { steps, size } = sequencerStore.patch
+  const steps = useMobxSelector(
+    () => sequencerStore.patch.steps,
+    [sequencerStore],
+  )
+  const visibleSteps = useMemo(
+    () => steps.slice(0, stepCount(size)),
+    [steps, size],
+  )
+  // Start each jump at its source pad's colour and probe for a free one.
+  // Both ends show the same colour, even when several jumps share a target.
+  const marks = useMemo(() => {
     const source: (number | null)[] = steps.map(() => null)
     const dest: JumpIn[][] = steps.map(() => [])
     const taken = new Set<number>()
     // only the steps in the grid, so a hidden one's jump holds no colour
-    steps.slice(0, stepCount(size)).forEach((step, index) => {
+    visibleSteps.forEach((step, index) => {
       if (step.jump.dest === null) {
         return
       }
@@ -433,60 +429,55 @@ export const SequenceGrid: FC<{
       source[index] = colour
       dest[step.jump.dest].push({ colour, from: index })
     })
-    return JSON.stringify(
-      steps.map((step, index): StepMark => {
-        const autoRest = isAutoRest(steps, index, stepCount(size))
-        return {
-          content: JSON.stringify(step),
-          notes: step.notes.length,
-          autoRest,
-          state:
-            step.state === "rest" || autoRest
-              ? "rest"
-              : step.state === "skip"
-                ? "skip"
-                : "normal",
-          source:
-            source[index] === null || step.jump.dest === null
-              ? null
-              : { colour: source[index], to: step.jump.dest },
-          dests: dest[index],
-        }
-      }),
-    )
-  }, [sequencerStore])
-  const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
+    return steps.map((step, index): StepMark => {
+      const autoRest = isAutoRest(steps, index, visibleSteps.length)
+      return {
+        notes: step.notes.length,
+        autoRest,
+        state:
+          step.state === "rest" || autoRest
+            ? "rest"
+            : step.state === "skip"
+              ? "skip"
+              : "normal",
+        source:
+          source[index] === null || step.jump.dest === null
+            ? null
+            : { colour: source[index], to: step.jump.dest },
+        dests: dest[index],
+      }
+    })
+  }, [steps, visibleSteps])
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false)
   const [swatchesOpen, setSwatchesOpen] = useTileSwatches()
   const showTiles = !radar && (avatars || swatchesOpen)
   const animateShapes = avatars && animate && !reduced
-  // The last tiles drawn, by what each is made from. An edit arrives for every
-  // pointer move or CC recorded, on the thread that sends MIDI, so only the
-  // steps it changed are read again, and the rest keep the same object.
-  const drawnTiles = useRef(
-    new Map<string, ReturnType<typeof stepAvatar> | null>(),
-  )
+  // A CC edit replaces one immutable step. Keep only the latest tile per
+  // visible pad, without serializing the other pads' envelopes on every edit.
+  const drawnTiles = useRef<
+    {
+      step: StepJSON
+      number: number | undefined
+      tile: ReturnType<typeof stepAvatar> | null
+    }[]
+  >([])
   const tiles = useMemo(() => {
-    if (!showTiles) return []
-    const before = drawnTiles.current
-    const now: typeof before = new Map()
-    const all = marks.slice(0, stepCount(size)).map(({ content }, index) => {
+    if (!showTiles) {
+      drawnTiles.current = []
+      return []
+    }
+    drawnTiles.current = visibleSteps.map((step, index) => {
       const number = animateShapes ? index + 1 : undefined
-      const key = `${number ?? ""}:${content}`
-      let tile = now.get(key) ?? before.get(key)
-      if (!now.has(key) && !before.has(key)) {
-        try {
-          tile = stepAvatar(JSON.parse(content), number)
-        } catch {
-          tile = null
-        }
+      const previous = drawnTiles.current[index]
+      if (previous?.step === step && previous.number === number) return previous
+      try {
+        return { step, number, tile: stepAvatar(step, number) }
+      } catch {
+        return { step, number, tile: null }
       }
-      now.set(key, tile)
-      return tile
     })
-    drawnTiles.current = now
-    return all
-  }, [marks, size, showTiles, animateShapes])
+    return drawnTiles.current.map(({ tile }) => tile)
+  }, [visibleSteps, showTiles, animateShapes])
   const failed = tiles.includes(null)
   useEffect(() => {
     if (failed)
@@ -575,11 +566,7 @@ export const SequenceGrid: FC<{
   const arrivals = useArrivals(stepCount(size))
   const edit = useEditShown(stepCount(size))
   const editToken = useGridEdit()
-  const signatures = useMemo(
-    () => marks.slice(0, stepCount(size)).map((mark) => mark.content),
-    [marks, size],
-  )
-  useGridFeedback(scroller, signatures, editToken, landing.token)
+  useGridFeedback(scroller, visibleSteps, editToken, landing.token)
 
   const onStepClick = (
     index: number,

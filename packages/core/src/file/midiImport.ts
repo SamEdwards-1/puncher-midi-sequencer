@@ -119,14 +119,14 @@ export const midiCCs = (midi: ImportedMidi): MidiFileCC[] => {
  * choose from.
  */
 export interface PreparedMidi {
-  midi: ImportedMidi
+  midi: Omit<ImportedMidi, "tracks">
   count: number
   starts: Float64Array
   ends: Float64Array
   keys: Uint8Array
   velocities: Uint8Array
   channels: Uint8Array
-  sourceOf: Uint16Array
+  sourceOf: Uint16Array | Uint32Array
   longest: number
   changes: Map<string, { beat: number; value: number }[]>
   sources: MidiSource[]
@@ -135,10 +135,6 @@ export interface PreparedMidi {
 
 export const prepareMidi = (midi: ImportedMidi): PreparedMidi => {
   const sources = midiSources(midi)
-  const sourceIndex = new Map(
-    sources.map((source, index) => [sourceKey(source), index]),
-  )
-
   let count = 0
   for (const track of midi.tracks) {
     count += track.notes.length
@@ -149,18 +145,24 @@ export const prepareMidi = (midi: ImportedMidi): PreparedMidi => {
   const keys = new Uint8Array(count)
   const velocities = new Uint8Array(count)
   const channels = new Uint8Array(count)
-  const sourceOf = new Uint16Array(count)
+  const sourceOf =
+    sources.length <= 65536 ? new Uint16Array(count) : new Uint32Array(count)
+  const sourceByChannel = new Uint32Array(17)
+  let source = 0
   let at = 0
   let longest = 0
   for (const track of midi.tracks) {
+    // midiSources emits the channels of each track together, in file order.
+    while (source < sources.length && sources[source].track === track.index) {
+      sourceByChannel[sources[source].channel] = source++
+    }
     for (const { channel, note, velocity, start, end } of track.notes) {
       starts[at] = start
       ends[at] = end
       keys[at] = note
       velocities[at] = velocity
       channels[at] = channel
-      sourceOf[at] =
-        sourceIndex.get(sourceKey({ track: track.index, channel })) ?? 0
+      sourceOf[at] = sourceByChannel[channel]
       longest = Math.max(longest, end - start)
       at++
     }
@@ -170,7 +172,9 @@ export const prepareMidi = (midi: ImportedMidi): PreparedMidi => {
     order[index] = index
   }
   order.sort((a, b) => starts[a] - starts[b] || keys[a] - keys[b])
-  const sorted = <T extends Float64Array | Uint8Array | Uint16Array>(
+  const sorted = <
+    T extends Float64Array | Uint8Array | Uint16Array | Uint32Array,
+  >(
     column: T,
   ): T => {
     const out = new (column.constructor as new (length: number) => T)(count)
@@ -197,7 +201,11 @@ export const prepareMidi = (midi: ImportedMidi): PreparedMidi => {
   }
 
   return {
-    midi,
+    midi: {
+      bpm: midi.bpm,
+      timeSignature: midi.timeSignature,
+      lengthBeats: midi.lengthBeats,
+    },
     count,
     starts: sorted(starts),
     ends: sorted(ends),
@@ -414,16 +422,18 @@ export const importPitchWeights = (
     MidiImportOptions,
     "sources" | "start" | "end" | "filter" | "minVelocity"
   >,
-): number[] => {
-  const { fates } = dealNotes(prepared, {
+  fates = dealNotes(prepared, {
     ...options,
     notesPerStep: NOTES_PER_STEP,
     scale: null,
-  })
+  }).fates,
+): number[] => {
   const transpose = options.filter?.transpose ?? 0
   const weights = new Array<number>(12).fill(0)
   for (let index = 0; index < prepared.count; index++) {
-    if (fates[index] >= 0) {
+    // A plan may already have excluded pitches outside the selected scale.
+    // They still count when inferring the scale from the original notes.
+    if (fates[index] >= 0 || fates[index] === NOTE_OFF_SCALE) {
       const key = prepared.keys[index] + transpose
       // a note of no length still counts for something
       weights[key % 12] += Math.max(

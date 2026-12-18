@@ -97,7 +97,7 @@ export class SoundFontSynth implements MIDISink {
     return this.loaded
   }
 
-  /** Swaps in a SoundFont, the first one or another. */
+  /** Takes ownership of the buffer. The worklet may detach it. */
   async loadSoundFont(data: ArrayBuffer) {
     this.created ??= (this.options.createSynth ?? defaultCreateSynth)(
       this.context,
@@ -113,8 +113,7 @@ export class SoundFontSynth implements MIDISink {
       },
     )
     const synth = await this.created
-    // a copy, as the bytes may be handed over to the worklet's thread
-    await synth.soundBankManager.addSoundBank(data.slice(0), "main")
+    await synth.soundBankManager.addSoundBank(data, "main")
     await synth.isReady
     this.synth = synth
     this.loaded = true

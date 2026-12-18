@@ -300,6 +300,7 @@ export class StepWork {
           return
         }
         this.active = null
+        this.reader = null
         this.failures = 0
         if (job.kind === "preview" && data.kind === "preview") {
           this.made++
