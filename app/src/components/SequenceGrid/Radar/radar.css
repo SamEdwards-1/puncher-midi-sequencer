@@ -162,7 +162,7 @@
   right: 13%;
 }
 .radar-orbit { min-width: 0; }
-.radar-orbit .radar-name { left: 4%; right: 4%; max-width: none; text-align: right; font-size: 0.75rem; }
+.radar-orbit .radar-name { left: 4%; right: 4%; max-width: none; text-align: right; font-size: 0.75rem; font-weight: 400; }
 .radar-orbit .ds-step-jump-destinations { bottom: auto; top: 15%; }
 .radar-orbit .ds-step-jump-source + .ds-step-jump-destinations { top: 42%; }
 @container (max-width: 24rem) {
