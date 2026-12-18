@@ -41,6 +41,37 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("keeps the step editor notes in sync with Voice leading selection and uncommitted voicings", () => {
+    const root = setup()
+    const before = root.sequencerStore.patch
+    showView("Voice leading")
+    const checkNotes = () => {
+      const pitches = document.querySelector(".morph-pitches div")?.textContent
+      expect(pitches).toBeTruthy()
+      pitches?.split(" ").forEach((note, i) => {
+        expect(screen.getByLabelText(`Note ${i + 1}`)).toHaveValue(note)
+      })
+    }
+    fireEvent.click(pad(1))
+    checkNotes()
+    choose("Movement up")
+    checkNotes()
+    expect(screen.getByLabelText("Note 1")).toBeDisabled()
+    expect(root.sequencerStore.patch).toBe(before)
+    choose("Cancel")
+    checkNotes()
+    expect(screen.getByLabelText("Note 1")).toBeEnabled()
+    choose("Movement up")
+    fireEvent.click(pad(0))
+    checkNotes()
+    expect(screen.getByLabelText("Note 1")).toHaveValue("D3")
+    fireEvent.click(pad(1))
+    choose("Movement up")
+    showView("Grid")
+    expect(screen.getByLabelText("Note 2")).toHaveValue("E3")
+    expect(screen.getByLabelText("Note 2")).toBeEnabled()
+    expect(root.sequencerStore.patch).toBe(before)
+  })
   it("keeps Movement and Tension as separate pills with a single active metric", () => {
     setup()
     showView("Voice leading")

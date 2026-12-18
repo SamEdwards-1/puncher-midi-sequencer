@@ -7,6 +7,7 @@ import {
   stepPace,
   VoiceIndex,
 } from "@midiseq/core"
+import { useAtomValue } from "jotai"
 import { comparer } from "mobx"
 import {
   FC,
@@ -25,6 +26,7 @@ import {
   useCopiedSteps,
   useSelectedStep,
   useStepEditorOpen,
+  voicingPreviewAtom,
 } from "../../hooks/useSequencerView"
 import {
   LocalizationKey,
@@ -134,9 +136,9 @@ export const StepEditor: FC<{
 }> = memo(({ column, phone = false, lead }) => {
   const [selected] = useSelectedStep()
   // the step and what it is held to, so edits elsewhere pass it by
-  const { step, scale, maxNotesPerStep, pace } = usePatchSelector(
+  const { saved, scale, maxNotesPerStep, pace } = usePatchSelector(
     (patch) => ({
-      step: patch.steps[selected],
+      saved: patch.steps[selected],
       scale: patch.scale,
       maxNotesPerStep: patch.maxNotesPerStep,
       // as the step lands, where its envelopes may set it
@@ -145,6 +147,9 @@ export const StepEditor: FC<{
     [selected],
     comparer.shallow,
   )
+  const preview = useAtomValue(voicingPreviewAtom)
+  const previewing = preview?.index === selected && preview.source === saved
+  const step = previewing ? preview.step : saved
   // each voice's rule as the step lands, where its envelopes may set it;
   // null for a voice that is off then, as they may switch it
   const rules = usePatchSelector(
@@ -464,7 +469,12 @@ export const StepEditor: FC<{
                         past the sizer on every side, padded back in, so its
                         scrolling doesn't clip a focus ring (2px outline at a
                         3px offset, components.css). */}
-                    <div className="relative">
+                    {/* Note edits target the saved pitches by position, which
+                        can differ from the preview until Apply or Cancel. */}
+                    <fieldset
+                      className="relative min-w-0"
+                      disabled={previewing}
+                    >
                       <div
                         aria-hidden
                         data-notes-sizer
@@ -629,7 +639,7 @@ export const StepEditor: FC<{
                           </Row>
                         )}
                       </div>
-                    </div>
+                    </fieldset>
 
                     {/* The step's actions, and its jump in their row once it
                         has one. The row is always as tall as the jump's
@@ -642,6 +652,7 @@ export const StepEditor: FC<{
                         // filled as the button groups beside it are
                         className="ds-field-button"
                         data-add-note
+                        disabled={previewing}
                         onClick={() =>
                           addNote(
                             selected,
@@ -702,7 +713,7 @@ export const StepEditor: FC<{
                             // "+12" read out says nothing of what it does
                             aria-label={localized[name]}
                             title={localized[name]}
-                            disabled={step.notes.length === 0}
+                            disabled={previewing || step.notes.length === 0}
                             onClick={() => transpose(selected, semitones)}
                           >
                             {semitones > 0 ? `+${semitones}` : semitones}
