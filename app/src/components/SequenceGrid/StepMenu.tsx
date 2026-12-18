@@ -6,7 +6,6 @@ import { useExportSettings } from "../../hooks/useExportSettings"
 import { usePatch } from "../../hooks/usePatch"
 import { useCopiedSteps, useStepSelection } from "../../hooks/useSequencerView"
 import { Localized, useFormat } from "../../localize/useLocalization"
-import { lazyPart } from "../ui/lazyPart"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
 import { onMac } from "../ui/platform"
 import { isEmpty, showsAsRest } from "./restSteps"
@@ -14,22 +13,6 @@ import { isEmpty, showsAsRest } from "./restSteps"
 // the keys already bound in useKeyboardShortcuts, spelt the platform's way
 const COPY_KEYS = onMac ? "⌘C" : "Ctrl+C"
 const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
-
-// opened from the menu, so loaded the first time it is
-const ChordProgressionDialog = lazyPart(() =>
-  import("../FileMenu/ChordProgressionDialog").then(
-    ({ ChordProgressionDialog }) => ChordProgressionDialog,
-  ),
-)
-
-/**
- * The menu's chord progression dialog. Each place showing a StepMenu renders it
- * beside the menu, because the dialog outlives the menu that opens it.
- */
-export const InsertChordsDialog: FC<{
-  open: boolean
-  onClose: () => void
-}> = ({ open, onClose }) => open && <ChordProgressionDialog onClose={onClose} />
 
 /**
  * What a right-click on a step offers, for the steps selected — the one

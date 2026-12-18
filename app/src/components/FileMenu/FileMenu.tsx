@@ -17,11 +17,6 @@ import { MenuBarMenu, MenuDivider, MenuGroup, MenuItem } from "../ui/Menu"
 
 // opened from the menu, so loaded the first time they are rather than with
 // the page
-const ChordProgressionDialog = lazyPart(() =>
-  import("./ChordProgressionDialog").then(
-    ({ ChordProgressionDialog }) => ChordProgressionDialog,
-  ),
-)
 const ExportMidiDialog = lazyPart(() =>
   import("./ExportMidiDialog").then(({ ExportMidiDialog }) => ExportMidiDialog),
 )
@@ -61,7 +56,6 @@ export const useFileMenu = () => {
     { kind: "sequence" } | { kind: "step"; step: number } | null
   >(null)
   const [rendering, setRendering] = useState(false)
-  const [importingChords, setImportingChords] = useState(false)
   const [selectedStep] = useSelectedStep()
   const { load: loadMidiFile, cancel: cancelMidi } = useMidiFileLoader()
   const importRevision = useRef(0)
@@ -116,9 +110,6 @@ export const useFileMenu = () => {
       <MenuDivider />
       <MenuItem close={close} onSelect={() => importMidi()}>
         <Localized name="sequencer-file-import-midi" />
-      </MenuItem>
-      <MenuItem close={close} onSelect={() => setImportingChords(true)}>
-        <Localized name="sequencer-file-import-chord-progression" />
       </MenuItem>
       <MenuDivider />
       <MenuItem
@@ -191,9 +182,6 @@ export const useFileMenu = () => {
           session={importing.session}
           onClose={closeImport}
         />
-      )}
-      {importingChords && (
-        <ChordProgressionDialog onClose={() => setImportingChords(false)} />
       )}
       {exporting !== null && (
         <ExportMidiDialog
