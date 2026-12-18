@@ -179,7 +179,6 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
       closeLabel={localized["sequencer-export-cancel"]}
       onClose={onClose}
       large
-      fixedHeight
       stacked
       footer={
         <>
