@@ -1,6 +1,6 @@
 .motion-radar, .motion-detail { min-width: 0; color: var(--midiseq-fg); }
 .motion-radar {
-  --wheel-size: clamp(23rem, 43vh, 25rem);
+  --wheel-size: 28rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--wheel-size) minmax(0, 1fr);
   grid-template-areas: "tools orbit detail" "edit orbit detail";
@@ -48,7 +48,7 @@
 .motion-gap { stroke: var(--midiseq-fg); stroke-width: 2; }
 .motion-center { fill: var(--midiseq-background); stroke: var(--midiseq-fg); }
 .motion-total { fill: var(--midiseq-fg); font-size: 22px; font-weight: 700; }
-.motion-pad { position: absolute; transform: translate(-50%, -50%); width: clamp(2.75rem, 11%, 4rem); }
+.motion-pad { position: absolute; transform: translate(-50%, -50%); width: min(15.6%, 5.5rem); }
 .motion-pad > * { width: 100%; min-height: 2.75rem; }
 .motion-pages { display: flex; align-items: center; gap: var(--midiseq-space-label); white-space: nowrap; }
 .motion-pages button:disabled { opacity: .4; }
