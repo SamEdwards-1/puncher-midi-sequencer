@@ -14,6 +14,14 @@
 .morph-panel { grid-area: edit; min-width: 0; }
 .morph-panel p { margin: 0; }
 .motion-tools { grid-area: tools; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--midiseq-space-group); }
+@container (width >= 61rem) {
+  .motion-radar {
+    grid-template-columns: var(--radar-columns);
+  }
+  .motion-orbit { max-width: var(--wheel-size); }
+  .motion-tools, .morph-panel, .motion-detail { max-width: 27rem; }
+  .motion-detail { justify-self: center; width: 100%; align-self: center; }
+}
 @container (width < 61rem) {
   .motion-radar {
     grid-template-columns: minmax(0, 1fr) var(--wheel-size);

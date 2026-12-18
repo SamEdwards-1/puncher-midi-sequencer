@@ -1,8 +1,11 @@
 /* Reserve the upper and lower edges of each pad for the existing step
    number, recording target, playhead and jump labels. */
 .midiseq .radar-view {
+  /* Equal thirds on wide screens, with extra room for the pads as the
+     sequence narrows. Both side columns give up the same amount. */
+  --radar-columns: minmax(0, 1fr) clamp(33.333%, 34rem, 48%) minmax(0, 1fr);
   --radar-ink: oklch(from var(--midiseq-fg) l 0.12 210);
-  width: min(100%, 72rem);
+  width: 100%;
   padding: 0 var(--midiseq-space-panel) var(--midiseq-space-panel);
   box-sizing: border-box;
   container-type: inline-size;
@@ -53,15 +56,16 @@
 .radar-layout {
   --radar-height: clamp(21rem, 42vh, 24rem);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 48% minmax(0, 1fr);
+  grid-template-columns: var(--radar-columns);
   grid-template-areas: "heading pads plot" "info pads plot";
   grid-template-rows: auto 1fr;
   gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
   align-items: start;
 }
-.radar-layout > .radar-heading { grid-area: heading; }
+.radar-layout > .radar-heading { grid-area: heading; max-width: 27rem; }
 .radar-info {
   grid-area: info;
+  max-width: 27rem;
   display: grid;
   gap: var(--midiseq-space-strip);
   min-width: 0;
@@ -72,6 +76,7 @@
   width: min(100%, 19rem);
   aspect-ratio: 1;
   justify-self: center;
+  align-self: center;
   direction: ltr;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -217,7 +222,6 @@
 [data-shared-height="true"] .radar-pads { align-self: center; }
 [data-shared-height="true"] .radar-info { max-height: 100%; overflow-y: auto; }
 [data-shared-height="true"] .radar-plot {
-  align-self: center;
   height: 100%;
   max-height: 19rem;
   aspect-ratio: auto;

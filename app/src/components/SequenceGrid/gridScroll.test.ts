@@ -5,6 +5,10 @@ import { actionsUnder, gridBottomAfter, gridPlacement } from "./gridScroll"
 const place = (scrollTop: number) => gridPlacement(scrollTop, 200, 100, 300)
 
 describe("grid scroll geometry", () => {
+  it("scrolls the extended Chords rail away with the last row of actions", () => {
+    expect(gridPlacement(330, 200, 100, 300, 52).lift).toBe(130)
+    expect(gridPlacement(500, 200, 100, 300, 52).lift).toBe(152)
+  })
   it("never shrinks the grid below its smallest or lifts it further", () => {
     expect(place(-20)).toEqual({ scroll: 0, lift: 0, height: 300 })
     expect(place(150)).toEqual({ scroll: 150, lift: 0, height: 150 })

@@ -123,6 +123,27 @@ describe("the centre column", () => {
 })
 
 describe("the room round the grid", () => {
+  it("reserves the same Chords width for the grid and actions and extends the rail through the actions", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.firstElementChild?.hasAttribute("data-action-buttons")
+          ? 52
+          : 0
+      },
+    )
+    show({ ...createDefaultPatch(), size: 16 }, 1200)
+    const actions = scroller().querySelector(
+      "[data-action-buttons]",
+    )?.parentElement
+    const toggle = screen.getByRole("button", { name: "Chords" })
+    fireEvent.click(toggle)
+    expect(scroller().style.getPropertyValue("--swatch-space")).toBe("224px")
+    expect(actions?.style.marginRight).toBe("var(--swatch-space)")
+    expect(frame().style.marginRight).toBe("var(--swatch-space)")
+    expect(toggle.closest("aside")?.style.bottom).toBe("-52px")
+    fireEvent.click(toggle)
+    expect(scroller().style.getPropertyValue("--swatch-space")).toBe("32px")
+  })
   it("keeps the view tabs instead of duplicate action icons after scrolling back up in Intervals", () => {
     show({ ...createDefaultPatch(), size: 16 }, 1200)
     const tabs = screen.getByRole("tablist", { name: "Step view" })
