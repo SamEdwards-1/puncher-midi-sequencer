@@ -1,5 +1,5 @@
 use super::{
-    decode, encode, err, error_packet,
+    decode, encode_into, err, error_packet_into,
     value::{self, Value},
     Header, Packet, Reader, Record, Result, Writer,
 };
@@ -301,31 +301,42 @@ enum Undo {
 }
 impl Session {
     pub fn binary(&mut self, input: &[u8]) -> Vec<u8> {
+        let mut writer = Writer::new();
+        self.binary_into(input, &mut writer)
+            .expect("Unbounded ABI writer");
+        writer.bytes
+    }
+    pub fn binary_into(&mut self, input: &[u8], writer: &mut Writer) -> Result<()> {
+        writer.bytes.clear();
         let packet = match decode(input) {
             Ok(p) => p,
-            Err(e) => return error_packet(Header::default(), e, None),
+            Err(e) => return error_packet_into(Header::default(), e, None, writer),
         };
         let header = packet.header.clone();
         if header.group != 1 {
-            return error_packet(header, err(0, "Expected commands"), None);
+            return error_packet_into(header, err(0, "Expected commands"), None, writer);
         }
         if header.sequence != self.binary_sequence + 1. {
-            return error_packet(header, err(3, "Out-of-order ABI batch"), None);
+            return error_packet_into(header, err(3, "Out-of-order ABI batch"), None, writer);
         }
-        // A structurally valid acknowledgement consumes sequence even if semantic preflight fails.
+        // Structurally valid admitted requests consume sequence even on late IO overflow.
         self.binary_sequence = header.sequence;
-        let commands: Result<Vec<_>> = packet.records.into_iter().map(command).collect();
-        let commands = match commands {
-            Ok(c) => c,
-            Err(e) => return error_packet(header, e, None),
-        };
-        match self.preflight(&header, &commands) {
-            Ok(()) => {}
-            Err(e) => return error_packet(header, e, None),
-        }
-        match self.apply_binary(&header, commands) {
-            Ok(bytes) => bytes,
-            Err(e) => error_packet(header, e, None),
+        let result = packet
+            .records
+            .into_iter()
+            .map(command)
+            .collect::<Result<Vec<_>>>()
+            .and_then(|commands| {
+                self.preflight(&header, &commands)?;
+                self.apply_binary_into(&header, commands, writer)
+            });
+        match result {
+            Ok(()) => Ok(()),
+            Err(e) if e.io_capacity => {
+                writer.bytes.clear();
+                Err(e)
+            }
+            Err(e) => error_packet_into(header, e, None, writer),
         }
     }
     fn preflight(&self, header: &Header, commands: &[Command]) -> Result<()> {
@@ -457,7 +468,18 @@ impl Session {
         }
         Ok(())
     }
+    #[cfg(test)]
     fn apply_binary(&mut self, header: &Header, commands: Vec<Command>) -> Result<Vec<u8>> {
+        let mut writer = Writer::new();
+        self.apply_binary_into(header, commands, &mut writer)?;
+        Ok(writer.bytes)
+    }
+    fn apply_binary_into(
+        &mut self,
+        header: &Header,
+        commands: Vec<Command>,
+        writer: &mut Writer,
+    ) -> Result<()> {
         let old_next = self.next;
         let mut saved: HashMap<u32, (Snapshot, f64, Option<f64>)> = HashMap::new();
         let mut undo: Vec<Undo> = Vec::new();
@@ -605,13 +627,16 @@ impl Session {
                 w.f64(e.state.runtime.next_seq_beat)?;
                 output.push(record(40, w));
             }
-            encode(&Packet {
-                header: Header {
-                    group: 2,
-                    ..header.clone()
+            encode_into(
+                &Packet {
+                    header: Header {
+                        group: 2,
+                        ..header.clone()
+                    },
+                    records: output,
                 },
-                records: output,
-            })
+                writer,
+            )
         })();
         if result.is_err() {
             for change in undo.into_iter().rev() {
@@ -661,6 +686,7 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
+    use super::super::encode;
     use super::*;
     fn patch_value() -> Value {
         let source = include_str!("../../../core/src/binary/fixtures/v1.json");
@@ -968,5 +994,91 @@ mod tests {
             .unwrap()
             .note
             .is_nan());
+    }
+    #[test]
+    fn late_reserved_writer_overflow_rolls_back_state_and_consumes_admitted_sequence() {
+        let mut s = session();
+        let before = value::to_value(&s.engines[&1].state).unwrap();
+        let mut controls = Writer::new();
+        for n in [1, 1, 1, 0] {
+            controls.u8(n).unwrap();
+        }
+        controls.f64(0.).unwrap();
+        let bytes = encode(&Packet {
+            header: header(),
+            records: vec![
+                record(3, controls),
+                record(11, Writer::new()),
+                record(11, Writer::new()),
+            ],
+        })
+        .unwrap();
+        let mut complete = session();
+        let expected = complete.binary(&bytes);
+        let mut storage = Vec::with_capacity(expected.len() - 1);
+        let capacity = storage.capacity();
+        storage.clear();
+        let mut writer = Writer::bounded(storage, expected.len() - 1);
+        assert!(s.binary_into(&bytes, &mut writer).unwrap_err().io_capacity);
+        assert!(writer.bytes.is_empty());
+        assert_eq!(writer.bytes.capacity(), capacity);
+        assert_eq!(s.binary_sequence, 1.);
+        assert_eq!(
+            format!("{:?}", value::to_value(&s.engines[&1].state).unwrap()),
+            format!("{before:?}")
+        );
+        assert_eq!(s.revisions[&1], 0.);
+        let mut writer = Writer::bounded(Vec::with_capacity(expected.len()), expected.len());
+        let mut exact = session();
+        exact.binary_into(&bytes, &mut writer).unwrap();
+        assert_eq!(writer.bytes, expected);
+        assert!(exact.engines[&1].state.actions.hold);
+        // A refused late writer consumes sequence; retrying the same request is rejected.
+        let result = decode(&s.binary(&bytes)).unwrap();
+        assert_eq!(result.header.group, 3);
+    }
+    #[test]
+    fn actual_record_limit_failure_rolls_back_dense_envelope_render_before_commit() {
+        let mut s = session();
+        s.engines.get_mut(&1).unwrap().index.patch.steps[0].envelopes = (0
+            ..super::super::MAX_RECORDS)
+            .map(|id| Envelope {
+                id: id.to_string(),
+                cc: 74,
+                channel: 1,
+                shape: None,
+                points: vec![Point {
+                    time: 0.,
+                    value: 64.,
+                }],
+            })
+            .collect();
+        s.engines.get_mut(&1).unwrap().index.has_points[0] = true;
+        let before = format!("{:?}", value::to_value(&s.engines[&1].state).unwrap());
+        let mut writer = Writer::bounded(Vec::with_capacity(6 * 1024 * 1024), 6 * 1024 * 1024);
+        let error = s
+            .apply_binary_into(
+                &header(),
+                vec![
+                    Command::Controls {
+                        presence: 1,
+                        values: 1,
+                        voice: None,
+                        accent: None,
+                    },
+                    Command::Start(0., Some(0)),
+                    Command::Render(0., 1),
+                ],
+                &mut writer,
+            )
+            .unwrap_err();
+        assert_eq!(error.message, "Response record limit");
+        assert!(!error.io_capacity);
+        assert_eq!(
+            before,
+            format!("{:?}", value::to_value(&s.engines[&1].state).unwrap())
+        );
+        assert_eq!(s.revisions[&1], 0.);
+        assert!(writer.bytes.is_empty());
     }
 }

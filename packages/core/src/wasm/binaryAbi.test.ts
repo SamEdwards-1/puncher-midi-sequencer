@@ -173,6 +173,201 @@ describe("binary resident WASM ABI", () => {
       }
   })
 
+  it("reuses native IO rather than allocating and freeing boundary input on every bounded batch", async () => {
+    const native = await instance()
+    const allocate = vi.fn(native.exports.alloc as (n: number) => number)
+    const free = vi.fn(
+      native.exports.dealloc as (p: number, n: number) => number,
+    )
+    const runtime = new WasmRuntime({
+      exports: { ...native.exports, alloc: allocate, dealloc: free },
+    } as unknown as WebAssembly.Instance)
+    const engine = runtime.createEngine(createDefaultPatch())
+    allocate.mockClear()
+    free.mockClear()
+    for (let i = 0; i < 8; i++)
+      engine.applyBatch([{ kind: "controls", actions: { hold: i % 2 === 0 } }])
+    expect(allocate).not.toHaveBeenCalled()
+    expect(free).not.toHaveBeenCalled()
+    engine.dispose()
+  })
+  it("sizes bounded output for envelope additions beyond the old sixteen-event estimate", async () => {
+    const runtime = new WasmRuntime(await instance()),
+      patch = createDefaultPatch()
+    const engine = runtime.createEngine(patch)
+    const envelopes = Array.from({ length: 2200 }, (_, id) => ({
+      id,
+      cc: 74,
+      channel: 1,
+      points: [{ time: 0, value: 64 }],
+    }))
+    const changed = {
+      ...patch,
+      steps: patch.steps.map((step, index) =>
+        index === 0 ? { ...step, envelopes } : step,
+      ),
+    }
+    engine.setPatch(changed)
+    engine.start()
+    const result = engine.render(0, 1)
+    expect(result.events.filter((event) => event.type === "cc")).toHaveLength(
+      2200,
+    )
+    expect(runtime.ioStorage.outputReservedBytes).toBeGreaterThan(65536)
+    expect(runtime.ioStorage.outputHighWaterBytes).toBeGreaterThan(65536)
+    const ts = new Engine(changed)
+    ts.start()
+    expect(result).toStrictEqual(ts.render(0, 1))
+    engine.dispose()
+    expect(runtime.ioStorage.inputReservedBytes).toBe(0)
+    expect(runtime.ioStorage.outputReservedBytes).toBe(0)
+  })
+  it("reserves for a dense envelope delta before rendering in the same atomic batch", async () => {
+    const runtime = new WasmRuntime(await instance()),
+      patch = createDefaultPatch()
+    const engine = runtime.createEngine(patch)
+    const envelopes = Array.from({ length: 2200 }, (_, id) => ({
+      id,
+      cc: 74,
+      channel: 1,
+      points: [{ time: 0, value: 64 }],
+    }))
+    const result = engine.applyBatch(
+      [
+        {
+          kind: "patchDelta",
+          baseRevision: 0,
+          changes: [{ kind: "envelopes", step: 0, value: envelopes }],
+        },
+        { kind: "start", beat: 0, from: 0 },
+        { kind: "render", beat: 0, budget: 1 },
+      ],
+      1,
+    )
+    const events = result.flatMap((record) =>
+      record.kind === "event" ? [record.event] : [],
+    )
+    expect(events.filter((event) => event.type === "cc")).toHaveLength(2200)
+    expect(runtime.ioStorage.outputHighWaterBytes).toBeGreaterThan(65536)
+    expect(engine.getPatch().steps[0].envelopes).toEqual(envelopes)
+    const changed = {
+      ...patch,
+      steps: patch.steps.map((step, index) =>
+        index === 0 ? { ...step, envelopes } : step,
+      ),
+    }
+    const ts = new Engine(changed)
+    ts.start(0, 0)
+    expect(events).toStrictEqual(ts.render(0, 1).events)
+    expect(engine.snapshot()).toStrictEqual(ts.snapshot())
+    engine.dispose()
+  })
+  it("keeps variable snapshots and untracked debug model changes on the legacy owned path", async () => {
+    const native = await instance(),
+      invoke = vi.fn(native.exports.invoke as (p: number, n: number) => number)
+    const reserved = vi.fn(
+      native.exports.invoke_reserved as (n: number) => number,
+    )
+    const runtime = new WasmRuntime({
+      exports: { ...native.exports, invoke, invoke_reserved: reserved },
+    } as unknown as WebAssembly.Instance)
+    const engine = runtime.createEngine(createDefaultPatch())
+    const calls = reserved.mock.calls.length
+    engine.snapshot()
+    expect(invoke).toHaveBeenCalledOnce()
+    expect(reserved).toHaveBeenCalledTimes(calls)
+    runtime.debugJSON({ op: "snapshot", id: 1 })
+    engine.applyBatch([{ kind: "controls", actions: { hold: true } }])
+    expect(reserved).toHaveBeenCalledTimes(calls)
+    expect(engine.snapshot().actions.hold).toBe(true)
+    engine.dispose()
+  })
+  it("does not retry reserve refusal or consume sequence before admission when timing is disabled", async () => {
+    const native = await instance(),
+      reserve = vi.fn(
+        native.exports.reserve_io as (input: number, output: number) => number,
+      )
+    const runtime = new WasmRuntime({
+      exports: { ...native.exports, reserve_io: reserve },
+    } as unknown as WebAssembly.Instance)
+    const engine = runtime.createEngine(createDefaultPatch())
+    reserve.mockReturnValueOnce(2)
+    const previous = reserve.mock.calls.length
+    expect(() =>
+      engine.applyBatch([{ kind: "controls", actions: { hold: true } }]),
+    ).toThrow(/reserve refused/)
+    expect(reserve).toHaveBeenCalledTimes(previous + 1)
+    expect(engine.snapshot().actions.hold).toBe(false)
+    engine.dispose()
+  })
+  it("keeps reserved publication, sequence admission and release isolated between modules", async () => {
+    type IO = {
+      memory: WebAssembly.Memory
+      reserve_io(i: number, o: number): number
+      input_ptr(): number
+      invoke_reserved(n: number): number
+      response_ptr(): number
+      response_len(): number
+      release_io(): number
+      alloc(n: number): number
+      dealloc(p: number, n: number): number
+    }
+    const a = (await instance()).exports as unknown as IO,
+      b = (await instance()).exports as unknown as IO
+    const request = (sequence: number) =>
+      encodeBinaryMessage({
+        kind: "commands",
+        sequence,
+        revision: 0,
+        run: 0,
+        job: null,
+        engine: null,
+        records: [],
+      })
+    const write = (io: IO, sequence: number) => {
+      const bytes = request(sequence)
+      new Uint8Array(io.memory.buffer, io.input_ptr(), bytes.byteLength).set(
+        new Uint8Array(bytes),
+      )
+      return io.invoke_reserved(bytes.byteLength)
+    }
+    expect(a.reserve_io(64, 64)).toBe(0)
+    expect(b.reserve_io(64, 63)).toBe(0)
+    expect(write(a, 1)).toBe(0)
+    const owned = new Uint8Array(
+      a.memory.buffer,
+      a.response_ptr(),
+      a.response_len(),
+    ).slice()
+    const pointer = a.response_ptr(),
+      extra = a.alloc(8)
+    expect(a.dealloc(extra, 8)).toBe(1)
+    expect(a.response_ptr()).toBe(pointer)
+    expect(a.response_len()).toBe(64)
+    expect(write(b, 1)).toBe(2)
+    expect(b.response_ptr()).toBe(0)
+    expect(b.response_len()).toBe(0)
+    expect(b.reserve_io(64, 64)).toBe(0)
+    expect(write(b, 1)).toBe(0)
+    expect(a.invoke_reserved(65)).toBe(1)
+    expect(a.response_ptr()).toBe(0)
+    expect(a.response_len()).toBe(0)
+    expect(write(a, 2)).toBe(0)
+    expect(decodeBinaryMessage(owned).sequence).toBe(1)
+    expect(a.release_io()).toBe(0)
+    expect(a.release_io()).toBe(0)
+    expect(a.input_ptr()).toBe(0)
+    expect(
+      decodeBinaryMessage(
+        new Uint8Array(
+          b.memory.buffer,
+          b.response_ptr(),
+          b.response_len(),
+        ).slice(),
+      ).sequence,
+    ).toBe(1)
+    expect(b.release_io()).toBe(0)
+  })
   it("uses no JSON for create, batched controls/render, incremental scalar/points and snapshot continuation", async () => {
     const runtime = new WasmRuntime(await instance())
     const patch = createDefaultPatch()
@@ -291,10 +486,21 @@ describe("binary resident WASM ABI", () => {
         memory: WebAssembly.Memory
         alloc: (length: number) => number
         invoke: (ptr: number, length: number) => number
+        reserve_io: (input: number, output: number) => number
+        invoke_reserved: (length: number) => number
       }
     const wrapped = {
       exports: {
         ...real.exports,
+        reserve_io: (input: number, output: number) => {
+          exports.memory.grow(1)
+          return exports.reserve_io(input, output)
+        },
+        invoke_reserved: (length: number) => {
+          const status = exports.invoke_reserved(length)
+          exports.memory.grow(1)
+          return status
+        },
         alloc: (length: number) => {
           exports.memory.grow(1)
           return exports.alloc(length)

@@ -12,12 +12,14 @@ pub const MAX_ITEMS: usize = 1048576;
 pub struct Error {
     pub code: u8,
     pub message: String,
+    pub io_capacity: bool,
 }
 pub type Result<T> = std::result::Result<T, Error>;
 pub fn err(code: u8, message: impl Into<String>) -> Error {
     Error {
         code,
         message: message.into(),
+        io_capacity: false,
     }
 }
 impl fmt::Display for Error {
@@ -112,17 +114,32 @@ impl<'a> Reader<'a> {
             n.checked_mul(2)
                 .ok_or_else(|| err(2, "String length overflow"))?,
         )?
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|b| Ok(u16::from_le_bytes([b[0], b[1]])))
         .collect()
     }
 }
 pub struct Writer {
     pub bytes: Vec<u8>,
+    limit: usize,
+}
+impl Default for Writer {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 impl Writer {
     pub fn new() -> Self {
-        Self { bytes: Vec::new() }
+        Self {
+            bytes: Vec::new(),
+            limit: MAX_BYTES,
+        }
+    }
+    pub fn bounded(bytes: Vec<u8>, limit: usize) -> Self {
+        let limit = limit.min(bytes.capacity());
+        Self { bytes, limit }
     }
     pub fn raw(&mut self, b: &[u8]) -> Result<()> {
         if self
@@ -132,6 +149,11 @@ impl Writer {
             .is_none_or(|n| n > MAX_BYTES)
         {
             return Err(err(2, "Response byte limit"));
+        }
+        if self.bytes.len() + b.len() > self.limit {
+            let mut error = err(2, "Reserved response capacity exceeded");
+            error.io_capacity = true;
+            return Err(error);
         }
         self.bytes.extend_from_slice(b);
         Ok(())
@@ -657,11 +679,17 @@ pub fn decode(input: &[u8]) -> Result<Packet> {
         records,
     })
 }
+#[cfg(test)]
 pub fn encode(packet: &Packet) -> Result<Vec<u8>> {
+    let mut writer = Writer::new();
+    encode_into(packet, &mut writer)?;
+    Ok(writer.bytes)
+}
+pub fn encode_into(packet: &Packet, w: &mut Writer) -> Result<()> {
+    w.bytes.clear();
     if packet.records.len() > MAX_RECORDS {
         return Err(err(2, "Response record limit"));
     }
-    let mut w = Writer::new();
     w.u32(0x4251534d)?;
     w.u16(1)?;
     w.u16(packet.header.group)?;
@@ -690,13 +718,23 @@ pub fn encode(packet: &Packet) -> Result<Vec<u8>> {
     }
     let n = w.bytes.len() as u32;
     w.bytes[8..12].copy_from_slice(&n.to_le_bytes());
-    Ok(w.bytes)
+    Ok(())
 }
 #[cfg(test)]
 pub fn roundtrip(input: &[u8]) -> Result<Vec<u8>> {
     encode(&decode(input)?)
 }
 pub fn error_packet(header: Header, error: Error, index: Option<usize>) -> Vec<u8> {
+    let mut writer = Writer::new();
+    error_packet_into(header, error, index, &mut writer).unwrap();
+    writer.bytes
+}
+pub fn error_packet_into(
+    header: Header,
+    error: Error,
+    index: Option<usize>,
+    writer: &mut Writer,
+) -> Result<()> {
     let mut p = Writer::new();
     p.u8(error.code).unwrap();
     p.f64(index.map(|v| v as f64).unwrap_or(-1.)).unwrap();
@@ -715,15 +753,17 @@ pub fn error_packet(header: Header, error: Error, index: Option<usize>) -> Vec<u
         0,
     )
     .unwrap();
-    encode(&Packet {
-        header: Header { group: 3, ..header },
-        records: vec![Record {
-            tag: 63,
-            payload: p.bytes,
-            cold: None,
-        }],
-    })
-    .unwrap()
+    encode_into(
+        &Packet {
+            header: Header { group: 3, ..header },
+            records: vec![Record {
+                tag: 63,
+                payload: p.bytes,
+                cold: None,
+            }],
+        },
+        writer,
+    )
 }
 #[cfg(test)]
 mod tests {

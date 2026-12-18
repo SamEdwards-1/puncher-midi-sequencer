@@ -8,7 +8,10 @@ use engine::Engine;
 use model::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{cell::RefCell, collections::HashMap};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+};
 
 // A struct (rather than an internally tagged enum) lets serde stream a large
 // patch directly into typed storage, without buffering a tree to find its tag.
@@ -201,11 +204,184 @@ impl Session {
     }
 }
 
+/// Exclusive per-instance boundary storage. Nested command/model/event allocations are separate.
+struct IoBuffers {
+    input: Vec<u8>,
+    output: binary::Writer,
+}
+impl Default for IoBuffers {
+    fn default() -> Self {
+        Self {
+            input: Vec::new(),
+            output: binary::Writer::bounded(Vec::new(), 0),
+        }
+    }
+}
+impl IoBuffers {
+    fn capacity(&self) -> usize {
+        self.input.capacity() + self.output.bytes.capacity()
+    }
+    fn reserve(&mut self, input: usize, output: usize, legacy: usize) -> Result<(), u32> {
+        if input > binary::MAX_BYTES || output > binary::MAX_BYTES {
+            return Err(2);
+        }
+        // Check admission before allocating; count actual retained capacities, not requested lengths.
+        let wanted_input = input.max(self.input.capacity());
+        let wanted_output = output.max(self.output.bytes.capacity());
+        if wanted_input
+            .checked_add(wanted_output)
+            .and_then(|n| n.checked_add(legacy))
+            .is_none_or(|n| n > 2 * binary::MAX_BYTES)
+        {
+            return Err(2);
+        }
+        fn storage(size: usize) -> Result<Vec<u8>, u32> {
+            let mut bytes = Vec::new();
+            bytes.try_reserve_exact(size).map_err(|_| 4u32)?;
+            bytes.resize(size, 0);
+            Ok(bytes)
+        }
+        // Stage both growths before replacing either owner; allocation refusal is atomic.
+        let input_new = if input > self.input.capacity() {
+            Some(storage(input)?)
+        } else {
+            None
+        };
+        let output_new = if output > self.output.bytes.capacity() {
+            Some(storage(output)?)
+        } else {
+            None
+        };
+        let actual_input = input_new
+            .as_ref()
+            .map_or(self.input.capacity(), Vec::capacity);
+        let actual_output = output_new
+            .as_ref()
+            .map_or(self.output.bytes.capacity(), Vec::capacity);
+        if actual_input > binary::MAX_BYTES
+            || actual_output > binary::MAX_BYTES
+            || actual_input
+                .checked_add(actual_output)
+                .and_then(|n| n.checked_add(legacy))
+                .is_none_or(|n| n > 2 * binary::MAX_BYTES)
+        {
+            return Err(2);
+        }
+        if let Some(bytes) = input_new {
+            self.input = bytes;
+        }
+        self.input.resize(actual_input, 0);
+        if let Some(mut bytes) = output_new {
+            bytes.clear();
+            self.output = binary::Writer::bounded(bytes, output);
+        }
+        self.output =
+            binary::Writer::bounded(std::mem::take(&mut self.output.bytes), actual_output);
+        Ok(())
+    }
+    fn input_mut(&mut self, len: usize) -> Result<&mut [u8], u32> {
+        if len == 0 || len > self.input.len() {
+            return Err(1);
+        }
+        Ok(&mut self.input[..len])
+    }
+}
 thread_local! {
     static SESSION: RefCell<Session> = RefCell::new(Session::default());
     static OUTPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static ALLOCATIONS: RefCell<HashMap<usize,Box<[u8]>>> = RefCell::new(HashMap::new());
+    static IO: RefCell<IoBuffers> = RefCell::new(IoBuffers::default());
+    // Independent publication lets even a busy-owner refusal invalidate stale output.
+    static PUBLISHED: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
 }
+fn invalidate_response() {
+    PUBLISHED.with(|out| out.set((0, 0)));
+}
+/// Additive reserved-IO status: 0 complete, 1 length, 2 capacity, 3 busy, 4 allocation.
+#[no_mangle]
+pub extern "C" fn reserve_io(input: usize, output: usize) -> u32 {
+    invalidate_response();
+    IO.with(|io| {
+        let Ok(mut io) = io.try_borrow_mut() else {
+            return 3;
+        };
+        ALLOCATIONS.with(|allocations| {
+            let Ok(allocations) = allocations.try_borrow() else {
+                return 3;
+            };
+            let legacy = allocations.values().map(|v| v.len()).sum();
+            io.reserve(input, output, legacy).err().unwrap_or(0)
+        })
+    })
+}
+#[no_mangle]
+pub extern "C" fn input_ptr() -> *mut u8 {
+    IO.with(|io| {
+        io.try_borrow_mut()
+            .ok()
+            .filter(|io| !io.input.is_empty())
+            .map_or(std::ptr::null_mut(), |mut io| io.input.as_mut_ptr())
+    })
+}
+#[no_mangle]
+pub extern "C" fn invoke_reserved(len: usize) -> u32 {
+    invalidate_response();
+    IO.with(|io| {
+        let Ok(mut io) = io.try_borrow_mut() else {
+            return 3;
+        };
+        if io.input_mut(len).is_err() {
+            return 1;
+        }
+        // Minimum packet capacity is known before structural admission/sequence consumption.
+        if io.output.bytes.capacity() < 64 {
+            return 2;
+        }
+        SESSION.with(|session| {
+            let Ok(mut session) = session.try_borrow_mut() else {
+                return 3;
+            };
+            let IoBuffers { input, output } = &mut *io;
+            match session.binary_into(&input[..len], output) {
+                Ok(()) => {
+                    PUBLISHED.with(|published| {
+                        published.set((output.bytes.as_ptr() as usize, output.bytes.len()))
+                    });
+                    0
+                }
+                Err(_) => {
+                    output.bytes.clear();
+                    2
+                }
+            }
+        })
+    })
+}
+#[no_mangle]
+pub extern "C" fn response_ptr() -> *const u8 {
+    PUBLISHED.with(|out| out.get().0 as *const u8)
+}
+#[no_mangle]
+pub extern "C" fn io_input_capacity() -> usize {
+    IO.with(|io| io.try_borrow().map_or(0, |io| io.input.capacity()))
+}
+#[no_mangle]
+pub extern "C" fn io_output_capacity() -> usize {
+    IO.with(|io| io.try_borrow().map_or(0, |io| io.output.bytes.capacity()))
+}
+/// Idempotent idle release. Invalidates prior views even when the owner is busy.
+#[no_mangle]
+pub extern "C" fn release_io() -> u32 {
+    invalidate_response();
+    IO.with(|io| {
+        let Ok(mut io) = io.try_borrow_mut() else {
+            return 3;
+        };
+        *io = IoBuffers::default();
+        0
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn abi_version() -> u32 {
     2
@@ -218,14 +394,23 @@ pub extern "C" fn alloc(len: usize) -> *mut u8 {
     }
     ALLOCATIONS.with(|a| {
         let mut a = a.borrow_mut();
-        let total: usize = a.values().map(|v| v.len()).sum();
+        let reserved = IO.with(|io| io.try_borrow().ok().map(|io| io.capacity()));
+        let Some(reserved) = reserved else {
+            return std::ptr::null_mut();
+        };
+        let total: usize = a.values().map(|v| v.len()).sum::<usize>() + reserved;
         if total
             .checked_add(len)
             .is_none_or(|v| v > 2 * binary::MAX_BYTES)
         {
             return std::ptr::null_mut();
         }
-        let mut buffer = vec![0u8; len].into_boxed_slice();
+        let mut bytes = Vec::new();
+        if bytes.try_reserve_exact(len).is_err() {
+            return std::ptr::null_mut();
+        }
+        bytes.resize(len, 0);
+        let mut buffer = bytes.into_boxed_slice();
         let ptr = buffer.as_mut_ptr();
         a.insert(ptr as usize, buffer);
         ptr
@@ -245,6 +430,7 @@ pub extern "C" fn dealloc(ptr: *mut u8, len: usize) -> u32 {
     })
 }
 fn invoke_registered(ptr: *const u8, len: usize, debug: bool) -> *const u8 {
+    invalidate_response();
     let output = ALLOCATIONS.with(|a| {
         let a = a.borrow();
         match a.get(&(ptr as usize)).filter(|v| v.len() == len) {
@@ -265,6 +451,7 @@ fn invoke_registered(ptr: *const u8, len: usize, debug: bool) -> *const u8 {
     OUTPUT.with(|out| {
         let mut out = out.borrow_mut();
         *out = output;
+        PUBLISHED.with(|published| published.set((out.as_ptr() as usize, out.len())));
         out.as_ptr()
     })
 }
@@ -280,5 +467,175 @@ pub extern "C" fn invoke_json_debug(ptr: *const u8, len: usize) -> *const u8 {
 }
 #[no_mangle]
 pub extern "C" fn response_len() -> usize {
-    OUTPUT.with(|out| out.borrow().len())
+    PUBLISHED.with(|out| out.get().1)
+}
+
+#[cfg(test)]
+mod io_allocation_tests {
+    use super::*;
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::cell::Cell;
+
+    thread_local! {
+        static FAIL_AFTER: Cell<Option<usize>> = const { Cell::new(None) };
+        static TRACK: Cell<bool> = const { Cell::new(false) };
+        static COUNTS: Cell<(usize, usize, usize)> = const { Cell::new((0, 0, 0)) };
+    }
+    struct Counting;
+    #[global_allocator]
+    static ALLOCATOR: Counting = Counting;
+    unsafe impl GlobalAlloc for Counting {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            TRACK.with(|active| {
+                if active.get() {
+                    COUNTS.with(|counts| {
+                        let (a, r, d) = counts.get();
+                        counts.set((a + 1, r, d));
+                    });
+                }
+            });
+            if FAIL_AFTER.with(|fail| match fail.get() {
+                Some(0) => true,
+                Some(n) => {
+                    fail.set(Some(n - 1));
+                    false
+                }
+                None => false,
+            }) {
+                return std::ptr::null_mut();
+            }
+            System.alloc(layout)
+        }
+        unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+            TRACK.with(|active| {
+                if active.get() {
+                    COUNTS.with(|counts| {
+                        let (a, r, d) = counts.get();
+                        counts.set((a, r + 1, d));
+                    });
+                }
+            });
+            System.realloc(ptr, layout, size)
+        }
+        unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+            TRACK.with(|active| {
+                if active.get() {
+                    COUNTS.with(|counts| {
+                        let (a, r, d) = counts.get();
+                        counts.set((a, r, d + 1));
+                    });
+                }
+            });
+            System.dealloc(ptr, layout)
+        }
+    }
+    fn measured(f: impl FnOnce()) -> (usize, usize, usize) {
+        COUNTS.with(|counts| counts.set((0, 0, 0)));
+        TRACK.with(|active| active.set(true));
+        f();
+        TRACK.with(|active| active.set(false));
+        COUNTS.with(Cell::get)
+    }
+    #[test]
+    fn repeated_boundary_storage_does_not_allocate_reallocate_or_free_after_warmup() {
+        let mut io = IoBuffers::default();
+        io.reserve(1024, 1024, 0).unwrap();
+        let input_ptr = io.input.as_ptr();
+        let output_ptr = io.output.bytes.as_ptr();
+        let counts = measured(|| {
+            for _ in 0..8 {
+                io.input_mut(1024).unwrap().fill(1);
+                io.output.bytes.clear();
+                io.output.raw(&[7; 1024]).unwrap();
+            }
+        });
+        assert_eq!(input_ptr, io.input.as_ptr());
+        assert_eq!(output_ptr, io.output.bytes.as_ptr());
+        assert_eq!(
+            counts,
+            (0, 0, 0),
+            "IO storage allocation/reallocation/free counts"
+        );
+    }
+    #[test]
+    fn one_byte_overflow_cannot_reallocate_or_publish_a_partial_record() {
+        let mut io = IoBuffers::default();
+        io.reserve(64, 64, 0).unwrap();
+        io.output.raw(&[1; 64]).unwrap();
+        let counts = measured(|| assert!(io.output.raw(&[1]).unwrap_err().io_capacity));
+        assert_eq!(counts.1, 0);
+        assert_eq!(io.output.bytes.len(), 64);
+    }
+    #[test]
+    fn reserve_failure_preserves_both_owners_and_actual_capacity_budget() {
+        let mut io = IoBuffers::default();
+        io.reserve(64, 64, 0).unwrap();
+        io.input[0] = 91;
+        let old = (io.input.as_ptr(), io.output.bytes.as_ptr(), io.capacity());
+        FAIL_AFTER.with(|fail| fail.set(Some(1)));
+        let result = io.reserve(128, 128, 0);
+        FAIL_AFTER.with(|fail| fail.set(None));
+        assert_eq!(result, Err(4));
+        assert_eq!(
+            old,
+            (io.input.as_ptr(), io.output.bytes.as_ptr(), io.capacity())
+        );
+        assert_eq!(io.input[0], 91);
+        assert_eq!(
+            io.reserve(64, 64, 2 * binary::MAX_BYTES - old.2 + 1),
+            Err(2)
+        );
+        assert_eq!(io.reserve(binary::MAX_BYTES + 1, 64, 0), Err(2));
+        assert!(io.input_mut(64).is_ok());
+        assert_eq!(io.input_mut(65).unwrap_err(), 1);
+        assert_eq!(io.input_mut(0).unwrap_err(), 1);
+    }
+    #[test]
+    fn busy_io_and_session_refusals_clear_publication_without_panicking() {
+        release_io();
+        assert_eq!(reserve_io(64, 128), 0);
+        IO.with(|owner| {
+            let _held = owner.borrow_mut();
+            let calls: [fn(usize) -> u32; 2] = [|n| invoke_reserved(n), |n| reserve_io(n, 128)];
+            for call in calls {
+                PUBLISHED.with(|p| p.set((123, 99)));
+                assert_eq!(call(64), 3);
+                assert!(response_ptr().is_null());
+                assert_eq!(response_len(), 0);
+            }
+            PUBLISHED.with(|p| p.set((123, 99)));
+            assert_eq!(release_io(), 3);
+            assert!(response_ptr().is_null());
+        });
+        SESSION.with(|session| {
+            let _held = session.borrow_mut();
+            PUBLISHED.with(|p| p.set((123, 99)));
+            assert_eq!(invoke_reserved(64), 3);
+            assert_eq!(response_len(), 0);
+        });
+        assert_eq!(invoke_reserved(65), 1);
+        assert_eq!(release_io(), 0);
+        assert_eq!(release_io(), 0);
+        assert!(input_ptr().is_null());
+    }
+    #[test]
+    fn legacy_allocations_share_reserved_budget_and_preserve_response_lifetime() {
+        release_io();
+        let input = alloc(64);
+        let response = invoke(input, 64);
+        let length = response_len();
+        let copy = unsafe { std::slice::from_raw_parts(response, length) }.to_vec();
+        let other = alloc(8);
+        assert_eq!(dealloc(other, 8), 1);
+        assert_eq!(response_ptr(), response);
+        assert_eq!(copy, unsafe {
+            std::slice::from_raw_parts(response, length)
+        });
+        assert_eq!(reserve_io(binary::MAX_BYTES, binary::MAX_BYTES), 2);
+        assert!(response_ptr().is_null());
+        assert_eq!(dealloc(input, 64), 1);
+        assert_eq!(reserve_io(binary::MAX_BYTES, binary::MAX_BYTES), 0);
+        assert!(alloc(1).is_null());
+        assert_eq!(release_io(), 0);
+    }
 }
