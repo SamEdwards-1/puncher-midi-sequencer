@@ -162,15 +162,45 @@
   right: 13%;
 }
 .radar-orbit { min-width: 0; }
-.radar-orbit .radar-name { left: 4%; width: 92%; max-width: none; font-size: 0.75rem; }
-.radar-orbit .ds-step-jump-destinations { bottom: auto; top: 15%; }
-.radar-orbit .ds-step-jump-source + .ds-step-jump-destinations { top: 42%; }
+.midiseq .radar-orbit .ds-step {
+  --pad-inset: 4px;
+  padding: var(--pad-inset);
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 2px;
+}
+.radar-orbit .radar-annotation {
+  inset: var(--pad-inset);
+  container-type: inline-size;
+}
+.radar-orbit .radar-name {
+  inset: 0 0 auto;
+  max-width: none;
+  text-align: left;
+  /* Allow roughly 0.65em per character before truncating a long chord. */
+  font-size: clamp(0.6875rem, 155cqw / var(--name-length), 1rem);
+  font-weight: 700;
+  line-height: 1;
+}
+.radar-orbit .ds-step-label {
+  --step-number-size: 0.75rem;
+  order: 1;
+  margin-left: auto;
+  font-weight: 400;
+}
+.radar-orbit .ds-step-progress { width: 1.55em; height: 1.55em; }
+.radar-orbit .ds-step-label,
+.radar-orbit .ds-step-notes,
+.radar-orbit .ds-step-jump-source,
+.radar-orbit .ds-step-jump-destinations {
+  position: relative;
+  inset: auto;
+}
+.radar-orbit .ds-step-notes:empty { display: none; }
 @container (max-width: 24rem) {
   .midiseq .radar-orbit .motion-pad .ds-step {
     min-height: min(13cqw, 2.75rem);
   }
-  .radar-orbit .ds-step-label { --step-number-size: 0.8rem; top: 15%; left: 10%; }
-  .radar-orbit .radar-name { left: 1%; width: 98%; font-size: 0.6875rem; letter-spacing: -0.02em; }
 }
 @container (width < 61rem) {
   .radar-layout {
@@ -195,12 +225,12 @@
 }
 @container (max-width: 8rem) {
   .radar-pads .ds-step .ds-step-label { --step-number-size: 0.76rem; left: 6%; top: 7%; }
-  .radar-name { font-size: 0.73rem; bottom: 6%; }
+  .radar-pads .radar-name { font-size: 0.73rem; bottom: 6%; }
   .radar-match { left: 1.55rem; top: 3%; }
   .radar-mini { width: 52%; height: 78%; right: 4%; top: 44%; }
 }
 @container (max-width: 4.4rem) {
-  .radar-name { display: none; }
+  .radar-pads .radar-name { display: none; }
   .radar-mini { width: 55%; height: 64%; top: 63%; right: 12%; }
   .radar-match { left: auto; right: 8%; }
   .radar-pads .ds-step[data-jump-dest] .radar-mini { display: none; }

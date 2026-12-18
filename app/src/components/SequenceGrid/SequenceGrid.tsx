@@ -457,7 +457,7 @@ export const SequenceGrid: FC<{
   const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false)
   const [swatchesOpen, setSwatchesOpen] = useTileSwatches()
-  const showTiles = avatars || swatchesOpen
+  const showTiles = !radar && (avatars || swatchesOpen)
   const animateShapes = avatars && animate && !reduced
   // The last tiles drawn, by what each is made from. An edit arrives for every
   // pointer move or CC recorded, on the thread that sends MIDI, so only the
@@ -813,8 +813,11 @@ export const SequenceGrid: FC<{
   const swatchWidth = swatchesOpen ? 224 : 32
   // Keep the rail clear of the pads. On narrow screens only the expanded
   // pane overlays the grid.
-  const swatchSpace =
-    stepEditor && width >= minimumFrameWidth + swatchWidth ? swatchWidth : 32
+  const swatchSpace = radar
+    ? 0
+    : stepEditor && width >= minimumFrameWidth + swatchWidth
+      ? swatchWidth
+      : 32
   const smallestLayer = layerAtWidth(minimumGridWidth)
   // the tallest a pad can be and its row still fit the column: the shared
   // height can be more than the pads have the width to fill
@@ -1187,7 +1190,12 @@ export const SequenceGrid: FC<{
             {content.graphic && (
               <span className="radar-mini">{content.graphic}</span>
             )}
-            <span className="radar-name">{content.name}</span>
+            <span
+              className="radar-name"
+              style={{ "--name-length": content.name.length } as CSSProperties}
+            >
+              {content.name}
+            </span>
             {content.match && <span className="radar-match">=</span>}
           </span>
         )}
@@ -1493,17 +1501,19 @@ export const SequenceGrid: FC<{
                 )}
               </>
             )}
-            <TileSwatches
-              open={swatchesOpen}
-              width={swatchWidth}
-              overlay={overlay}
-              extension={railExtension}
-              onOpen={setSwatchesOpen}
-              tiles={tiles}
-              selected={grouped}
-              playing={playing}
-              onSelect={onSwatchClick}
-            />
+            {!radar && (
+              <TileSwatches
+                open={swatchesOpen}
+                width={swatchWidth}
+                overlay={overlay}
+                extension={railExtension}
+                onOpen={setSwatchesOpen}
+                tiles={tiles}
+                selected={grouped}
+                playing={playing}
+                onSelect={onSwatchClick}
+              />
+            )}
             {block !== null && (
               <div
                 aria-hidden
