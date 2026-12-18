@@ -19,8 +19,8 @@
 // logged errors; 2 bad arguments; 3 setup failed (no Edge, server or app
 // never came up, an action's target not found).
 //
-// One file, no local imports: Node runs it with type stripping, which needs
-// explicit .ts import paths the app's tsconfig doesn't allow.
+// Node runs these scripts with type stripping and explicit .ts import paths.
+
 import { type ChildProcess, spawn, spawnSync } from "node:child_process"
 import {
   existsSync,
@@ -34,6 +34,7 @@ import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { Cdp } from "./Cdp.ts"
 
 const HELP = `pnpm verify:shot [options] [actions]
 
@@ -331,67 +332,6 @@ const launchEdge = async (
 
 // === CDP ===
 
-// biome-ignore lint/suspicious/noExplicitAny: CDP payloads are untyped JSON; typing the few fields read here isn't worth a protocol typings dependency
-type Wire = any
-type Message = {
-  id?: number
-  method?: string
-  params?: Wire
-  result?: Wire
-  error?: { message: string }
-  sessionId?: string
-}
-
-// One browser-level socket; page commands go through a flattened session.
-class Cdp {
-  private next = 1
-  private pending = new Map<
-    number,
-    { done: (r: Wire) => void; reject: (e: Error) => void }
-  >()
-  private listeners: ((m: Message) => void)[] = []
-  sessionId: string | undefined
-  private socket: WebSocket
-  // no parameter property: Node's strip-only TypeScript rejects them
-  private constructor(socket: WebSocket) {
-    this.socket = socket
-    socket.addEventListener("message", (event) => {
-      const message: Message = JSON.parse(String(event.data))
-      if (message.id !== undefined) {
-        const waiter = this.pending.get(message.id)
-        this.pending.delete(message.id)
-        if (message.error) waiter?.reject(new Error(message.error.message))
-        else waiter?.done(message.result)
-      } else {
-        for (const listener of this.listeners) listener(message)
-      }
-    })
-  }
-  static open(url: string) {
-    return new Promise<Cdp>((done, reject) => {
-      const socket = new WebSocket(url)
-      socket.addEventListener("open", () => done(new Cdp(socket)))
-      socket.addEventListener("error", () =>
-        reject(new SetupError(`couldn't connect to ${url}`)),
-      )
-    })
-  }
-  send(method: string, params: object = {}, browser = false) {
-    const id = this.next++
-    const sessionId = browser ? undefined : this.sessionId
-    this.socket.send(JSON.stringify({ id, method, params, sessionId }))
-    return new Promise<Wire>((done, reject) =>
-      this.pending.set(id, { done, reject }),
-    )
-  }
-  on(listener: (m: Message) => void) {
-    this.listeners.push(listener)
-  }
-  close() {
-    this.socket.close()
-  }
-}
-
 const evaluate = async (cdp: Cdp, expression: string) => {
   const { result, exceptionDetails } = await cdp.send("Runtime.evaluate", {
     expression,
@@ -502,7 +442,12 @@ const run = async (options: Options, cdp: Cdp, url: string) => {
     const { method, params } = message
     if (method === "Runtime.consoleAPICalled" && params.type === "error") {
       errors.push(
-        params.args.map((a: Wire) => a.value ?? a.description ?? "").join(" "),
+        params.args
+          .map(
+            (a: { value?: unknown; description?: string }) =>
+              a.value ?? a.description ?? "",
+          )
+          .join(" "),
       )
     } else if (method === "Runtime.exceptionThrown") {
       errors.push(
