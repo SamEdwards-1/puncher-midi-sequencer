@@ -17,7 +17,7 @@ import { StepArcGraphic } from "./StepArcGraphic"
  * invalidates no style, and the loop stops while the pad is scrolled out of
  * view, its first frame back reading the clock where playback is now (#334).
  */
-export const StepArc: FC = () => {
+export const StepArc: FC<{ frames?: string[] }> = ({ frames }) => {
   const { player } = useStores()
   const arc = useRef<SVGSVGElement>(null)
   const onscreen = useOnscreen(arc)
@@ -27,6 +27,13 @@ export const StepArc: FC = () => {
     if (element === null) {
       return
     }
+    const avatar = frames
+      ? element
+          .closest(".ds-step")
+          ?.querySelector<SVGPathElement>(".ds-step-avatar path")
+      : null
+    const idle = avatar?.getAttribute("d")
+    let last: string | undefined
     let frame = 0
     // the last progress written, so an unchanged frame touches nothing
     let drawn: number | null = null
@@ -41,14 +48,29 @@ export const StepArc: FC = () => {
         element.style.strokeDashoffset = String(7.5 - progress * 360)
         element.style.visibility = "visible"
         element.dataset.progress = String(progress)
+        if (avatar && frames) {
+          const shape =
+            frames[
+              Math.min(frames.length - 1, Math.floor(progress * frames.length))
+            ]
+          if (shape !== last) {
+            avatar.setAttribute("d", shape)
+            last = shape
+          }
+        }
       }
       if (onscreen && player.sounding()) {
         frame = requestAnimationFrame(draw)
       }
     }
     draw()
-    return () => cancelAnimationFrame(frame)
-  }, [player, onscreen])
+    return () => {
+      cancelAnimationFrame(frame)
+      // An edit may have already replaced the path with a new idle tile.
+      if (avatar && idle && avatar.getAttribute("d") === last)
+        avatar.setAttribute("d", idle)
+    }
+  }, [player, onscreen, frames])
 
   return (
     <StepArcGraphic

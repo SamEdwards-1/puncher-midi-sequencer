@@ -7,6 +7,10 @@ order: 5
 
 ## Sélectionner un pas {#select-a-step}
 
+Activez **Avatars des pas** sous le clavier de gamme ou dans **Réglages → Thème**. Le contenu de chaque pas non vide détermine son motif et sa couleur dans le thème. Cochez **Animer** pour animer le pas joué. Les deux options sont désactivées par défaut. La réduction des animations empêche le mouvement.
+
+Un contour en pointillés relie l’ancre et la destination juste avant un saut. Les deux repères se remplissent à l’arrivée et le restent pendant ce pas.
+
 Cliquez sur un pas pour afficher ses notes. Avec **Pré-écoute**, il sonne aussi. Pendant la lecture, un pas contenant quelque chose est mis en attente pour jouer ensuite ; un pas vide est seulement sélectionné. Pendant l’enregistrement, le clic change la cible. Sur ordinateur, une copie du pas choisi à droite de la ligne du séquenceur permet de le réécouter même quand la grille n’est plus visible.
 
 La pré-écoute fait suivre la lecture à l’éditeur. Désactivez-la pour garder un pas ouvert pendant la lecture.
@@ -21,7 +25,7 @@ Utilisez les onglets au-dessus des pas pour choisir **Grille**, **Classes de hau
 - **Intervalles (Intervals)** compte les paires de classes de hauteur distinctes sur six axes, de 1 à 6 demi-tons. Chaque paire utilise la plus petite distance : une quinte juste compte pour 5, comme une quarte juste. Les doublures à l’octave n’ajoutent rien ; chaque triton compte une fois. Sélectionnez un nombre pour lire les paires correspondantes. Le signe égal marque les pas dont les six nombres correspondent : **Dm7** et **Am7** correspondent malgré leurs fondamentales différentes. Ces nombres ne désignent pas un accord unique. Les pas vides ou à une seule hauteur n’ont aucune paire et ne correspondent pas.
 - **Conduite des voix (Voice leading)** compare les pas voisins dans l’**ordre de la grille**, indépendamment des sauts et du sens de lecture. Le premier se compare au dernier de la taille active. Les notes, doublures à l’octave comprises, sont triées du grave à l’aigu et appariées par rang. Une branche plus longue indique davantage de mouvement total en demi-tons ; le détail montre les notes tenues et chaque montée ou descente. Silences, pas sautés, notes absentes ou nombres de notes différents interrompent la courbe plutôt que d’indiquer un mouvement nul. Au-delà de 16 pas, des pages de 16 pas au maximum permettent la sélection ; les comparaisons traversent leurs limites.
 
-En do majeur, essayez **F3 A3 C4 E4** au pas 13 et **F3 G#3 C4 D4** au pas 14. Classes de hauteur signale G# hors gamme et F et C en commun. Conduite des voix montre deux notes tenues et deux descentes, de un et deux demi-tons, soit trois au total. **Écouter le changement (Hear change)** pré-écoute les notes mémorisées du pas précédent puis du pas sélectionné avec le lecteur réel, ses motifs de voix et ses limites de notes habituels ; cette commande est disponible pour les comparaisons valides. **Pré-écoute** fonctionne aussi dans Radar.
+En do majeur, essayez **F3 A3 C4 E4** au pas 13 et **F3 G#3 C4 D4** au pas 14. Classes de hauteur signale G# hors gamme et F et C en commun. Conduite des voix montre deux notes tenues et deux descentes, de un et deux demi-tons, soit trois au total. **Écouter en contexte (Play in context)** pré-écoute les notes mémorisées du pas précédent puis du pas sélectionné avec le lecteur réel, ses motifs de voix et ses limites de notes habituels ; cette commande est disponible pour les comparaisons valides. **Pré-écoute** fonctionne aussi dans Radar.
 
 Les diagrammes analysent toutes les notes mémorisées, y compris au-delà de la limite de lecture. Les pas vides, silences, pas sautés ou contenant uniquement des CC gardent leurs indications d’état. La vue change la façon de lire la séquence ; les réglages des voix continuent de déterminer ce que vous entendez.
 

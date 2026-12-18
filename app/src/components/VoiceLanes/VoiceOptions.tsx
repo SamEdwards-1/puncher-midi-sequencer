@@ -16,6 +16,7 @@ import {
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
 import {
@@ -145,6 +146,8 @@ export const VoiceOptions: FC<{
   const { strip, folded } = useStripFolds(sheet, layout, FOLD_ORDER)
   const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
+  useFeatureOpen("voice_settings")
+  useFeatureOpen("voice_more", moreOpen)
   // with nothing left behind ⋯, its panel is shut, not to open again by
   // itself when the strip next narrows
   if (folded === 0 && moreOpen) {

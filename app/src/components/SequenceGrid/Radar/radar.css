@@ -60,7 +60,7 @@
   gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
   align-items: start;
 }
-.radar-heading { grid-area: heading; }
+.radar-layout > .radar-heading { grid-area: heading; }
 .radar-info {
   grid-area: info;
   display: grid;

@@ -7,6 +7,7 @@ import {
   MouseEvent,
   PointerEvent,
   RefObject,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -31,6 +32,11 @@ import {
   useSelectThrough,
   useStepSelection,
 } from "../../hooks/useSequencerView"
+import {
+  useAvatarAnimation,
+  useStepAvatars,
+  useTileSwatches,
+} from "../../hooks/useSettings"
 import { useStepMidiDrag } from "../../hooks/useStepMidiDrag"
 import { useStores } from "../../hooks/useStores"
 import {
@@ -38,16 +44,19 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { track } from "../../services/analytics"
 import { OCTAVE_KEYS_WIDTH } from "../Scale/OctaveKeys"
 import { SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
+import { Checkbox } from "../ui/Checkbox"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
-import { ChevronLeftIcon, ChevronRightIcon } from "../ui/mdi"
+import { ChevronLeftIcon, ChevronRightIcon, MusicNoteIcon } from "../ui/mdi"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
+import { Tooltip } from "../ui/Tooltip"
 import { useLongPress } from "../VoiceLanes/longPress"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
 import {
@@ -56,12 +65,16 @@ import {
   gridBottomAfter,
   gridPlacement,
 } from "./gridScroll"
+import { JumpCuePad } from "./JumpCuePad"
 import { PatchName } from "./PatchName"
 import { RadarContent, RadarView } from "./Radar/RadarView"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
+import { StepAvatarIcon } from "./StepAvatarIcon"
 import { InsertChordsDialog, StepMenu } from "./StepMenu"
 import { StepView, StepViewTabs } from "./StepViewTabs"
+import { stepAvatar } from "./stepAvatar"
+import { TileSwatches } from "./TileSwatches"
 
 import { useGridFeedback } from "./useGridFeedback"
 
@@ -368,6 +381,8 @@ export const SequenceGrid: FC<{
   const format = useFormat()
   const { editJump } = usePatchEditor()
   const [mode, setMode] = useGridMode()
+  const [avatars, setAvatars] = useStepAvatars()
+  const [animate, setAnimation] = useAvatarAnimation()
   const [preview, setPreview] = usePreviewOnClick()
   const [stepView, setStepView] = useAtom(stepViewAtom)
   const radar = stepView !== "grid"
@@ -439,6 +454,45 @@ export const SequenceGrid: FC<{
     )
   }, [sequencerStore])
   const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false)
+  const [swatchesOpen, setSwatchesOpen] = useTileSwatches()
+  const showTiles = avatars || swatchesOpen
+  const animateShapes = avatars && animate && !reduced
+  // The last tiles drawn, by what each is made from. An edit arrives for every
+  // pointer move or CC recorded, on the thread that sends MIDI, so only the
+  // steps it changed are read again, and the rest keep the same object.
+  const drawnTiles = useRef(
+    new Map<string, ReturnType<typeof stepAvatar> | null>(),
+  )
+  const tiles = useMemo(() => {
+    if (!showTiles) return []
+    const before = drawnTiles.current
+    const now: typeof before = new Map()
+    const all = marks.slice(0, stepCount(size)).map(({ content }, index) => {
+      const number = animateShapes ? index + 1 : undefined
+      const key = `${number ?? ""}:${content}`
+      let tile = now.get(key) ?? before.get(key)
+      if (!now.has(key) && !before.has(key)) {
+        try {
+          tile = stepAvatar(JSON.parse(content), number)
+        } catch {
+          tile = null
+        }
+      }
+      now.set(key, tile)
+      return tile
+    })
+    drawnTiles.current = now
+    return all
+  }, [marks, size, showTiles, animateShapes])
+  const failed = tiles.includes(null)
+  useEffect(() => {
+    if (failed)
+      track("app_error", {
+        action: "generate_step_avatar",
+        error_name: "AvatarGenerationError",
+      })
+  }, [failed])
 
   // what a step's mark says it draws
   const drawn = (mark: StepMark) => ({
@@ -560,6 +614,14 @@ export const SequenceGrid: FC<{
     }
     recorder.setTarget(index)
   }
+
+  // the same function every render, so the swatches sit out the grid's own
+  const stepClick = useRef(onStepClick)
+  stepClick.current = onStepClick
+  const onSwatchClick = useCallback(
+    (index: number, event: MouseEvent) => stepClick.current(index, event),
+    [],
+  )
 
   /**
    * The grid is one Tab stop (a roving tabindex, WCAG 2.4.1 / 2.1.1): the
@@ -746,10 +808,17 @@ export const SequenceGrid: FC<{
   }
   const minStepWidth = stepEditor ? MIN_STEP_WIDTH : PHONE_MIN_STEP_WIDTH
   const minimumGridWidth = columns * minStepWidth + (columns - 1) * GRID_GAP
+  const minimumFrameWidth = minimumGridWidth + (2 * minStepWidth) / PHI
+  const swatchWidth = swatchesOpen ? 224 : 32
+  // Keep the rail clear of the pads. On narrow screens only the expanded
+  // pane overlays the grid.
+  const swatchSpace =
+    stepEditor && width >= minimumFrameWidth + swatchWidth ? swatchWidth : 32
   const smallestLayer = layerAtWidth(minimumGridWidth)
   // the tallest a pad can be and its row still fit the column: the shared
   // height can be more than the pads have the width to fill
-  const padRoom = width - (columns - 1) * GRID_GAP
+  const frameWidth = width - swatchSpace
+  const padRoom = frameWidth - (columns - 1) * GRID_GAP
   const widestStepHeight = Math.max(
     minStepWidth / PHI,
     Math.min(
@@ -764,7 +833,7 @@ export const SequenceGrid: FC<{
   const editors = useRef<HTMLDivElement>(null)
   const [editorsHeight, setEditorsHeight] = useState(0)
   const rem = rootFontSize()
-  const sharedHeight = width >= SHARED_HEIGHT_WIDTH * rem
+  const sharedHeight = frameWidth >= SHARED_HEIGHT_WIDTH * rem
   const wheelLayer =
     Math.min(
       WHEEL.max * rem,
@@ -949,13 +1018,15 @@ export const SequenceGrid: FC<{
         >
           <ChevronLeftIcon size={18} />
         </button>
-        <StepPad
+        <JumpCuePad
           step={shownStep + 1}
           state={state}
           hasNotes={hasNotes}
           playing={!isPlaying && auditioned === shownStep}
           recordingTarget={isRecording && target === shownStep}
           playbackIndicator={<StepArc />}
+          index={shownStep}
+          mark={marks[shownStep]}
           jumpSource={source}
           jumpDestination={dests.length > 0 ? dests : undefined}
           autoRest={autoRest}
@@ -1014,15 +1085,20 @@ export const SequenceGrid: FC<{
                 delay: index * landing.gap,
               }
     return (
-      <StepPad
+      <JumpCuePad
         key={index}
+        index={index}
+        mark={marks[index]}
+        avatar={avatars && !radar ? (tiles[index] ?? undefined) : undefined}
         step={index + 1}
         state={state}
         hasNotes={hasNotes}
         selected={grouped.has(index)}
         playing={active}
         recordingTarget={isRecording && target === index}
-        playbackIndicator={<StepArc />}
+        playbackIndicator={
+          <StepArc frames={radar ? undefined : tiles[index]?.frames} />
+        }
         fluid
         data-match={content?.match || undefined}
         aria-label={stepName(
@@ -1086,7 +1162,7 @@ export const SequenceGrid: FC<{
             {content.match && <span className="radar-match">=</span>}
           </span>
         )}
-      </StepPad>
+      </JumpCuePad>
     )
   }
 
@@ -1096,7 +1172,7 @@ export const SequenceGrid: FC<{
   return (
     <Panel
       aria-label={localized["sequencer-grid"]}
-      className={cn("overflow-hidden", className)}
+      className={cn("min-w-0 overflow-hidden", className)}
     >
       {/* with the name pinned in the grid's pane, no bar to head it */}
       {sequenceRow && (
@@ -1156,6 +1232,7 @@ export const SequenceGrid: FC<{
           <div
             className="step-view-mobile relative z-[11] box-border flex items-center px-strip pt-strip pb-section"
             style={{
+              marginRight: swatchSpace,
               minHeight: BREATHING,
               marginBottom: `calc(-1 * ${BREATHING})`,
             }}
@@ -1187,6 +1264,8 @@ export const SequenceGrid: FC<{
             className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background"
             style={
               {
+                "--swatch-space": `${swatchSpace}px`,
+                marginRight: "var(--swatch-space)",
                 paddingTop: BREATHING,
                 ...(radar
                   ? sharedHeight && {
@@ -1195,7 +1274,7 @@ export const SequenceGrid: FC<{
                       "--view-body": `${fullLayer - GRID_BREATHING - GRID_BREATHING_BELOW}px`,
                     }
                   : {
-                      minWidth: minimumGridWidth + (2 * minStepWidth) / PHI,
+                      minWidth: minimumFrameWidth,
                       "--grid-scroll": "0px",
                       "--grid-lift": "0px",
                       // pushed up by the lanes, out of their way
@@ -1206,7 +1285,7 @@ export const SequenceGrid: FC<{
                       paddingBottom: BREATHING_BELOW,
                       paddingInline: "var(--grid-step-height)",
                     }),
-              } as CSSProperties
+              } as CSSProperties & { "--swatch-space": string }
             }
             onPointerDown={onFramePointerDown}
             onPointerMove={onFramePointerMove}
@@ -1348,10 +1427,52 @@ export const SequenceGrid: FC<{
                     }}
                   >
                     <SequenceScale />
+                    <div className="mt-group flex flex-col items-start @container">
+                      <Tooltip content={localized["sequencer-step-avatars"]}>
+                        <Checkbox
+                          checked={avatars}
+                          onChange={setAvatars}
+                          label={
+                            <>
+                              <span className="sr-only">
+                                {localized["sequencer-step-avatars"]}
+                              </span>
+                              <StepAvatarIcon />
+                            </>
+                          }
+                        />
+                      </Tooltip>
+                      <Tooltip content={localized["sequencer-avatar-animate"]}>
+                        <Checkbox
+                          checked={animate}
+                          disabled={!avatars}
+                          onChange={setAnimation}
+                          label={
+                            <>
+                              <span className="@[6rem]:hidden">
+                                <MusicNoteIcon size={16} />
+                              </span>
+                              <span className="sr-only @[6rem]:not-sr-only">
+                                {localized["sequencer-avatar-animate"]}
+                              </span>
+                            </>
+                          }
+                        />
+                      </Tooltip>
+                    </div>
                   </div>
                 )}
               </>
             )}
+            <TileSwatches
+              open={swatchesOpen}
+              width={swatchWidth}
+              onOpen={setSwatchesOpen}
+              tiles={tiles}
+              selected={grouped}
+              playing={playing}
+              onSelect={onSwatchClick}
+            />
             {block !== null && (
               <div
                 aria-hidden

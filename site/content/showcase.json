@@ -1,0 +1,134 @@
+{
+  "tag": "v1.2.0",
+  "guide": "steps",
+  "section": "radar",
+  "media": "radar-motion.png",
+  "width": 1760,
+  "height": 948,
+  "copy": {
+    "en": {
+      "title": "Shape a chord change with Radar",
+      "text": "Am7 and Fmaj7 share three notes. Find A, C and E in Pitch classes, then open Voice leading and drag the point for step 02. Listen to the new voicing before you apply it.",
+      "label": "Voice leading",
+      "alt": "Voice leading previews Fmaj7 with C raised an octave, from C4 to C5."
+    },
+    "fr": {
+      "title": "Façonnez vos enchaînements avec Radar",
+      "text": "Am7 et Fmaj7 ont trois notes en commun. Repérez A, C et E dans Classes de hauteur, puis ouvrez Conduite des voix et faites glisser le point du pas 02. Écoutez la nouvelle disposition avant de l’appliquer.",
+      "label": "Conduite des voix",
+      "alt": "Aperçu de Fmaj7 avec le do relevé d’une octave, de C4 à C5."
+    },
+    "sk": {
+      "title": "Dolaďte prechod medzi akordmi v Radare",
+      "text": "Am7 a Fmaj7 majú tri spoločné tóny. Nájdite A, C a E v zobrazení Tóny. Otvorte Vedenie hlasov a potiahnite bod kroku 02. Pred použitím si nové rozloženie tónov vypočujte.",
+      "label": "Vedenie hlasov",
+      "alt": "Náhľad Fmaj7 s tónom C zvýšeným o oktávu z C4 na C5."
+    },
+    "ja": {
+      "title": "Radar でコードのつながりを整える",
+      "text": "Am7 と Fmaj7 の共通音は 3 つ。「ピッチクラス」で A、C、E を確認し、「声部進行」でステップ 02 の点をドラッグします。新しいボイシングは適用前に試聴できます。",
+      "label": "声部進行",
+      "alt": "C4 を 1 オクターブ上の C5 に移した Fmaj7 のプレビュー。"
+    },
+    "ko": {
+      "title": "Radar로 코드 연결 다듬기",
+      "text": "Am7과 Fmaj7에는 공통음이 세 개 있습니다. 음고류에서 A, C, E를 확인한 다음 성부 진행에서 02단계의 점을 드래그하세요. 새 보이싱을 적용하기 전에 미리 들어 보세요.",
+      "label": "성부 진행",
+      "alt": "C4를 한 옥타브 위의 C5로 올린 Fmaj7 미리보기."
+    },
+    "zh-Hans": {
+      "title": "用 Radar 调整和弦衔接",
+      "text": "Am7 和 Fmaj7 有三个共同音。在“音级集合”中找到 A、C 和 E，再打开“声部进行”，拖动第 02 步的圆点。应用前可以先试听新的和弦排列。",
+      "label": "声部进行",
+      "alt": "预览 Fmaj7，C4 升高一个八度变为 C5。"
+    },
+    "th": {
+      "title": "ปรับการเปลี่ยนคอร์ดด้วย Radar",
+      "text": "Am7 กับ Fmaj7 มีโน้ตร่วมกันสามตัว ลองหา A, C และ E ในมุมมองกลุ่มระดับเสียง แล้วเปิดการเดินแนวเสียงและลากจุดของสเต็ป 02 ลองฟังการจัดเสียงใหม่ก่อนนำไปใช้",
+      "label": "การเดินแนวเสียง",
+      "alt": "ตัวอย่าง Fmaj7 ที่ยก C4 ขึ้นหนึ่งอ็อกเทฟเป็น C5"
+    },
+    "fa": {
+      "title": "با رادار گذار بین آکوردها را تنظیم کنید",
+      "text": "دو آکورد Am7 و Fmaj7 سه نت مشترک دارند. در «رده‌های صوتی» نت‌های A، C و E را پیدا کنید. سپس در «حرکت صداها» نقطهٔ گام ۰۲ را بکشید. پیش از اعمال تغییر، صدای چیدمان تازه را بشنوید.",
+      "label": "حرکت صداها",
+      "alt": "پیش‌نمایش Fmaj7 با انتقال نت C4 یک اکتاو بالاتر به C5."
+    }
+  },
+  "alternates": [
+    {
+      "media": "radar-pitch.png",
+      "copy": {
+        "en": {
+          "label": "Pitch classes",
+          "alt": "Pitch classes marks F as the root of Fmaj7 and lists A, C and E as shared with Am7."
+        },
+        "fr": {
+          "label": "Classes de hauteur",
+          "alt": "F est la fondamentale de Fmaj7. A, C et E sont communs avec Am7."
+        },
+        "sk": {
+          "label": "Tóny",
+          "alt": "Základným tónom Fmaj7 je F. Tóny A, C a E sú spoločné s Am7."
+        },
+        "ja": {
+          "label": "ピッチクラス",
+          "alt": "Fmaj7 のルートは F。Am7 との共通音は A、C、E。"
+        },
+        "ko": {
+          "label": "음고류",
+          "alt": "Fmaj7의 근음은 F이고 Am7과의 공통음은 A, C, E입니다."
+        },
+        "zh-Hans": {
+          "label": "音级集合",
+          "alt": "Fmaj7 的根音是 F，与 Am7 的共同音为 A、C 和 E。"
+        },
+        "th": {
+          "label": "กลุ่มระดับเสียง",
+          "alt": "F เป็นโน้ตหลักของ Fmaj7 ส่วน A, C และ E เป็นโน้ตที่ใช้ร่วมกับ Am7"
+        },
+        "fa": {
+          "label": "رده‌های صوتی",
+          "alt": "نت پایهٔ Fmaj7 برابر F است و نت‌های A، C و E با Am7 مشترک‌اند."
+        }
+      }
+    },
+    {
+      "media": "radar-intervals.png",
+      "copy": {
+        "en": {
+          "label": "Intervals",
+          "alt": "Intervals highlights the two major thirds in Fmaj7, C–E and F–A."
+        },
+        "fr": {
+          "label": "Intervalles",
+          "alt": "Les deux tierces majeures de Fmaj7 sont C–E et F–A."
+        },
+        "sk": {
+          "label": "Intervaly",
+          "alt": "Dve veľké tercie v akorde Fmaj7 sú C–E a F–A."
+        },
+        "ja": {
+          "label": "音程",
+          "alt": "Fmaj7 に含まれる 2 つの長三度、C–E と F–A。"
+        },
+        "ko": {
+          "label": "음정",
+          "alt": "Fmaj7의 두 장3도인 C–E와 F–A가 강조되어 있습니다."
+        },
+        "zh-Hans": {
+          "label": "音程",
+          "alt": "音程视图突出显示 Fmaj7 中的两个大三度 C–E 和 F–A。"
+        },
+        "th": {
+          "label": "ขั้นคู่",
+          "alt": "ขั้นคู่เมเจอร์ที่สามสองคู่ใน Fmaj7 คือ C–E และ F–A"
+        },
+        "fa": {
+          "label": "فاصله‌ها",
+          "alt": "دو فاصلهٔ سوم بزرگ در Fmaj7 یعنی C–E و F–A مشخص شده‌اند."
+        }
+      }
+    }
+  ]
+}

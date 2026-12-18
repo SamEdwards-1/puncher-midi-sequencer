@@ -18,10 +18,14 @@ import {
 } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { AutoSaveService } from "../../services/AutoSaveService"
-import { FileService } from "../../services/FileService"
+import {
+  FileService,
+  MIDI_FILE,
+  PATTERNS_FILE,
+} from "../../services/FileService"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
-import { ManualTicker } from "../../test/fakes"
+import { fakeFiles, ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { stepName } from "../../test/names"
 import { voiceSettings } from "../../test/voices"
@@ -42,32 +46,6 @@ const memoryStorage = (): Storage => {
     get length() {
       return data.size
     },
-  }
-}
-
-// A stand-in for the browser's file pickers, holding one file in memory.
-const fakeFiles = (opened?: string) => {
-  const written: string[] = []
-  const handle = {
-    name: "song.midiseq.json",
-    getFile: async () => ({
-      name: "song.midiseq.json",
-      text: async () => opened ?? "",
-    }),
-    createWritable: async () => ({
-      write: async (text: string) => {
-        written.push(text)
-      },
-      close: async () => {},
-    }),
-  } as unknown as FileSystemFileHandle
-
-  return {
-    written,
-    service: new FileService({
-      showOpenFilePicker: async () => [handle],
-      showSaveFilePicker: async () => handle,
-    }),
   }
 }
 
@@ -327,7 +305,46 @@ const recordingPickers = (opened = "") => {
   }
 }
 
+it("shares the remembered folder across Open and Import without Save as redirecting it", async () => {
+  const cancel = async (_options?: unknown): Promise<never> => {
+    throw new DOMException("Cancelled", "AbortError")
+  }
+  const showOpenFilePicker = vi.fn(cancel)
+  const showSaveFilePicker = vi.fn(cancel)
+  const service = () =>
+    new FileService({ showOpenFilePicker, showSaveFilePicker })
+  await service().open()
+  await service().saveAs("", "test.midiseq.json")
+  await service().openCopy(PATTERNS_FILE)
+  await service().pickFile(MIDI_FILE)
+  const ids = showOpenFilePicker.mock.calls.map(
+    ([options]) => (options as { id?: string }).id,
+  )
+  expect(ids).toEqual(["midiseq-open", "midiseq-open", "midiseq-open"])
+  expect(showSaveFilePicker.mock.calls[0][0]).not.toHaveProperty("id", ids[0])
+})
+
 describe("saving everything", () => {
+  it("adds one word to the current filename only for Save as and keeps the patch name", async () => {
+    const files = recordingPickers()
+    setup({ fileService: files.service })
+    rootStore.sequencerStore.fileName = "Bitter Flare v1.2.midiseq.json"
+    const original = patch().name
+
+    click("File")
+    menuItem("Save")
+    await waitFor(() => expect(files.written).toHaveLength(1))
+    expect(files.saves[0].suggestedName).toBe("Bitter Flare v1.2.midiseq.json")
+
+    click("File")
+    menuItem(/Save as/i)
+    await waitFor(() => expect(files.written).toHaveLength(2))
+    const copy = files.saves[1].suggestedName
+    expect(copy).toMatch(/^Bitter Flare v1\.2 [A-Z][a-z]+\.midiseq\.json$/)
+    expect(rootStore.sequencerStore.fileName).toBe(copy)
+    expect(JSON.parse(files.written[1]).patch.name).toBe(original)
+  })
+
   it("saves the voice settings and dots edited in the panel and the lanes", async () => {
     const files = recordingPickers()
     setup({ fileService: files.service })

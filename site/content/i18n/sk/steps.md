@@ -7,6 +7,10 @@ order: 5
 
 ## Výber kroku {#select-a-step}
 
+Pod klaviatúrou stupnice alebo v **Nastavenia → Vzhľad** zapnite **Avatary krokov**. Obsah každého neprázdneho kroku určuje vzor a farbu z témy. **Animovať** rozhýbe práve hraný krok. Obe možnosti sú predvolene vypnuté. Obmedzenie pohybu zastaví animáciu.
+
+Tesne pred skokom prerušovaný obrys označí východiskový aj cieľový krok. Po skoku sa obe značky vyplnia a zostanú tak počas celého kroku.
+
 Klik zobrazí noty a so **Skúšaním kroku** ich aj zahrá. Pri prehrávaní krok s obsahom zaradí ako nasledujúci; prázdny len vyberie. Pri nahrávaní mení cieľ. Kópia vybraného kroku vpravo v riadku sekvencera na počítači umožní opätovné vypočutie aj mimo zobrazenia mriežky.
 
 Skúšanie tiež sleduje prehrávanie v editore; vypnite ho pre ponechanie jedného kroku.
@@ -21,7 +25,7 @@ Na kartách nad krokmi si vyberte **Mriežka**, **Tóny**, **Intervaly** alebo *
 - **Intervaly (Intervals)** počítajú dvojice rôznych tónových tried na šiestich osiach, od 1 do 6 poltónov. Každá dvojica používa kratšiu vzdialenosť: čistá kvinta sa počíta ako 5, spolu s čistou kvartou. Oktávové zdvojenia nepridávajú dvojice a každý tritón sa počíta raz. Vyberte počet na zobrazenie presných dvojíc nôt. Rovná sa označuje kroky s rovnakými šiestimi počtami; **Dm7** a **Am7** sa zhodujú napriek rôznym základným tónom. Rovnaké počty neurčujú jediný akord. Prázdne kroky a kroky s jedinou tónovou triedou nemajú dvojice a nezhodujú sa.
 - **Vedenie hlasov (Voice leading)** porovnáva susedné kroky v **poradí mriežky**, bez ohľadu na skoky či smer prehrávania. Prvý krok porovnáva s posledným v aktívnej veľkosti. Noty vrátane oktávových zdvojení zoradí zdola nahor a páruje podľa poradia. Dlhšie lúče znamenajú väčší súčet pohybu v poltónoch; detail uvádza držané noty a každé stúpanie či klesanie. Pomlčky, preskočené kroky, chýbajúce noty a rozdielne počty nôt prerušia čiaru namiesto naznačenia nulového pohybu. Dlhšie sekvencie majú strany s najviac 16 voliteľnými krokmi; porovnania pokračujú cez hranice strán.
 
-V C dur skúste na kroku 13 **F3 A3 C4 E4** a na kroku 14 **F3 G#3 C4 D4**. Tónové triedy označia G# mimo stupnice a spoločné F a C. Vedenie hlasov ukáže dve držané noty a klesnutia o jeden a dva poltóny, spolu tri. **Vypočuť zmenu (Hear change)** prehrá uložené noty predchádzajúceho a vybraného kroku cez skutočný prehrávač s bežnými vzormi hlasov a limitmi nôt; je dostupné pri platných porovnaniach. Aj **Skúšanie kroku** funguje v Radare.
+V C dur skúste na kroku 13 **F3 A3 C4 E4** a na kroku 14 **F3 G#3 C4 D4**. Tónové triedy označia G# mimo stupnice a spoločné F a C. Vedenie hlasov ukáže dve držané noty a klesnutia o jeden a dva poltóny, spolu tri. **Prehrať v kontexte (Play in context)** prehrá uložené noty predchádzajúceho a vybraného kroku cez skutočný prehrávač s bežnými vzormi hlasov a limitmi nôt; je dostupné pri platných porovnaniach. Aj **Skúšanie kroku** funguje v Radare.
 
 Diagramy analyzujú všetky uložené noty vrátane tých nad limitom prehrávania. Prázdne kroky, pomlčky, preskočené kroky a kroky iba s CC si ponechávajú označenia stavu. Pohľad mení čítanie sekvencie; nastavenia hlasov naďalej určujú, čo počujete.
 

@@ -42,6 +42,25 @@ it("uses the same outer ring for every miniature across the sequence", () => {
   expect(screen.getByRole("img")).toHaveAttribute("data-interval-scale", "4")
 })
 
+it("explains all six interval abbreviations and their counts on focus", () => {
+  render(<IntervalDetail steps={[dm7]} selected={0} />)
+  const tips = [
+    "Minor second or major seventh: 0 pairs",
+    "Major second or minor seventh: 1 pair",
+    "Minor third or major sixth: 2 pairs",
+    "Major third or minor sixth: 1 pair",
+    "Perfect fourth or perfect fifth: 2 pairs",
+    "Tritone: 0 pairs",
+  ]
+  const buttons = screen.getAllByRole("button")
+  expect(buttons).toHaveLength(tips.length)
+  buttons.forEach((button, i) => {
+    fireEvent.focus(button)
+    expect(button).toHaveAccessibleDescription(tips[i])
+    fireEvent.blur(button)
+  })
+})
+
 it("reveals exact pitch class pairs with selectable accessible counts", () => {
   render(<IntervalDetail steps={[dm7, am7, []]} selected={0} />)
   expect(screen.getByText("Matching steps: 1")).toBeInTheDocument()

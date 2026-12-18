@@ -5,7 +5,7 @@ import {
   risingModulation,
   sameTarget,
 } from "./modulation"
-import { MAX_PACE_BEATS, migratePace, PACE_BEATS, PaceId } from "./paces"
+import { MAX_PACE_BEATS, PACE_BEATS, PaceId } from "./paces"
 import { normalizeSteps, SCALE_FITS, ScaleJSON } from "./scale"
 import {
   CustomPresetJSON,
@@ -54,9 +54,8 @@ const stepIndex = integer(0, 63)
 // read as up
 const fit = withDefault(oneOf(SCALE_FITS), "up")
 
-export const PaceIdSchema: Check<PaceId> = before(
-  (value) => (typeof value === "string" ? migratePace(value) : value),
-  oneOf(Object.keys(PACE_BEATS) as PaceId[]),
+export const PaceIdSchema: Check<PaceId> = oneOf(
+  Object.keys(PACE_BEATS) as PaceId[],
 )
 
 export const ProbabilitySchema: Check<Probability> = oneOf([

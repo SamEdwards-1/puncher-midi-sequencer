@@ -7,6 +7,10 @@ order: 5
 
 ## Select a step {#select-a-step}
 
+Turn on **Step avatars** below the scale keyboard or in **Settings → Theme**. Each nonempty step gets a pixel pattern and a theme color based on its contents. Turn on **Animate** below it to vary the pattern with the playing step’s number and timing while keeping its color. Both options start off. Reduced motion keeps avatars still.
+
+A dashed outline pairs the anchor and destination just before a jump. Both badges fill in when it lands and stay filled for that step.
+
 Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking a step that has something in it queues that step to play next, and clicking an empty step only selects it; during recording, it changes the recording target. On a desktop, a copy of the selected step sits at the far right of the sequencer's row: click it to hear the step again with the grid scrolled out of view.
 
 Audition step also makes the editor follow playback. Turn it off to keep a particular step open while the sequence runs.
@@ -23,7 +27,7 @@ Choose **Grid**, **Pitch classes**, **Intervals** or **Voice leading** from the 
 
 Try C major with **F3 A3 C4 E4** on step 13 and **F3 G#3 C4 D4** on step 14. Pitch classes marks G# outside the scale and shows F and C in common. Voice leading shows two held notes and descents of one and two semitones, totaling three.
 
-In **Intervals**, clicking a pad with **Audition step** on plays that step and the one immediately after it. **Hear change** also includes the previous step when available. For example, select step 14 to hear 13 → 14 → 15. The selection stays on 14. The preview stops at a rest, skip, empty step or the end of the grid.
+In **Intervals**, clicking a pad with **Audition step** on plays that step and the one immediately after it. **Play in context** also includes the previous step when available. For example, select step 14 to hear 13 → 14 → 15. The selection stays on 14. The preview stops at a rest, skip, empty step or the end of the grid.
 
 The diagrams analyze every stored note, including those above the playback limit. Empty, rest, skipped and CC-only steps retain their state cues. Changing a view changes how you read the sequence, while the voice settings still determine what you hear.
 
@@ -36,7 +40,7 @@ Stop playback and recording. Select a numbered step, then drag its point along t
 
 For a smaller edit, use **Move one note by a semitone**. Each row holds the other notes still. Try lowering E4 in C4 E4 G4. The result is C minor, and the tension score stays at zero. A blank side means the destination pitch is occupied or outside MIDI range.
 
-**Hear change** plays the preceding chord, the proposed chord and the following step if it has playable notes. When there’s no incoming comparison, the numbered audition button starts at the selected step. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or leaving Voice leading discards the preview.
+**Play in context** plays the preceding chord, the proposed chord and the following step if it has playable notes. When there’s no incoming comparison, the numbered audition button starts at the selected step. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or leaving Voice leading discards the preview.
 
 ## Select several steps {#select-several}
 

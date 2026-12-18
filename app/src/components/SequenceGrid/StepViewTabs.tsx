@@ -44,12 +44,12 @@ export function StepViewTabs({ panelId, value, onChange }: Props) {
     <div
       role="tablist"
       aria-label={text["sequencer-radar-view"]}
-      className="step-view-tabs pointer-events-auto flex min-w-0 items-center justify-center gap-strip"
+      className="step-view-tabs ds-button-group pointer-events-auto flex min-w-0 items-center justify-center overflow-hidden rounded-control *:rounded-none *:focus-visible:-outline-offset-2"
     >
       {views.map((view, index) => (
         <Button
           key={view}
-          size="pill"
+          size="sm"
           active={value === view}
           role="tab"
           id={`${panelId}-${view}`}
@@ -58,7 +58,7 @@ export function StepViewTabs({ panelId, value, onChange }: Props) {
           tabIndex={value === view ? 0 : -1}
           onClick={() => onChange(view)}
           onKeyDown={(event) => onKey(event, index)}
-          className="flex-none whitespace-nowrap"
+          className="flex-auto justify-center whitespace-nowrap"
         >
           {labels[view]}
         </Button>

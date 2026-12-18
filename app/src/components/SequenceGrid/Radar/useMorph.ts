@@ -1,7 +1,8 @@
 import { PatchJSON, setStepNotes } from "@midiseq/core"
-import { atom, useAtom } from "jotai"
-import { useEffect, useMemo, useState } from "react"
+import { atom, useAtom, useSetAtom } from "jotai"
+import { useEffect, useLayoutEffect, useMemo, useState } from "react"
 import { usePatchEditor } from "../../../actions/patch"
+import { voicingPreviewAtom } from "../../../hooks/useSequencerView"
 import { useStores } from "../../../hooks/useStores"
 import { Metric, measure, morphOptions, Option } from "./morph"
 
@@ -79,6 +80,16 @@ export function useMorph(
     () => (valid ? setStepNotes(patch, selected, [...draft.notes]) : patch),
     [patch, valid, draft, selected],
   )
+  const setPreview = useSetAtom(voicingPreviewAtom)
+  useLayoutEffect(() => {
+    if (!valid) return
+    setPreview({
+      index: selected,
+      source: patch.steps[selected],
+      step: candidate.steps[selected],
+    })
+    return () => setPreview(null)
+  }, [valid, selected, patch, candidate, setPreview])
   const steps = valid
     ? original.map((notes, i) =>
         i === selected ? candidate.steps[i].notes : notes,
