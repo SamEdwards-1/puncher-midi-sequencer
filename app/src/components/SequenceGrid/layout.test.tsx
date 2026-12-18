@@ -123,6 +123,32 @@ describe("the centre column", () => {
 })
 
 describe("the room round the grid", () => {
+  it("keeps the view tabs instead of duplicate action icons after scrolling back up in Intervals", () => {
+    show({ ...createDefaultPatch(), size: 16 }, 1200)
+    const tabs = screen.getByRole("tablist", { name: "Step view" })
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Intervals" }))
+    const actions = scroller().querySelector("[data-action-buttons]")
+      ?.parentElement as HTMLElement
+    // The chart and the row beneath it move together without resizing.
+    const bottom = () => 500 - scroller().scrollTop
+    vi.spyOn(frame(), "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, bottom() - 400, 1200, 400),
+    )
+    vi.spyOn(actions, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, bottom(), 1200, 60),
+    )
+    scroller().scrollTop = 600
+    scroll()
+    scroller().scrollTop = 0
+    scroll()
+    expect(tabs).toBeVisible()
+    expect(frame().querySelector("[data-action-icons]")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    )
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Grid" }))
+  })
+
   it("preserves eight columns for 64 steps even in a narrow panel", () => {
     show({ ...createDefaultPatch(), size: 64 }, 400)
     const grid = screen.getByRole("button", { name: stepName(1) })

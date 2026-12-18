@@ -916,12 +916,20 @@ export const SequenceGrid: FC<{
       smallestLayer,
       fullLayer,
     )
+  // Radar's frame scrolls with the action row at its natural height. Only
+  // Grid shrinks over the actions and needs the compact buttons.
+  const scrollFrame = useRef(0)
+  useLayoutEffect(() => {
+    if (radar) setActionsAway(false)
+    return () => {
+      cancelAnimationFrame(scrollFrame.current)
+      scrollFrame.current = 0
+    }
+  }, [radar])
   // and again when the grid's sizes change with no scroll
   useLayoutEffect(() => {
-    write(placement())
+    if (!radar) write(placement())
   })
-  const scrollFrame = useRef(0)
-  useEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
   // the latest render's placement, for the frame that runs after it
   const latest = useRef(placement)
   latest.current = placement
@@ -1202,7 +1210,7 @@ export const SequenceGrid: FC<{
             scrollPaddingTop: rowHeight,
           } as CSSProperties
         }
-        onScroll={onScroll}
+        onScroll={radar ? undefined : onScroll}
       >
         {/* stuck to the column's top, over the grid as it goes up; in place
             of an edge line, it casts a faint shadow on what scrolls under
