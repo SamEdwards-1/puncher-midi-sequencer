@@ -1,17 +1,18 @@
+import { comparer } from "mobx"
 import { type RefObject, useLayoutEffect, useRef } from "react"
 
 /** Content feedback is separate from selection/playback and explicit edits.
  * Only changed surfaces animate. No geometry reads, one animation per pad,
  * bounded entry stagger, and cancellation before replacement or unmount.
  */
-export const useGridFeedback = (
+export const useGridFeedback = <T>(
   root: RefObject<HTMLElement | null>,
-  signatures: readonly string[],
+  signatures: readonly T[],
   operation: unknown,
   landing: number,
 ) => {
   const previous = useRef<{
-    signatures: readonly string[]
+    signatures: readonly T[]
     operation: unknown
     landing: number
   } | null>(null)
@@ -50,7 +51,7 @@ export const useGridFeedback = (
       if (
         before &&
         (before.signatures[index] === undefined ||
-          before.signatures[index] === signatures[index])
+          comparer.structural(before.signatures[index], signatures[index]))
       )
         continue
       const surface = pad.querySelector<HTMLElement>(".ds-step-surface")
