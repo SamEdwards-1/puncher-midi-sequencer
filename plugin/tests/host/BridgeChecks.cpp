@@ -556,6 +556,15 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
                             {"patch", unicode}, {"engine", engine}});
   Check(bHello && bAck.size() == 1 && bAck[0].value("type", "") == "ack",
         "instance B takes the same engine patch for the lockstep");
+  // On its first open the editor enables modulation CC output. The native
+  // default on B is off. Afterglow uses CC 28 for gate, so give B the same
+  // setting before comparing every MIDI event across editor reopens.
+  if (editorCycles > 0)
+  {
+    auto ccAck = clientB.Send({{"type", "sendModulationCCs"}, {"send", true}});
+    Check(ccAck.size() == 1 && ccAck[0].value("type", "") == "ack",
+          "instance B mirrors the editor's modulation CC output");
+  }
   for (Instance* inst : {&a, &b}) inst->ctx.state &= ~ProcessContext::kPlaying;
   lockstep.Run(1);
   for (Instance* inst : {&a, &b}) inst->ctx.state |= ProcessContext::kPlaying;
@@ -1058,13 +1067,14 @@ void RunStateChecks(VST3::Hosting::Module& module, HostApplication& host, const 
   Check(!LoadState(b, future), "a chunk from a newer Puncher is refused");
   Json bad = euclid["patch"];
   bad["tempo"] = 5000;
-  // 13: the current patch file version (MIDISEQ_FILE_VERSION; this host
-  // test loads the built plug-in and doesn't see the engine header)
-  Json badFile = {{"format", "midiseq"}, {"version", 13}, {"patch", bad}};
-  Check(!LoadState(b, WriteChunk(13, badFile.dump())),
+  // The native file corpus is generated from the editor's FILE_VERSION.
+  const uint32_t currentVersion = files.value("fileVersion", 0u);
+  Check(currentVersion > 0, "the file corpus names the current patch version");
+  Json badFile = {{"format", "midiseq"}, {"version", currentVersion}, {"patch", bad}};
+  Check(!LoadState(b, WriteChunk(currentVersion, badFile.dump())),
         "a well-formed chunk holding an invalid patch is refused");
-  Json newerFile = {{"format", "midiseq"}, {"version", 14}, {"patch", euclid["patch"]}};
-  Check(!LoadState(b, WriteChunk(13, newerFile.dump())),
+  Json newerFile = {{"format", "midiseq"}, {"version", currentVersion + 1}, {"patch", euclid["patch"]}};
+  Check(!LoadState(b, WriteChunk(currentVersion, newerFile.dump())),
         "a chunk holding a patch from a newer file version is refused");
   Check(SaveState(b) == before && Status(host, b)["revision"] == 1 &&
           Status(host, b)["stateRestoreFailures"] == failures + 5,
