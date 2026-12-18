@@ -1,7 +1,8 @@
 import { chordOfNotes, inScale, noteNumberToName } from "@midiseq/core"
+import { Fragment } from "react"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
 import { Button, ToolbarButton } from "../../ui/Button"
-import { PlayIcon } from "../../ui/mdi"
+import { AlertIcon, PlayIcon } from "../../ui/mdi"
 import { Stepper } from "../../ui/Stepper"
 import { measure, tension } from "./morph"
 import { motionInto } from "./motion"
@@ -24,15 +25,26 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
   const value = measure(previous, notes, metric)
   const position = options.findIndex((o) => o.value === value)
   const scale = candidate.scale
-  const outside = notes.filter((n) => scale && !inScale(scale, n))
+  const pitch = (note: number) => {
+    const label = noteNumberToName(note)
+    if (!scale || inScale(scale, note)) return label
+    const warning = text["sequencer-step-out-of-scale"]
+    return (
+      <span
+        className="inline-flex items-center gap-0.5 text-error"
+        title={warning}
+      >
+        {label}
+        <AlertIcon size={14} role="img" aria-label={warning} />
+      </span>
+    )
+  }
   const name = (pitches: readonly number[]) => chordOfNotes(pitches)?.name
-  const pitches = (pitches: readonly number[]) =>
-    pitches.map(noteNumberToName).join(" ")
   const movement = metric === "movement"
   const label = movement ? text["morph-movement"] : text["morph-tension"]
   return (
-    <section className="morph-panel grid gap-2 text-small">
-      <div className="radar-heading flex min-w-0 flex-wrap items-center gap-strip">
+    <section className="morph-panel grid gap-1.5 text-small">
+      <div className="radar-heading flex min-w-0 flex-wrap items-center gap-x-strip gap-y-1">
         <span className="text-small text-fg-secondary">
           {format("sequencer-step-number", {
             step: String(selected + 1).padStart(2, "0"),
@@ -63,16 +75,18 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
       >
         {changed && (
           <del className="text-fg-secondary text-small">
-            {pitches(original[selected])}
+            {original[selected].map(noteNumberToName).join(" ")}
           </del>
         )}
-        <div>{pitches(notes)}</div>
+        <div>
+          {notes.map((note, i) => (
+            <Fragment key={note}>
+              {i > 0 && " "}
+              {pitch(note)}
+            </Fragment>
+          ))}
+        </div>
       </div>
-      {outside.length > 0 && (
-        <p className="text-small text-error">
-          {text["radar-pitch-outside"]} · {pitches(outside)}
-        </p>
-      )}
       <div className="morph-adjust flex flex-wrap items-center justify-between gap-2">
         {active && options.length > 1 && position >= 0 ? (
           <div className="min-w-40 flex-1">
@@ -160,7 +174,7 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
                 // biome-ignore lint/suspicious/noArrayIndexKey: The slot stays focused when its pitch changes.
                 <div className="morph-row" key={i}>
                   {neighbor(-1)}
-                  <span>{noteNumberToName(note)}</span>
+                  <span>{pitch(note)}</span>
                   {neighbor(1)}
                 </div>
               )

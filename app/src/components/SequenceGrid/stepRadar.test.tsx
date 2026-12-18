@@ -41,6 +41,31 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("marks only out-of-scale Voice leading notes without adding a warning row", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = {
+        ...setStepNotes(root.sequencerStore.patch, 0, [53, 61, 63, 69]),
+        scale: {
+          tonic: 0,
+          name: "major",
+          steps: [0, 2, 4, 5, 7, 9, 11],
+          fit: "up",
+        },
+      }
+    })
+    showView("Voice leading")
+    const panel = document.querySelector(".morph-panel") as HTMLElement
+    for (const selector of [".morph-pitches", ".morph-lattice"]) {
+      const warnings = within(
+        panel.querySelector(selector) as HTMLElement,
+      ).getAllByRole("img", { name: "Not in the scale" })
+      expect(
+        warnings.map((icon) => icon.closest(".text-error")?.textContent),
+      ).toEqual(["C#4", "D#4"])
+    }
+    expect(panel.querySelector("p.text-error")).toBeNull()
+  })
   it("keeps Hear change beside the chord in both Radar headings", () => {
     setup()
     fireEvent.click(pad(1))
