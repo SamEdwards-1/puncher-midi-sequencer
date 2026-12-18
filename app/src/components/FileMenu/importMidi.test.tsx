@@ -138,6 +138,23 @@ beforeEach(() => {
 })
 
 describe("importing MIDI", () => {
+  it("keeps planning feedback in the footer so pitch changes cannot add a row above the preview", async () => {
+    setup()
+    await openImport()
+    const plan = vi
+      .spyOn(MidiImportSession.prototype, "plan")
+      .mockImplementationOnce(() => new Promise(() => {}))
+    try {
+      const low = document.querySelector("[data-note-handle=low]") as Element
+      await interact.keyDown(low, { key: "ArrowUp" })
+      const status = dialog().getByText("Preparing import…")
+      const button = dialog().getByRole("button", { name: "Import" })
+      expect(button.parentElement).toContainElement(status)
+    } finally {
+      plan.mockRestore()
+    }
+  })
+
   it("keeps preview range and note filters fixed while a worker import is applying", async () => {
     setup()
     await openImport()

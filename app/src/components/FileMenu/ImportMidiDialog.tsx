@@ -647,6 +647,20 @@ export const ImportMidiDialog: FC<{
       fill
       footer={
         <>
+          {/* Keep the live region mounted (#303). Planning toggles on every
+              drag update, so use the existing button row to avoid moving the roll. */}
+          <output
+            data-import-status
+            className="min-w-0 flex-1 self-center truncate text-small text-fg-secondary"
+          >
+            {pending || applying
+              ? localized[
+                  applying
+                    ? "sequencer-import-applying"
+                    : "sequencer-import-planning"
+                ]
+              : null}
+          </output>
           <Button type="button" onClick={onClose}>
             <Localized name="sequencer-export-cancel" />
           </Button>
@@ -680,25 +694,12 @@ export const ImportMidiDialog: FC<{
         </>
       }
     >
-      {/* No aria-busy here: a screen reader holds back what changes in a
-          busy container, the status below with it (#303).
-          The one thing that scrolls: see the component's note. */}
+      {/* The one thing that scrolls: see the component’s note. */}
       <div
         data-import-scroll
         className="-me-2 flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto pe-2 text-body text-fg-secondary"
       >
         {error !== null && <p role="alert">{error}</p>}
-        {/* mounted while idle, empty and out of the flow (no gap of its
-            own), so it is listening before its first message (#303) */}
-        <output data-import-status className="empty:absolute">
-          {pending || applying
-            ? localized[
-                applying
-                  ? "sequencer-import-applying"
-                  : "sequencer-import-planning"
-              ]
-            : null}
-        </output>
         <fieldset disabled={applying} className="contents">
           {/* the scale the notes are fitted to, found from them or chosen */}
           <section

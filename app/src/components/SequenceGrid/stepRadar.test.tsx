@@ -41,6 +41,22 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("removes the Chords rail and its reserved space outside Grid", () => {
+    setup()
+    const rail = () => document.querySelector("[data-swatch-toggle]")
+    expect(rail()).toBeInTheDocument()
+    for (const view of ["Pitch classes", "Intervals", "Voice leading"]) {
+      showView(view)
+      expect(rail()).toBeNull()
+      expect(
+        pad(0)
+          .closest<HTMLElement>("[data-grid-scroller]")
+          ?.style.getPropertyValue("--swatch-space"),
+      ).toBe("0px")
+    }
+    showView("Grid")
+    expect(rail()).toBeInTheDocument()
+  })
   it("marks only out-of-scale Voice leading notes without adding a warning row", () => {
     const root = setup()
     act(() => {
