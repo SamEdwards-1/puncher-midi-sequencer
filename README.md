@@ -751,16 +751,45 @@ with them, and how long each took to post, to play, and waiting in between.
 
 ### Releases
 
-Merging to main doesn't change the live site. Netlify publishes the `release`
-branch, and publishing a GitHub release moves that branch to the release's tag
-(`.github/workflows/release.yml`), so a release is made with, say:
+Use **Actions → Release → Run workflow** on main for stable releases.
+Review the changes since the latest stable tag and decide whether someone
+could learn a new musical workflow by watching it. Version numbers don't decide.
+
+- **true** for a new tool or a substantial change worth demonstrating. Before
+  publishing, have the release agent capture the feature from the running app,
+  inspect the result and commit a PNG or a silent MP4/WebM in
+  `site/public/showcase/`. Update `site/content/showcase.json` with the target
+  tag, filename, dimensions, guide slug and section ID, plus a headline,
+  description and media alternative in every site language. Review the
+  homepage at `/#showcase` and merge the changes to main first.
+- **false** for licensing, packaging, internal changes and routine fixes.
+  Keep the existing feature, its original tag and its media unchanged.
+
+For example, capture the v1.1.0 progression dialog and check a subsequent
+maintenance release locally from the repository root:
 
 ```bash
-gh release create v1.2.0 --target main --generate-notes
+pnpm verify:shot --width 840 --height 520 --dpr 2 --click "text=File" --click "text=Insert chord progression…" --clip "dialog, [role=dialog]" --wait 1200 --out <scratch>/chords.png
+node scripts/check-showcase.mjs v1.1.2 false v1.1.1
+pnpm --dir site test
 ```
 
-The tag has to be on main, and a pre-release is tagged but not deployed. To
-roll back, run the Release workflow from the Actions tab with an older tag.
+Enter a new tag such as `v1.2.0` and the `merits_showcase` decision. The workflow
+checks the capture against the previous stable release, scans commits, tests
+and builds the site before creating the GitHub release and moving Netlify's
+`release` branch. Direct GitHub releases bypass these checks and no longer
+deploy automatically. Use **redeploy** with an existing published stable tag
+to retry deployment or roll back. Prereleases stay off production.
+
+### Secret checks
+
+`pnpm install` copies the tracked pre-commit hook into the hooks folder every
+worktree shares. A hook already there is kept as `pre-commit.local` and runs
+first. If you use a custom hooks path, call `node scripts/secrets.mjs` from your own pre-commit
+hook. Run `pnpm secrets` to scan staged changes manually. The first scan
+downloads a pinned Gitleaks archive from GitHub and verifies its SHA-256.
+CI also checks incoming commit history. Remove flagged credentials before
+committing and rotate any that have already been exposed.
 
 ### Themes
 
@@ -832,3 +861,13 @@ VS Code theme is kept beside it as `<id>.vscode.json`, so
 to the layout, say. It gathers the brights afresh first, and draws the
 default themes' jumps and collisions in `styles.css` from them too. A test
 fails until that has been done.
+
+## License
+
+Copyright © 2026 Sam Edwards. All rights reserved. PUNCHER is proprietary: the
+source is public to read, not open source. [LICENSE](LICENSE) has the terms,
+and what you make with PUNCHER is yours. `pnpm build:publish` puts it in every
+release as `/LICENSE.txt` and `/edit/LICENSE.txt`.
+
+The open-source parts PUNCHER includes keep their own licences, listed in
+[THIRD-PARTY-NOTICES.txt](app/public/THIRD-PARTY-NOTICES.txt).

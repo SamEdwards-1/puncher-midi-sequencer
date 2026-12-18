@@ -35,6 +35,27 @@ const pickerAccepts = (extension: string) =>
   extension.length <= 16 && /^\.[a-z0-9+]+(\.[a-z0-9+]+)*$/i.test(extension)
 
 describe("pattern files", () => {
+  it("clears stale voice scales when loading a pattern saved following the sequence, but keeps them for legacy files", () => {
+    const target = createDefaultPatch()
+    const scale = {
+      name: "major",
+      tonic: 0,
+      steps: [0, 2, 4, 5, 7, 9, 11],
+      fit: "up" as const,
+    }
+    target.voices[0].scale = scale
+    const source = createPatternsFile(patterned())
+    const load = (version: number) => {
+      const parsed = parsePatternsFile(
+        serializePatterns({ ...source, version }),
+      )
+      if (!parsed.ok) throw new Error(parsed.error)
+      return setPatterns(target, parsed.voices).voices[0]
+    }
+    expect(load(4).scale).toEqual(scale)
+    expect(load(5)).not.toHaveProperty("scale")
+  })
+
   it("use extensions the browser's file pickers accept", () => {
     expect(pickerAccepts(PATTERNS_EXTENSION)).toBe(true)
     expect(pickerAccepts(FILE_EXTENSION)).toBe(true)

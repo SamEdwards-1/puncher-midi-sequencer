@@ -26,6 +26,7 @@ import {
 } from "react"
 import { useShowModulation } from "../../actions/modulation"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { usePatch, usePatchSelector } from "../../hooks/usePatch"
 import { useSelectedStep } from "../../hooks/useSequencerView"
 import {
@@ -46,7 +47,7 @@ import { modulationTargetLabel, modulationValueLabel } from "./labels"
 // is drawn inside the box: the gear sits 2px under the top of the strip's
 // scrolling panel, which clips anything outside it.
 const GEAR =
-  "flex size-6 flex-none items-center justify-center ds-round-ring rounded-control transition-opacity duration-100 [--midiseq-ring-gap:-2px] hover:bg-highlight"
+  "flex flex-none items-center justify-center ds-round-ring rounded-control transition-opacity duration-100 [--midiseq-ring-gap:-2px]"
 
 /**
  * A gear in line after its control's name (StripRow). The name's line is
@@ -228,12 +229,11 @@ export const ModulationButton: FC<{
             : { color: modulatedGearColour(blocked !== undefined) }
         }
         className={cn(
-          // blocked, it is the gear without its hover, faded; big, in a
-          // sheet's row (the Presets list on a phone), 44 px, not 24
-          (blocked === undefined
-            ? GEAR
-            : GEAR.replace("hover:bg-highlight", "cursor-not-allowed")
-          ).replace("size-6", big ? "size-11" : "size-6"),
+          GEAR,
+          big ? "size-11" : "size-6",
+          blocked === undefined
+            ? "hover:bg-background hover:bg-[linear-gradient(var(--midiseq-highlight),var(--midiseq-highlight))]"
+            : "cursor-not-allowed",
           modulation === undefined &&
             (blocked === undefined
               ? "text-fg-tertiary hover:text-fg"
@@ -284,6 +284,7 @@ const ModulationPopover: FC<{
   const { editModulation, removeModulation } = usePatchEditor()
   const showModulation = useShowModulation()
   const [step] = useSelectedStep()
+  useFeatureOpen("modulation")
   const popup = useRef<HTMLDivElement>(null)
   // the changes made while it is open count as one edit
   const editTracked = useRef(false)

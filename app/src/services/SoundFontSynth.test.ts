@@ -156,6 +156,16 @@ describe("SoundFontSynth", () => {
     expect(synth.noteOn).toHaveBeenCalledWith(0, 60, 100, { time: 10.15 })
   })
 
+  it("plays on time when the synth's clock has fallen behind the audio clock", async () => {
+    const { sound, synth } = await setup()
+    synth.clockLag = () => 0.15
+
+    sound.send([0x90, 60, 100], 1500)
+    expect(synth.noteOn.mock.calls[0][3].time).toBeCloseTo(10.35)
+    sound.send([0x80, 60, 0], 1700)
+    expect(synth.noteOff.mock.calls[0][2].time).toBeCloseTo(10.55)
+  })
+
   it("sets a voice's instrument by channel", async () => {
     const { sound, synth } = await setup()
     sound.setProgram(3, 42)

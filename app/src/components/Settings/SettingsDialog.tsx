@@ -8,7 +8,11 @@ import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useImportSettings } from "../../hooks/useImportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
-import { useSettings } from "../../hooks/useSettings"
+import {
+  useAvatarAnimation,
+  useSettings,
+  useStepAvatars,
+} from "../../hooks/useSettings"
 import { useStores } from "../../hooks/useStores"
 import {
   LANGUAGE_NAMES,
@@ -111,6 +115,8 @@ const GeneralSettings: FC = () => {
 // ones the mode can reach are shown.
 const ThemeSettings: FC = () => {
   const { themeChoice, setThemeChoice } = useSettings()
+  const [avatars, setAvatars] = useStepAvatars()
+  const [animate, setAnimation] = useAvatarAnimation()
   const localized = useLocalization()
   const { mode } = themeChoice
 
@@ -163,6 +169,17 @@ const ThemeSettings: FC = () => {
       )}
       {mode !== "light" && picker("dark")}
       {mode !== "dark" && picker("light")}
+      <Checkbox
+        label={localized["sequencer-step-avatars"]}
+        checked={avatars}
+        onChange={setAvatars}
+      />
+      <Checkbox
+        label={localized["sequencer-avatar-animate"]}
+        checked={animate}
+        disabled={!avatars}
+        onChange={setAnimation}
+      />
     </div>
   )
 }
@@ -283,6 +300,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <Dialog
+      feature={`settings_${tab}`}
       title={localized["sequencer-settings"]}
       closeLabel={localized["sequencer-settings-close"]}
       onClose={onClose}

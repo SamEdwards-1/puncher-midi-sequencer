@@ -1,9 +1,9 @@
 import { PatchJSON, parseFile } from "@midiseq/core"
-import file from "../assets/patches/bitter-flare.midiseq.json"
+import file from "../assets/patches/afterglow.midiseq.json"
 
 /**
  * The patch the app opens with the first time, before anything has been
- * saved or kept: Bitter Flare, read as any file is, so it is brought up to
+ * saved or kept: Afterglow, read as any file is, so it is brought up to
  * date as the format moves on.
  */
 export const firstPatch = (): PatchJSON => {

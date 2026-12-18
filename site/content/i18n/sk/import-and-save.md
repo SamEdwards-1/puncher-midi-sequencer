@@ -7,7 +7,7 @@ order: 13
 
 ## Uloženie upraviteľného patchu {#patch-files}
 
-**Súbor → Uložiť** zapíše súbor `.midiseq.json`. V Chrome a Edge môže uloženie zapísať späť do súboru, ktorý ste otvorili; ostatné prehliadače stiahnu kópiu. **Uložiť ako** vytvorí samostatný súbor.
+**Súbor → Uložiť** zapíše súbor `.midiseq.json`. V Chrome a Edge môže uloženie zapísať späť do súboru, ktorý ste otvorili; ostatné prehliadače stiahnu kópiu. **Uložiť ako** navrhne kópiu s jedným slovom navyše, napríklad `Bitter Flare Prism.midiseq.json`. Názov patchu sa nezmení.
 
 Prehliadač každých desať sekúnd uloží pracovnú kópiu. Nový, Otvoriť aj zatvorenie karty upozornia na neuložené zmeny. Čokoľvek si chcete ponechať mimo tohto prehliadača, uložte do súboru patchu.
 

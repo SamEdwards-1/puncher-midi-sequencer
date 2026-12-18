@@ -7,7 +7,7 @@ order: 13
 
 ## Enregistrer un patch modifiable {#patch-files}
 
-**Fichier → Enregistrer** écrit un fichier `.midiseq.json`. Dans Chrome et Edge, l’enregistrement peut réécrire le fichier que vous avez ouvert ; les autres navigateurs téléchargent une copie. **Enregistrer sous** crée un fichier distinct.
+**Fichier → Enregistrer** écrit un fichier `.midiseq.json`. Dans Chrome et Edge, l’enregistrement peut réécrire le fichier que vous avez ouvert ; les autres navigateurs téléchargent une copie. **Enregistrer sous** propose une copie dont le nom comporte un mot de plus, par exemple `Bitter Flare Prism.midiseq.json`. Le nom du patch ne change pas.
 
 Le navigateur garde une copie de travail toutes les dix secondes. Nouveau, Ouvrir et la fermeture de l’onglet vous avertissent en cas de modifications non enregistrées. Enregistrez un fichier de patch pour tout ce que vous voulez garder en dehors de ce navigateur.
 

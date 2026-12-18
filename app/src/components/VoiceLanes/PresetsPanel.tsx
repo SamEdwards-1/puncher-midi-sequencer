@@ -12,6 +12,7 @@ import {
 } from "react"
 import { flushSync } from "react-dom"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import {
   usePresetPreview,
   useSelectedDotsOf,
@@ -81,6 +82,7 @@ export const PresetsPanel: FC<{
   const editor = usePatchEditor()
   const localized = useLocalization()
   const format = useFormat()
+  useFeatureOpen("rhythm_presets")
   const panel = useRef<HTMLDivElement>(null)
   // A press on the voice's dots, or anywhere in its lane but a control,
   // leaves it open: either may start a box selecting dots for it.

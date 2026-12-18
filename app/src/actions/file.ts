@@ -3,6 +3,7 @@ import {
   createFile,
   createPatternsFile,
   FILE_EXTENSION,
+  generatePatchNoun,
   MIDI_EXTENSION,
   MidiExportOptions,
   PATTERNS_EXTENSION,
@@ -274,7 +275,7 @@ export function useFileActions() {
       const name = await attempt("save the patch", () =>
         fileService.saveAs(
           text,
-          nameFor(sequencerStore.fileName, sequencerStore.patch.name),
+          `${exportBaseNameFor(sequencerStore.fileName, sequencerStore.patch.name)} ${generatePatchNoun()}${FILE_EXTENSION}`,
         ),
       )
       saved(name, "save_as")

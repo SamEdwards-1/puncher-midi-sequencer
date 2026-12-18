@@ -175,6 +175,7 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
 
   return (
     <Dialog
+      feature="chord_progression"
       title={localized["sequencer-chord-import-title"]}
       closeLabel={localized["sequencer-export-cancel"]}
       onClose={onClose}

@@ -7,6 +7,7 @@ import {
 } from "@midiseq/core"
 import { FC, ReactNode, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES, scaleLabel } from "../../theory/scales"
 import { ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
@@ -85,6 +86,7 @@ export const SequenceSummary: FC<{ end: ReactNode }> = ({ end }) => {
   const localized = useLocalization()
   const format = useFormat()
   const [open, setOpen] = useState(false)
+  useFeatureOpen("sequence_settings", open)
   const button = useRef<HTMLButtonElement>(null)
 
   const loop =

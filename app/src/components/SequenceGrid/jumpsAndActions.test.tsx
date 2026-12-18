@@ -374,6 +374,17 @@ describe("preview on click", () => {
 })
 
 describe("action buttons", () => {
+  it("shows the compact action icons alongside all four full-size labels", () => {
+    setup()
+    const row = within(
+      document.querySelector("[data-action-buttons]") as HTMLElement,
+    )
+    for (const name of ["Hold", "Sync", "Flip", "Transpose"]) {
+      const button = row.getByRole("button", { name })
+      expect(button).toHaveTextContent(name)
+      expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
+    }
+  })
   it("holds an action while the button is down", () => {
     setup()
     const hold = grid().getByRole("button", { name: "Hold" })

@@ -28,7 +28,7 @@ import { DEFAULT_ACCENT_AMOUNT, playedVelocity } from "../entities/velocity"
 import { createActions, RENDER_BUDGET } from "./contract"
 import { initialDirectionState, nextStep } from "./direction"
 import { EngineEvent } from "./events"
-import { evalJumpRule } from "./jumpRules"
+import { jumpPasses } from "./jumpRules"
 import { loopEndIndex, playableSteps, positionOf, viewIndex } from "./loopRange"
 import { scaleModValue, sequencerModValues } from "./modOuts"
 import { evalCondition, evalProbability } from "./patternConditions"
@@ -121,7 +121,7 @@ type Candidate = {
 
 /**
  * Turns a patch into timestamped MIDI events. Works in floating-point beats so
- * the golden-ratio paces stay exact, and keeps all of its mutable state in a
+ * triplet paces stay on the beat, and keeps all of its mutable state in a
  * runtime object so a render is a pure function of (patch, runtime, rng).
  */
 export class Engine {
@@ -531,10 +531,7 @@ export class Engine {
 
     const visitCount = runtime.jumpCounts[runtime.position] ?? 0
     runtime.jumpCounts[runtime.position] = visitCount + 1
-    // as a dot's: the roll, then the rule
-    const passed =
-      evalProbability(jump.probability, this.rng) &&
-      evalJumpRule(jump.rule, visitCount)
+    const passed = jumpPasses(jump, visitCount, this.rng)
 
     if (passed) {
       return toward(jump.dest)
@@ -805,7 +802,7 @@ export class Engine {
       beat,
     )
     const note = voicedNote(
-      scale,
+      voice.scale ?? scale,
       picked.note,
       voice.transposeAmt + (transposing ? transposeAmt : 0),
       voice.transposeFit,

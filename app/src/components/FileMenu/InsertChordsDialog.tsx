@@ -1,16 +1,13 @@
-import { FC, lazy, Suspense } from "react"
+import { FC } from "react"
+import { lazyPart } from "../ui/lazyPart"
 
-const ChordProgressionDialog = lazy(() =>
-  import("./ChordProgressionDialog").then(({ ChordProgressionDialog }) => ({
-    default: ChordProgressionDialog,
-  })),
+const ChordProgressionDialog = lazyPart(() =>
+  import("./ChordProgressionDialog").then(
+    ({ ChordProgressionDialog }) => ChordProgressionDialog,
+  ),
 )
 
 export const InsertChordsDialog: FC<{
   open: boolean
   onClose: () => void
-}> = ({ open, onClose }) => (
-  <Suspense fallback={null}>
-    {open && <ChordProgressionDialog onClose={onClose} />}
-  </Suspense>
-)
+}> = ({ open, onClose }) => open && <ChordProgressionDialog onClose={onClose} />

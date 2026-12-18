@@ -33,15 +33,19 @@ const scroll = () => {
 
 // jsdom lays nothing out, so the column is given a height: 800, from 100 to
 // 900 down the window. Given no width, the grid uses 85px-wide steps, 6 px
-// apart, and breathes 42 px above and below them.
+// apart, with a 42 px header and 16 px between the pads and each row.
 const COLUMN = { top: 100, height: 800 }
 const PHI = 1.618034
 const layerAtWidth = (width: number, columns: number, rows: number) =>
   ((width - (columns - 1) * 6) / columns / PHI) * rows +
   (rows - 1) * 6 +
   42 +
+  16 +
   16
 const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
+// Voice leading's wheel at its smallest, 23rem, and the room round it: the
+// least the four views' shared height can be
+const SHARED = 23 * 16 + 42 + 16 + 16
 // the view under the sequence row, which jsdom gives no height
 const VIEW = COLUMN.height
 
@@ -69,6 +73,7 @@ const show = (
   })
   rootStore.sequencerStore.patch = patch
   render(<App rootStore={rootStore} />)
+  return rootStore
 }
 
 afterEach(() => {
@@ -118,6 +123,53 @@ describe("the centre column", () => {
 })
 
 describe("the room round the grid", () => {
+  it("reserves the same Chords width for the grid and actions and extends the rail through the actions", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.firstElementChild?.hasAttribute("data-action-buttons")
+          ? 52
+          : 0
+      },
+    )
+    show({ ...createDefaultPatch(), size: 16 }, 1200)
+    const actions = scroller().querySelector(
+      "[data-action-buttons]",
+    )?.parentElement
+    const toggle = screen.getByRole("button", { name: "Chords" })
+    fireEvent.click(toggle)
+    expect(scroller().style.getPropertyValue("--swatch-space")).toBe("224px")
+    expect(actions?.style.marginRight).toBe("var(--swatch-space)")
+    expect(frame().style.marginRight).toBe("var(--swatch-space)")
+    expect(toggle.closest("aside")?.style.bottom).toBe("-52px")
+    fireEvent.click(toggle)
+    expect(scroller().style.getPropertyValue("--swatch-space")).toBe("32px")
+  })
+  it("keeps the view tabs instead of duplicate action icons after scrolling back up in Intervals", () => {
+    show({ ...createDefaultPatch(), size: 16 }, 1200)
+    const tabs = screen.getByRole("tablist", { name: "Step view" })
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Intervals" }))
+    const actions = scroller().querySelector("[data-action-buttons]")
+      ?.parentElement as HTMLElement
+    // The chart and the row beneath it move together without resizing.
+    const bottom = () => 500 - scroller().scrollTop
+    vi.spyOn(frame(), "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, bottom() - 400, 1200, 400),
+    )
+    vi.spyOn(actions, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, bottom(), 1200, 60),
+    )
+    scroller().scrollTop = 600
+    scroll()
+    scroller().scrollTop = 0
+    scroll()
+    expect(tabs).toBeVisible()
+    expect(frame().querySelector("[data-action-icons]")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    )
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Grid" }))
+  })
+
   it("preserves eight columns for 64 steps even in a narrow panel", () => {
     show({ ...createDefaultPatch(), size: 64 }, 400)
     const grid = screen.getByRole("button", { name: stepName(1) })
@@ -143,8 +195,36 @@ describe("the room round the grid", () => {
     const step = (name: string) =>
       Number(css.match(new RegExp(`--midiseq-space-${name}:\\s*(\\d+)px`))?.[1])
     expect(GRID_GAP).toBe(step("group"))
-    expect(GRID_BREATHING).toBe(step("grid"))
+    expect(GRID_BREATHING).toBe(step("grid") + step("panel"))
     expect(GRID_BREATHING_BELOW).toBe(step("panel"))
+  })
+
+  it("keeps one height from view to view, and as the step count changes", () => {
+    const rootStore = show({ ...createDefaultPatch(), size: 16 }, 800)
+    const views = ["Grid", "Pitch classes", "Intervals", "Voice leading"]
+    const heights = () =>
+      views.map((name) => {
+        fireEvent.click(screen.getByRole("tab", { name }))
+        return (frame().parentElement as HTMLElement).style.height
+      })
+    const resize = (size: number) =>
+      act(() => {
+        rootStore.sequencerStore.patch = {
+          ...rootStore.sequencerStore.patch,
+          size,
+        }
+      })
+    const all = (height: number) => views.map(() => `${height}px`)
+
+    expect(heights()).toEqual(all(SHARED))
+    // 64 steps need more than the wheel, so they set it for every view,
+    // though the change is made from Voice leading
+    resize(64)
+    expect(heights()).toEqual(all(layerAtWidth(8 * 85 + 7 * 6, 8, 8)))
+    resize(4)
+    expect(heights()).toEqual(all(SHARED))
+    // the view outlives the app, so the next test would open on this one
+    fireEvent.click(screen.getByRole("tab", { name: "Grid" }))
   })
 
   describe("left to the editors under it", () => {
@@ -171,9 +251,9 @@ describe("the room round the grid", () => {
     it("starts the grid no taller than leaves them all in view", () => {
       // as wide as gives it 60% of the column, 480
       show({ ...createDefaultPatch(), size: 4 }, 1200)
-      measure(400)
+      measure(340)
       expect(frame().style.getPropertyValue("--grid-height")).toBe(
-        `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 400px - var(--grid-scroll))`,
+        `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 460px - var(--grid-scroll))`,
       )
     })
 
@@ -185,12 +265,12 @@ describe("the room round the grid", () => {
       )
     })
 
-    it("never starts the grid under its smallest", () => {
+    it("never starts the grid under the height its four views share", () => {
       show({ ...createDefaultPatch(), size: 4 }, 1200)
       const smallest = layerAtWidth(2 * 85 + 6, 2, 2)
       measure(780)
       expect(frame().style.getPropertyValue("--grid-height")).toBe(
-        `max(${smallest}px, ${smallest}px - var(--grid-scroll))`,
+        `max(${smallest}px, ${SHARED}px - var(--grid-scroll))`,
       )
     })
   })
