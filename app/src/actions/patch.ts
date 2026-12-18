@@ -5,7 +5,6 @@ import {
   ChordImportOptions,
   clearStep,
   deleteCustomPreset,
-  deleteSteps,
   EnvelopeJSON,
   EnvelopeValues,
   editPattern,
@@ -27,6 +26,7 @@ import {
   removeEnvelope,
   removeModulation,
   removeStepNote,
+  removeSteps,
   ScaleJSON,
   StepClip,
   StepJSON,
@@ -456,12 +456,18 @@ export function usePatchEditor() {
       },
       [apply, recorder, sequencerStore, showGridEdit],
     ),
-    // each of the steps taken out, as one undo entry
-    deleteSteps: useCallback(
+    // What Delete does (core `removeSteps`): the run at the end cleared, the
+    // others taken out and the sequence shortened, as one undo entry.
+    removeSteps: useCallback(
       (steps: readonly number[]) => {
         recorder.setRecording(false)
-        apply(deleteSteps(sequencerStore.patch, steps))
-        showGridEdit("delete", Math.min(...steps))
+        const before = sequencerStore.patch.size
+        apply(removeSteps(sequencerStore.patch, steps))
+        if (sequencerStore.patch.size === before) {
+          showGridEdit("clear", Math.min(...steps), { steps })
+        } else {
+          showGridEdit("delete", Math.min(...steps))
+        }
       },
       [apply, recorder, sequencerStore, showGridEdit],
     ),

@@ -25,6 +25,7 @@ import {
   removeEnvelope,
   removeModulation,
   removeStepNote,
+  removeSteps,
   setDotVelocity,
   setJump,
   setModOut,
@@ -727,5 +728,64 @@ describe("modulation commands", () => {
     }
     const patch = setModulation(setModulation(modulated(), sequencer), sync)
     expect(clearPatch(patch).modulations).toEqual([sequencer, sync])
+  })
+})
+
+describe("removeSteps (the Delete key)", () => {
+  // 16 steps, step n holding note 60 + n
+  const sixteen = () => {
+    let patch = { ...createDefaultPatch(), size: 16 }
+    for (let step = 0; step < 16; step++) {
+      patch = setStepNotes(patch, step, [60 + step])
+    }
+    return patch
+  }
+  const held = (patch: ReturnType<typeof createDefaultPatch>) =>
+    patch.steps.slice(0, patch.size).map((step) => step.notes[0] ?? null)
+
+  it("clears steps at the end and keeps the length", () => {
+    const next = removeSteps(sixteen(), [14, 15])
+    expect(next.size).toBe(16)
+    expect(held(next).slice(12)).toEqual([72, 73, null, null])
+  })
+
+  it("removes steps elsewhere and shortens the sequence", () => {
+    const next = removeSteps(sixteen(), [4, 5])
+    expect(next.size).toBe(14)
+    expect(held(next).slice(3, 7)).toEqual([63, 66, 67, 68])
+  })
+
+  it("clears the run at the end and removes the rest", () => {
+    const next = removeSteps(sixteen(), [4, 14, 15])
+    expect(next.size).toBe(15)
+    expect(held(next).slice(12)).toEqual([73, null, null])
+    expect(held(next)[4]).toBe(65)
+  })
+
+  it("only clears when every step is selected", () => {
+    const next = removeSteps(
+      sixteen(),
+      Array.from({ length: 16 }, (_, i) => i),
+    )
+    expect(next.size).toBe(16)
+    expect(held(next).every((note) => note === null)).toBe(true)
+  })
+
+  it("keeps a gap before the last step a removal, not a clear", () => {
+    const next = removeSteps(sixteen(), [13, 14])
+    expect(next.size).toBe(14)
+    expect(held(next).slice(12)).toEqual([72, 75])
+  })
+
+  it("pulls a custom loop's end in with the shorter sequence", () => {
+    const patch = { ...sixteen(), loop: { mode: "custom" as const, end: 15 } }
+    expect(removeSteps(patch, [2, 3]).loop.end).toBe(13)
+  })
+
+  it("moves steps stored past the size back without losing them", () => {
+    const patch = setStepNotes({ ...sixteen(), size: 8 }, 10, [99])
+    const next = removeSteps(patch, [1])
+    expect(next.size).toBe(7)
+    expect(next.steps[9].notes).toEqual([99])
   })
 })

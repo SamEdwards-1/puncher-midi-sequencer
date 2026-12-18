@@ -6,6 +6,7 @@ import {
   playRound,
 } from "@midiseq/core"
 import {
+  BATCH_CHUNK,
   BatchPatchSender,
   BatchResultReader,
   continueBatch,
@@ -265,7 +266,7 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
         mode: "round",
         from: job.from,
         accentAmount,
-        budget: 256,
+        budget: BATCH_CHUNK,
       })
       const packet = prepared.buffer
       reader = new BatchResultReader(prepared.identity, "preview")

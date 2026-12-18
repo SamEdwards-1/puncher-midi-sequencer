@@ -78,9 +78,9 @@ Right-click a step, or long-press it on a touch screen, to open the step menu. A
 
 - **Copy** takes the steps in sequence order. **Paste** puts a copied group in at the selected step, moving the steps from there on along to make room; a single copied step still replaces the step it is pasted onto. The steps pasted are selected afterward.
 - **Insert before** and **Insert after** make as many empty steps as are selected.
-- **Convert to rest** and **Skip** set each step's state. An empty step that is not a rest has nothing to copy or delete, so those two are off for it.
+- **Convert to rest** and **Skip** set each step's state. An empty step that is not a rest has nothing to copy, so those two are off for it.
 - **Export step as MIDI** writes the step the editor shows as a MIDI file, as [Export Step MIDI](/docs/export) does.
-- **Clear** empties each step, unless every step selected is a rest, which has nothing to clear; **Delete** takes them all out, closing the gaps.
+- **Clear** empties each step, unless every step selected is a rest, which has nothing to clear; **Delete** does what the Delete or Backspace key does with the steps selected: steps in a run reaching the end of the sequence are cleared and stay, and any others are taken out, the later steps moving back to close the gaps and the sequence getting that many steps shorter (selecting every step only clears them).
 
 Each is one undo.
 

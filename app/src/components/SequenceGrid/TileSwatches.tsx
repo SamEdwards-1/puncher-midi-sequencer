@@ -104,6 +104,7 @@ export const TileSwatches = memo(function TileSwatches({
       </h2>
       <div
         id={id}
+        data-chord-list=""
         hidden={!open}
         className="min-h-0 overflow-y-auto overscroll-contain px-2 pb-1"
       >
