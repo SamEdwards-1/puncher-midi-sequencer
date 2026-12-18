@@ -1,4 +1,5 @@
 import { FC, ReactNode, useEffect, useRef } from "react"
+import { type Feature, useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { Button } from "./Button"
 import { cn } from "./cn"
 import { modalOver, popupIn, wrapTab } from "./modal"
@@ -21,6 +22,7 @@ const SHORT_GROWS = "[@media(max-height:30rem)]:flex-none"
  * handful of options.
  */
 export const Dialog: FC<{
+  feature: Feature
   title: string
   closeLabel: string
   onClose: () => void
@@ -41,6 +43,7 @@ export const Dialog: FC<{
   // other on a phone, where side by side would squeeze them (1.4.10)
   stacked?: boolean
 }> = ({
+  feature,
   title,
   closeLabel,
   onClose,
@@ -52,6 +55,7 @@ export const Dialog: FC<{
   fixedHeight = false,
   stacked = false,
 }) => {
+  useFeatureOpen(feature)
   const panel = useRef<HTMLDivElement>(null)
   // the latest, so a parent's new function each render doesn't re-run the
   // effect, which would take the focus back to the panel

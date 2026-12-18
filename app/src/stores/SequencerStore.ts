@@ -5,6 +5,8 @@ import { firstPatch } from "./firstPatch"
 export class SequencerStore {
   // until a kept or opened patch takes its place
   patch: PatchJSON = firstPatch()
+  // First-load detection runs once, even if the phone remounts the grid.
+  initialScaleHandled = false
   // the file this patch came from, and whether it has changed since
   fileName: string | null = null
   isSaved = true

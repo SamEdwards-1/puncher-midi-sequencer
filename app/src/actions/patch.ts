@@ -40,6 +40,7 @@ import {
   setScale,
   setSequencer,
   setStepNote,
+  setStepNotes,
   setStepState,
   setVoice,
   stepCount,
@@ -116,7 +117,10 @@ export function usePatchEditor() {
         apply(importChordProgression(sequencerStore.patch, options))
         landGrid()
         track("chord_progression_import", {
-          progression: options.progression,
+          progression:
+            typeof options.progression === "string"
+              ? options.progression
+              : "custom",
         })
       },
       [apply, recorder, sequencerStore, landGrid],
@@ -292,6 +296,11 @@ export function usePatchEditor() {
     addNote: useCallback(
       (step: number, note: number) =>
         apply(addStepNote(sequencerStore.patch, step, note)),
+      [apply, sequencerStore],
+    ),
+    replaceStepNotes: useCallback(
+      (index: number, notes: number[]) =>
+        apply(setStepNotes(sequencerStore.patch, index, notes)),
       [apply, sequencerStore],
     ),
     editNote: useCallback(

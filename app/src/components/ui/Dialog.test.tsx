@@ -17,6 +17,7 @@ const App = ({ onClose = vi.fn() }: { onClose?: () => void }) => {
       <Button>Toolbar</Button>
       {open && (
         <Dialog
+          feature="audio_export"
           title="Render"
           closeLabel="Cancel"
           onClose={() => {

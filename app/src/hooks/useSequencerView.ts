@@ -15,6 +15,12 @@ import type { View } from "../components/StepEditor/envelopeGeometry"
 
 // View state, kept out of the patch so it is never saved or undone.
 const selectedVoiceAtom = atom<VoiceIndex>(0)
+// Voice leading can preview a voicing without changing the saved step.
+export const voicingPreviewAtom = atom<{
+  index: number
+  source: StepJSON
+  step: StepJSON
+} | null>(null)
 // The step the editor shows, which a click sets. More steps can be selected
 // with it — a run shift-clicked, a block dragged around — and a click that
 // sets the step sets them again, to it alone.

@@ -1,0 +1,246 @@
+/* Reserve the upper and lower edges of each pad for the existing step
+   number, recording target, playhead and jump labels. */
+.midiseq .radar-view {
+  /* Equal thirds on wide screens, with extra room for the pads as the
+     sequence narrows. Both side columns give up the same amount. */
+  --radar-columns: minmax(0, 1fr) clamp(33.333%, 34rem, 48%) minmax(0, 1fr);
+  --radar-ink: oklch(from var(--midiseq-fg) l 0.12 210);
+  width: 100%;
+  padding: 0 var(--midiseq-space-panel) var(--midiseq-space-panel);
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+.midiseq .radar-view[data-lens="interval"] {
+  --radar-ink: oklch(from var(--midiseq-fg) l 0.13 300);
+}
+.midiseq .radar-view[data-lens="motion"] {
+  --radar-ink: oklch(from var(--midiseq-fg) l 0.12 165);
+  padding-bottom: var(--midiseq-space-strip);
+}
+.midiseq .radar-view[data-lens="motion"] .radar-layout {
+  display: block;
+}
+.radar-detail p {
+  margin-block: 0;
+}
+.radar-detail svg {
+  direction: ltr;
+}
+.radar-detail .motion-summary { margin-block: 0.5rem; }
+.radar-orbit .motion-trace, .radar-orbit .motion-point-selected { stroke: var(--radar-ink); }
+.radar-orbit .motion-point:not(.motion-point-selected) { fill: var(--radar-ink); }
+.radar-detail .motion-rise { color: var(--radar-ink); }
+.radar-detail .motion-fall { color: var(--midiseq-step-ring); }
+@media (min-width: 768px) and (max-width: 840px) {
+  .step-view-heading .step-view-tabs > button {
+    padding-inline: var(--midiseq-space-label);
+  }
+}
+.step-view-mobile .step-view-tabs {
+  width: 100%;
+  flex-wrap: wrap;
+}
+@media (max-width: 440px) {
+  .step-view-mobile .step-view-tabs > button {
+    padding-inline: 0.28rem;
+  }
+}
+@media (max-width: 384px) {
+  .step-view-mobile {
+    padding-inline: var(--midiseq-space-panel);
+  }
+}
+.radar-view [dir="ltr"] {
+  min-width: 0;
+}
+.radar-layout {
+  --radar-height: clamp(21rem, 42vh, 24rem);
+  display: grid;
+  grid-template-columns: var(--radar-columns);
+  grid-template-areas: "heading pads plot" "info pads plot";
+  grid-template-rows: auto 1fr;
+  gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
+  align-items: start;
+}
+.radar-layout > .radar-heading { grid-area: heading; max-width: 27rem; }
+.radar-info {
+  grid-area: info;
+  max-width: 27rem;
+  display: grid;
+  gap: var(--midiseq-space-strip);
+  min-width: 0;
+  font-size: .75rem;
+}
+.radar-plot {
+  grid-area: plot;
+  width: min(100%, 19rem);
+  aspect-ratio: 1;
+  justify-self: center;
+  align-self: center;
+  direction: ltr;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .radar-plot > svg { animation: radar-reveal 280ms cubic-bezier(.2, 0, 0, 1); }
+  .radar-plot .interval-shape { transition: d 220ms cubic-bezier(.2, 0, 0, 1); }
+  .radar-plot circle { transition: cx 220ms cubic-bezier(.2, 0, 0, 1), cy 220ms cubic-bezier(.2, 0, 0, 1); }
+  .radar-plot :is(.interval-focus, [data-order], [data-occupied="true"] > circle) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: radar-reveal 160ms ease-out;
+  }
+}
+@keyframes radar-reveal {
+  from { transform: scale(.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.radar-pads {
+  --pad-gap: var(--midiseq-space-group);
+  grid-area: pads;
+  direction: ltr;
+  display: grid;
+  gap: var(--pad-gap);
+  width: 100%;
+  justify-self: center;
+}
+.radar-detail {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--midiseq-space-panel);
+  border-radius: 10px;
+  background: var(--midiseq-background-dark);
+  color: var(--midiseq-fg);
+  box-shadow: inset 0 0 0 1px var(--midiseq-highlight);
+}
+.midiseq .radar-pads .ds-step[data-fluid="true"] {
+  container-type: inline-size;
+  height: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.midiseq .radar-view .ds-step[data-state="normal"][data-has-notes="true"]:not([data-playing="true"]) {
+  --step-fill: var(--midiseq-background-secondary);
+  color: var(--midiseq-fg);
+}
+.midiseq .radar-pads .ds-step[data-match="true"]:not([data-recording-target="true"]) {
+  --step-edge: var(--radar-ink);
+}
+.radar-annotation {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font: 600 0.9rem/1.2 var(--midiseq-font);
+}
+.radar-mini {
+  position: absolute;
+  width: auto;
+  height: 86%;
+  max-width: 54%;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  aspect-ratio: 1;
+}
+.radar-mini svg {
+  overflow: visible;
+}
+.radar-name {
+  position: absolute;
+  bottom: 10%;
+  left: 7%;
+  max-width: 43%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.radar-match {
+  position: absolute;
+  left: 2.45rem;
+  top: 7%;
+}
+.radar-pads .ds-step:is([data-jump-source],[data-jump-dest]) .radar-mini {
+  width: 39%;
+  right: 13%;
+}
+.radar-orbit { min-width: 0; }
+.radar-orbit .radar-name { left: 4%; width: 92%; max-width: none; font-size: 0.75rem; }
+.radar-orbit .ds-step-jump-destinations { bottom: auto; top: 15%; }
+.radar-orbit .ds-step-jump-source + .ds-step-jump-destinations { top: 42%; }
+@container (max-width: 24rem) {
+  .midiseq .radar-orbit .motion-pad .ds-step {
+    min-height: min(13cqw, 2.75rem);
+  }
+  .radar-orbit .ds-step-label { --step-number-size: 0.8rem; top: 15%; left: 10%; }
+  .radar-orbit .radar-name { left: 1%; width: 98%; font-size: 0.6875rem; letter-spacing: -0.02em; }
+}
+@container (width < 61rem) {
+  .radar-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 35%);
+    grid-template-areas: "pads heading" "pads info" "pads plot";
+    grid-template-rows: auto auto 1fr;
+  }
+  .radar-plot { max-width: 14rem; }
+}
+@container (width < 42rem) {
+  .radar-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "pads" "heading" "info" "plot";
+    grid-template-rows: auto;
+    max-width: 27rem;
+    margin-inline: auto;
+  }
+  .radar-pads { --radar-height: 17rem; }
+}
+@container (max-width: 48rem) {
+  .radar-detail { width: min(100%, 27rem); justify-self: center; }
+}
+@container (max-width: 8rem) {
+  .radar-pads .ds-step .ds-step-label { --step-number-size: 0.76rem; left: 6%; top: 7%; }
+  .radar-name { font-size: 0.73rem; bottom: 6%; }
+  .radar-match { left: 1.55rem; top: 3%; }
+  .radar-mini { width: 52%; height: 78%; right: 4%; top: 44%; }
+}
+@container (max-width: 4.4rem) {
+  .radar-name { display: none; }
+  .radar-mini { width: 55%; height: 64%; top: 63%; right: 12%; }
+  .radar-match { left: auto; right: 8%; }
+  .radar-pads .ds-step[data-jump-dest] .radar-mini { display: none; }
+}
+
+/* === SHARED HEIGHT ===
+   The frame gives every view the same height (SequenceGrid.tsx), and
+   --view-body is what is left of it for a view's contents. Charts and pads
+   fill it. Text that runs longer, in a narrow window or a long language,
+   scrolls in its own column: nothing here may push the height out. */
+[data-shared-height="true"] .radar-view { padding-block: 0; }
+[data-shared-height="true"] .radar-layout {
+  --radar-height: var(--view-body);
+  height: var(--view-body);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+[data-shared-height="true"] .radar-pads { align-self: center; }
+[data-shared-height="true"] .radar-info { max-height: 100%; overflow-y: auto; }
+[data-shared-height="true"] .radar-plot {
+  height: 100%;
+  max-height: 19rem;
+  aspect-ratio: auto;
+}
+[data-shared-height="true"] .radar-plot > svg { width: 100%; height: 100%; }
+[data-shared-height="true"] .radar-orbit { height: 100%; }
+[data-shared-height="true"] .motion-radar {
+  --wheel-size: min(var(--view-body), 57cqw);
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+[data-shared-height="true"] .motion-orbit { align-self: center; }
+[data-shared-height="true"] :is(.morph-panel, .motion-detail) {
+  max-height: 100%;
+  overflow-y: auto;
+}
+@container (width < 61rem) {
+  [data-shared-height="true"] .radar-layout {
+    grid-template-rows: auto fit-content(50%) minmax(0, 1fr);
+  }
+  [data-shared-height="true"] .motion-radar {
+    grid-template-rows: auto minmax(0, 1fr) fit-content(55%);
+  }
+}

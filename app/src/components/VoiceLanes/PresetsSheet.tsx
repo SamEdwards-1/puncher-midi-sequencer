@@ -1,6 +1,7 @@
 import { VoiceIndex } from "@midiseq/core"
 import { FC, useId, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { useSelectedDotsOf } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ModulatedControl } from "../Modulation/ModulatedField"
@@ -52,6 +53,8 @@ export const PresetsSheet: FC<{
   const editor = usePatchEditor()
   const { reading, redraw } = useEuclid(voiceIndex)
   const [listOpen, setListOpen] = useState(false)
+  useFeatureOpen("rhythm_presets")
+  useFeatureOpen("preset_list", listOpen)
   const field = useRef<HTMLButtonElement>(null)
   const labelId = useId()
   const valueId = useId()

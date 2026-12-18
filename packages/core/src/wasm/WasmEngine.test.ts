@@ -20,6 +20,32 @@ const midiOptions = {
 }
 
 describe("Rust/WASM differential contract", () => {
+  it("uses a voice scale after transposition without moving the other voice or changing hit times", () => {
+    const patch = createDefaultPatch()
+    patch.scale = {
+      tonic: 0,
+      name: "major",
+      steps: [0, 2, 4, 5, 7, 9, 11],
+      fit: "up",
+    }
+    patch.steps[0].notes = [53]
+    patch.voices[1] = {
+      ...patch.voices[1],
+      enabled: true,
+      rule: "lowest",
+      transposeAmt: 12,
+      scale: { ...patch.scale, tonic: 7 },
+    }
+    for (const engine of [undefined, wasm.createEngine]) {
+      const hits = stepEvents(patch, 0, {}, engine).flatMap((e) =>
+        e.type === "noteOn" ? [[e.voice, e.beat, e.note]] : [],
+      )
+      expect(hits).toEqual([
+        [0, 0, 53],
+        [1, 0, 66],
+      ])
+    }
+  })
   for (const id of [-1, 2 ** 32, 1e20, 1e100]) {
     it(`preserves schema-valid envelope ID ${id} through rendering, restore and live edits`, () => {
       const patch = createDefaultPatch()

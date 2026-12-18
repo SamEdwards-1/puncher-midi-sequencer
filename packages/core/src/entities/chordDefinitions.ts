@@ -14,4 +14,16 @@ export const chordDefinitions = {
   minor6: { type: "m6", intervals: [0, 3, 7, 9], suffix: "m6" },
   halfDiminished7: { type: "m7b5", intervals: [0, 3, 6, 10], suffix: "m7b5" },
   dim7: { type: "dim7", intervals: [0, 3, 6, 9], suffix: "dim7" },
+  // Four-note extended voicings retain the root, third, seventh and named extension.
+  add9: { type: "add9", intervals: [0, 4, 7, 14], suffix: "add9" },
+  minorAdd9: { type: "m(add9)", intervals: [0, 3, 7, 14], suffix: "m(add9)" },
+  dominant9: { type: "9", intervals: [0, 4, 10, 14], suffix: "9" },
+  minor9: { type: "m9", intervals: [0, 3, 10, 14], suffix: "m9" },
+  major9: { type: "maj9", intervals: [0, 4, 11, 14], suffix: "maj9" },
+  dominant11: { type: "11", intervals: [0, 4, 10, 17], suffix: "11" },
+  minor11: { type: "m11", intervals: [0, 3, 10, 17], suffix: "m11" },
+  dominant13: { type: "13", intervals: [0, 4, 10, 21], suffix: "13" },
+  minor13: { type: "m13", intervals: [0, 3, 10, 21], suffix: "m13" },
+  flat9: { type: "7b9", intervals: [0, 4, 10, 13], suffix: "7b9" },
+  sharp9: { type: "7#9", intervals: [0, 4, 10, 15], suffix: "7#9" },
 } as const

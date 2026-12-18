@@ -27,12 +27,13 @@ export const gridPlacement = (
   givesWayAt: number,
   smallestLayer: number,
   fullLayer: number,
+  railExtension = 0,
 ): GridPlacement => {
   const scroll = Math.max(0, scrollTop)
   // in whole pixels, so a fraction left over where it all fits doesn't
   // move the grid, and the steps aren't drawn between pixels
   const lift = Math.min(
-    smallestLayer,
+    smallestLayer + railExtension,
     Math.max(0, Math.round(scroll - givesWayAt)),
   )
   return { scroll, lift, height: Math.max(smallestLayer, fullLayer - scroll) }

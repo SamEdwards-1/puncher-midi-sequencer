@@ -7,6 +7,7 @@ import {
 } from "@midiseq/core"
 import { FC, ReactNode, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES, scaleLabel } from "../../theory/scales"
 import { ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
@@ -38,6 +39,9 @@ import {
   sequencerTarget as target,
   useSequencerSettings,
 } from "./useSequencerSettings"
+
+export const SUMMARY_ACTION =
+  "flex h-11! w-11! flex-none items-center max-[24rem]:w-8! justify-center rounded-[10px] bg-background-secondary text-fg-secondary"
 
 // a transpose as the summary has it: +7, −3, 0
 const signed = (amount: number) =>
@@ -71,17 +75,18 @@ const Rule: FC = () => (
 
 /**
  * The sequencer's settings on a phone, where the grid has the width to
- * itself: one line over the grid, 56 px tall and one target all of it,
+ * itself: one line over the grid, 56 px tall with the chord button at its end,
  * saying what they are set to — size, pace, direction, loop, scale and
  * transpose — that opens the Sequence sheet, every setting the sequence row
  * has, in rows.
  */
-export const SequenceSummary: FC = () => {
+export const SequenceSummary: FC<{ end: ReactNode }> = ({ end }) => {
   const sequencer = useSequencerSettings()
   const { settings } = sequencer
   const localized = useLocalization()
   const format = useFormat()
   const [open, setOpen] = useState(false)
+  useFeatureOpen("sequence_settings", open)
   const button = useRef<HTMLButtonElement>(null)
 
   const loop =
@@ -100,55 +105,61 @@ export const SequenceSummary: FC = () => {
   const steps = format("sequencer-steps-count", { count: settings.size })
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        data-sequence-summary
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={format("sequencer-sequence-open", {
-          steps,
-          pace: paceLabel(format, settings.pace),
-          direction: localized[`sequencer-direction-${settings.direction}`],
-          loop:
-            settings.loop.mode === "custom"
-              ? `${localized["sequencer-loop-custom"]} ${loop}`
-              : localized[`sequencer-loop-${settings.loop.mode}`],
-          scale,
-          transpose,
-        })}
-        className="box-border flex min-h-14 w-full flex-none items-center gap-strip border-b border-divider bg-background-dark py-group pe-strip ps-panel text-start hover:bg-highlight focus-visible:-outline-offset-2"
-        onClick={() => setOpen(true)}
-      >
-        <span className={cn("min-w-0 flex-1", STRIP_NAMED)}>
-          <small className={STRIP_LABEL}>
-            {localized["sequencer-sequence"]}
-          </small>
-          {/* closer set on the narrowest phones, for more of the scale */}
-          <span className="flex min-w-0 items-center gap-group overflow-hidden max-[24rem]:gap-label whitespace-nowrap font-mono text-small text-fg">
-            <Part>{settings.size}</Part>
-            <Dot />
-            <Part>
-              <PaceIcon pace={settings.pace} style={{ fontSize: "1.25rem" }} />
-              {paceLabel(format, settings.pace)}
-            </Part>
-            <Dot />
-            <Part>
-              <DirectionIcon direction={settings.direction} size={14} />
-            </Part>
-            <Dot />
-            <Part>{loop}</Part>
-            <Dot />
-            {/* where the line runs out of room, the scale's name gives way */}
-            <span className="min-w-0 truncate">{scale}</span>
-            <Dot />
-            <Part>{transpose}</Part>
+      <div className="flex items-center border-b border-divider bg-background-dark pe-strip">
+        <button
+          ref={button}
+          type="button"
+          data-sequence-summary
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={format("sequencer-sequence-open", {
+            steps,
+            pace: paceLabel(format, settings.pace),
+            direction: localized[`sequencer-direction-${settings.direction}`],
+            loop:
+              settings.loop.mode === "custom"
+                ? `${localized["sequencer-loop-custom"]} ${loop}`
+                : localized[`sequencer-loop-${settings.loop.mode}`],
+            scale,
+            transpose,
+          })}
+          className="box-border flex min-h-14 min-w-0 flex-1 items-center gap-strip max-[24rem]:gap-label py-group pe-strip ps-panel text-start hover:bg-highlight focus-visible:-outline-offset-2"
+          onClick={() => setOpen(true)}
+        >
+          <span className={cn("min-w-0 flex-1", STRIP_NAMED)}>
+            <small className={STRIP_LABEL}>
+              {localized["sequencer-sequence"]}
+            </small>
+            {/* closer set on the narrowest phones, for more of the scale */}
+            <span className="flex min-w-0 items-center gap-group overflow-hidden max-[24rem]:gap-label whitespace-nowrap font-mono text-small text-fg">
+              <Part>{settings.size}</Part>
+              <Dot />
+              <Part>
+                <PaceIcon
+                  pace={settings.pace}
+                  style={{ fontSize: "1.25rem" }}
+                />
+                {paceLabel(format, settings.pace)}
+              </Part>
+              <Dot />
+              <Part>
+                <DirectionIcon direction={settings.direction} size={14} />
+              </Part>
+              <Dot />
+              <Part>{loop}</Part>
+              <Dot />
+              {/* where the line runs out of room, the scale's name gives way */}
+              <span className="min-w-0 truncate">{scale}</span>
+              <Dot />
+              <Part>{transpose}</Part>
+            </span>
           </span>
-        </span>
-        <span className="flex size-11 flex-none items-center max-[24rem]:w-9 justify-center rounded-[10px] bg-background-secondary text-fg-secondary">
-          <ChevronUpIcon size={18} aria-hidden="true" />
-        </span>
-      </button>
+          <span className={SUMMARY_ACTION}>
+            <ChevronUpIcon size={18} aria-hidden="true" />
+          </span>
+        </button>
+        {end}
+      </div>
       {open && (
         <SequenceSheet
           sequencer={sequencer}

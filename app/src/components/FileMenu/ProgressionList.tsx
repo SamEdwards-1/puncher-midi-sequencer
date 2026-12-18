@@ -3,7 +3,7 @@ import {
   CHORD_PROGRESSIONS,
   chordNumeral,
 } from "@midiseq/core"
-import { FC, KeyboardEvent, useEffect, useId, useRef, useState } from "react"
+import { FC, KeyboardEvent, useId, useRef } from "react"
 import {
   LocalizationKey,
   useLocalization,
@@ -35,20 +35,8 @@ export const ProgressionList: FC<{
 }> = ({ selected, labelledBy, spoken, onSelect }) => {
   const localized = useLocalization()
   const base = useId()
-  const own = useRef<HTMLDivElement>(null)
   const typed = useRef({ text: "", at: 0 })
   const at = CHORD_PROGRESSIONS.findIndex(({ id }) => id === selected)
-  const [focused, setFocused] = useState(false)
-
-  // keys only: scrolling on opening would move the page behind a phone's list
-  useEffect(() => {
-    if (focused) {
-      own.current
-        ?.querySelector('[aria-selected="true"]')
-        ?.scrollIntoView?.({ block: "nearest" })
-    }
-  })
-
   // the next whose name starts with what has been typed, from the chosen one
   // on (after it, for a first letter, so one letter steps along)
   const find = (key: string) => {
@@ -83,12 +71,15 @@ export const ProgressionList: FC<{
     }
     event.preventDefault()
     const index = Math.max(0, Math.min(CHORD_PROGRESSIONS.length - 1, to))
-    onSelect(CHORD_PROGRESSIONS[index].id)
+    const id = CHORD_PROGRESSIONS[index].id
+    document
+      .getElementById(`${base}-${id}`)
+      ?.scrollIntoView?.({ block: "nearest" })
+    onSelect(id)
   }
 
   return (
     <div
-      ref={own}
       role="listbox"
       tabIndex={0}
       aria-labelledby={labelledBy}
@@ -97,8 +88,6 @@ export const ProgressionList: FC<{
       data-sheet-list=""
       className="min-h-0 flex-1 overflow-y-auto rounded-sm outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--midiseq-theme)]"
       onKeyDown={onKeyDown}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
     >
       {CHORD_PROGRESSION_GROUPS.map((group) => {
         const groupId = `${base}-group-${group}`

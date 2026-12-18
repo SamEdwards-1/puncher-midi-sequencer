@@ -63,7 +63,7 @@ to another when a condition is met.
   Nth visit) · 10–90% · Last · Not Last.
 
 ### Voices (×4)
-- Enable, Pace (plus six golden-ratio paces, ~1.618× the straight note),
+- Enable, Pace,
   Length (gate 10–100%), Transpose (±24), Velocity, Channel.
 - **Rules:** Nth, Lowest, Highest, Random, Up, Down, UpDown, DownUp, UpDown+,
   DownUp+ (ends repeat), Rise (up 2, down 1), Fall (down 2, up 1).
@@ -227,7 +227,7 @@ packages/core/
 ```
 
 - **Engine:** pure TypeScript, no MobX. `render(toBeat)` returns timestamped
-  events in floating-point beats (so golden paces stay exact); all mutable
+  events in floating-point beats (so triplets stay on the beat); all mutable
   state lives in a runtime object and randomness is seeded.
 - **Timing:** the player ticks every 25 ms with ~100 ms lookahead, converts
   beats to `performance.now()` timestamps and calls `port.send(bytes, ts)`.

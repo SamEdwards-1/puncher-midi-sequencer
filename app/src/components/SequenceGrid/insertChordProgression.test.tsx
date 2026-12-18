@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
-import { fileItem } from "../../test/menus"
 import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
@@ -181,7 +180,7 @@ describe("insert chord progression from a step's menu", () => {
     ).toEqual([[46], [47]])
   })
 
-  it("the File menu and the step menu give the same result for the same selection", async () => {
+  it("the toolbar and the step menu give the same result for the same selection", async () => {
     start(filled())
     selectThreeToSix()
     await insert(await fromStepMenu(4))
@@ -190,7 +189,11 @@ describe("insert chord progression from a step's menu", () => {
 
     start(filled())
     selectThreeToSix()
-    await insert(await openDialog(() => fileItem("Insert chord progression…")))
+    await insert(
+      await openDialog(() =>
+        screen.getByRole("button", { name: "Insert chord progression" }),
+      ),
+    )
     expect(patch()).toEqual(byStepMenu)
   })
 
