@@ -31,7 +31,7 @@ use midiseq_engine::instance::{
     self, Controls, EventRecord, Instance, InstanceError, PrepareError, PreparedPatch,
     PreparedSnapshot,
 };
-use std::ptr;
+use std::{mem::MaybeUninit, ptr};
 
 pub const MIDISEQ_ABI_VERSION: u32 = 1;
 
@@ -162,10 +162,13 @@ unsafe fn input<'a>(
     Ok(std::slice::from_raw_parts(bytes, len))
 }
 /// Borrows the caller's event buffer; `capacity == 0` needs no pointer.
+/// As `MaybeUninit`: the caller may pass uninitialised memory (the C++ test
+/// passes `MidiseqEvent offs[4]`), so it is only ever written, never read;
+/// a `&mut [MidiseqEvent]` over it would be undefined behaviour.
 unsafe fn events<'a>(
     events: *mut MidiseqEvent,
     capacity: u32,
-) -> Result<&'a mut [MidiseqEvent], MidiseqResult> {
+) -> Result<&'a mut [MaybeUninit<MidiseqEvent>], MidiseqResult> {
     if capacity == 0 {
         return Ok(&mut []);
     }
@@ -176,7 +179,7 @@ unsafe fn events<'a>(
         return Err(MIDISEQ_ERR_INVALID_ARGUMENT);
     }
     let capacity = usize::try_from(capacity).map_err(|_| MIDISEQ_ERR_INVALID_ARGUMENT)?;
-    Ok(std::slice::from_raw_parts_mut(events, capacity))
+    Ok(std::slice::from_raw_parts_mut(events.cast(), capacity))
 }
 unsafe fn write_error(out: *mut MidiseqError, error: &PrepareError) {
     let Some(out) = out.as_mut() else {
@@ -443,7 +446,7 @@ unsafe fn release(
     buffer: *mut MidiseqEvent,
     capacity: u32,
     out_written: *mut u32,
-    call: impl FnOnce(&mut Instance, &mut [MidiseqEvent]) -> Result<usize, InstanceError>,
+    call: impl FnOnce(&mut Instance, &mut [MaybeUninit<MidiseqEvent>]) -> Result<usize, InstanceError>,
 ) -> MidiseqResult {
     let Some(out_written) = out_written.as_mut() else {
         return MIDISEQ_ERR_NULL;

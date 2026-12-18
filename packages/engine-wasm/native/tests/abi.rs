@@ -469,6 +469,26 @@ fn reset_and_restore_are_refused_while_a_note_is_held() {
     }
 }
 
+#[test]
+fn start_while_a_note_is_held_is_refused_so_no_note_is_left_stuck() {
+    let case = &cases()[1];
+    let engine = engine_for(case, None, 4096);
+    let held = hold_notes(engine);
+    let before = status(engine);
+    assert_eq!(
+        unsafe { midiseq_engine_start(engine, 0.0, 255) },
+        MIDISEQ_ERR_STATE
+    );
+    assert_eq!(status(engine), before, "a refused start changes nothing");
+    assert_eq!(capacity(engine).held_notes, held);
+    // Stop emits every note-off; then a restart is allowed.
+    let offs = stop(engine, 9.0);
+    assert_eq!(offs.len(), held as usize);
+    assert!(offs.iter().all(|e| e.kind == 2));
+    start(engine, 0.0);
+    unsafe { midiseq_engine_destroy(engine) };
+}
+
 // === Ownership ===
 #[test]
 fn swap_patch_hands_back_the_previous_patch_for_the_caller_to_destroy() {
@@ -539,6 +559,86 @@ fn adoption_controls_and_status_allocate_and_free_nothing() {
         midiseq_patch_destroy(patch);
         midiseq_snapshot_destroy(snapshot);
         midiseq_engine_destroy(engine);
+    }
+}
+/// Renders to `to` until done into `buffer`, inside an allocation count.
+fn render_quietly(engine: *mut MidiseqEngine, to: f64, buffer: &mut [MidiseqEvent]) -> usize {
+    let mut written = 0;
+    loop {
+        let mut out = MidiseqRender::default();
+        let result = unsafe {
+            midiseq_engine_render(
+                engine,
+                to,
+                4096,
+                buffer.as_mut_ptr(),
+                buffer.len() as u32,
+                &mut out,
+            )
+        };
+        assert!(result == MIDISEQ_OK || result == MIDISEQ_PARTIAL);
+        written += out.written as usize;
+        if result == MIDISEQ_OK {
+            return written;
+        }
+    }
+}
+#[test]
+fn render_start_stop_and_panic_never_allocate_or_free_on_the_process_thread() {
+    let all = cases();
+    for case in &all {
+        let name = case["name"].as_str().unwrap();
+        // Control side: everything allocated up front, outside the count.
+        let engine = engine_for(case, None, 4096);
+        let mut patch = prepare(&base64(all[1]["message"].as_str().unwrap()));
+        let bytes = base64(case["snapshotMessage"].as_str().unwrap());
+        let mut snapshot = ptr::null_mut();
+        unsafe {
+            midiseq_snapshot_prepare(bytes.as_ptr(), bytes.len(), &mut snapshot, ptr::null_mut())
+        };
+        let mut buffer = vec![MidiseqEvent::default(); 4096];
+        let start_beat = case["start"].as_f64().unwrap();
+        let mut events = 0;
+        // Process side, from the first block: no warm-up render.
+        let count = allocations(|| unsafe {
+            for round in 0..2 {
+                assert_eq!(midiseq_engine_start(engine, start_beat, 255), MIDISEQ_OK);
+                for to in [1.0, 2.5, 4.0, 16.0, 64.0] {
+                    events += render_quietly(engine, to + 64.0 * f64::from(round), &mut buffer);
+                }
+                let mut written = 0;
+                let stop = if round == 0 {
+                    midiseq_engine_stop
+                } else {
+                    midiseq_engine_panic
+                };
+                assert_eq!(
+                    stop(engine, 200.0, buffer.as_mut_ptr(), 4, &mut written),
+                    MIDISEQ_OK
+                );
+            }
+            // Adopting a patch mid-play and a snapshot while stopped, then
+            // playing on from both, allocates nothing either.
+            assert_eq!(midiseq_engine_start(engine, 300.0, 3), MIDISEQ_OK);
+            events += render_quietly(engine, 304.0, &mut buffer);
+            assert_eq!(midiseq_engine_swap_patch(engine, &mut patch), MIDISEQ_OK);
+            events += render_quietly(engine, 312.0, &mut buffer);
+            let mut written = 0;
+            midiseq_engine_stop(engine, 312.0, buffer.as_mut_ptr(), 4, &mut written);
+            assert_eq!(
+                midiseq_engine_swap_snapshot(engine, &mut snapshot),
+                MIDISEQ_OK
+            );
+            events += render_quietly(engine, case["resumeBeat"].as_f64().unwrap(), &mut buffer);
+            midiseq_engine_panic(engine, 400.0, buffer.as_mut_ptr(), 4, &mut written);
+        });
+        assert!(events > 1000, "{name}: the run must exercise the engine");
+        assert_eq!(count, 0, "{name}: allocations, reallocations and frees");
+        unsafe {
+            midiseq_patch_destroy(patch);
+            midiseq_snapshot_destroy(snapshot);
+            midiseq_engine_destroy(engine);
+        }
     }
 }
 #[test]

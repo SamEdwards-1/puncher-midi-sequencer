@@ -1,10 +1,55 @@
-use crate::{model::*, modulation::Index, rules::*};
-use std::collections::BTreeMap;
+// The sequencer engine: one patch's playback state machine, shared by the
+// browser (WASM session) and the native plugin (`crate::instance`).
+//
+// Real-time contract (#424): once `reserve` has run on the control side,
+// `start`, `render_into` and `stop_into` allocate and free nothing, for any
+// patch the validators admit (the native instance also caps envelopes per
+// step, model::MAX_STEP_ENVELOPES). That rests on:
+// - Index lookups borrowing from the patch (modulation.rs), never cloning.
+// - Runtime collections kept at validated sizes and reused in place
+//   (Runtime::restart), with heap-free values in the snapshot model
+//   (Direction, Inline, SentMap: model.rs).
+// - `Scratch`, below, for the per-tick working lists.
+// - The one-store rule for `sent` storage (see Scratch::sent).
+// native/tests/abi.rs (`render_start_stop_and_panic_never_allocate...`) and
+// instance.rs' max-patch stress test count allocations to hold this.
+// Musical output must stay identical to the TypeScript engine: the TS/WASM
+// parity tests and the native fixture (native-events-v1.json) check it.
+use crate::{
+    model::*,
+    modulation::{Action, Index},
+    rules::*,
+};
+
+/// Mod output sources of the per-voice random value, by voice.
+const VOICE_RANDOM: [&str; VOICES] = [
+    "voice1Random",
+    "voice2Random",
+    "voice3Random",
+    "voice4Random",
+];
+
+/// Process-side working storage, reserved once by `Engine::reserve`.
+#[derive(Default)]
+struct Scratch {
+    /// The playable positions of the range being navigated (at most 64).
+    steps: Vec<usize>,
+    /// The landed step's notes, sorted and truncated (at most 16).
+    notes: Vec<f64>,
+    /// One-store rule: an engine owns exactly one reserved `sent` store. It
+    /// lives in `state.runtime.envelope` while that is Some and is parked
+    /// here while it is None; `land` takes it, `start` parks it again, and
+    /// `adopt_state` trades with the incoming state so that the rule holds
+    /// on both sides of the swap. Dropping a store would free on the
+    /// process thread; moving one never does.
+    sent: SentMap,
+}
 
 pub struct Engine {
     pub index: Index,
     pub state: Snapshot,
     pub accent: f64,
+    scratch: Scratch,
 }
 impl Engine {
     pub fn new(patch: Patch, seed: u32, accent: f64, from: Option<Snapshot>) -> Self {
@@ -18,6 +63,7 @@ impl Engine {
             index,
             state,
             accent,
+            scratch: Scratch::default(),
         }
     }
     /// The state a new engine starts from: stopped, at the patch's first
@@ -26,9 +72,34 @@ impl Engine {
         Snapshot {
             runtime: Runtime::new(patch),
             rng: seed,
-            navigation_direction: patch.direction.clone(),
+            navigation_direction: Direction::of(&patch.direction).expect("validated direction"),
             actions: Actions::default(),
             selected_voice: 0,
+        }
+    }
+    /// Control side: reserves the process-side storage to the validated
+    /// bounds (model.rs), and the parked `sent` store if the state holds
+    /// none. Without it the engine still plays the same, but allocates.
+    pub fn reserve(&mut self) {
+        reserve_total(&mut self.scratch.steps, STEPS);
+        reserve_total(&mut self.scratch.notes, MAX_NOTES);
+        self.state.runtime.reserve();
+        if self.state.runtime.envelope.is_none() {
+            self.scratch.sent.reserve_bounded(MAX_STEP_ENVELOPES);
+        }
+    }
+    /// Swaps `state` in as the engine state, trading `sent` stores with
+    /// `spare` to keep the one-store rule on both sides: the caller's pair
+    /// (state, spare) holds exactly one store before and after, as the
+    /// engine does. `spare` must hold a store iff `state`'s envelope is
+    /// None (`instance::prepare_snapshot` arranges that). O(1); allocates
+    /// and frees nothing.
+    pub fn adopt_state(&mut self, state: &mut Snapshot, spare: &mut SentMap) {
+        std::mem::swap(&mut self.state, state);
+        let held = self.state.runtime.envelope.is_some();
+        let parked = self.scratch.sent.capacity() > 0;
+        if held == parked {
+            std::mem::swap(&mut self.scratch.sent, spare);
         }
     }
     // Only the JSON debug `patch` op replaces a whole index this way; the binary
@@ -39,17 +110,29 @@ impl Engine {
     }
     pub fn start(&mut self, beat: f64, from: Option<usize>) {
         let p = &self.index.patch;
-        self.state.runtime = Runtime::new(p);
-        self.state.navigation_direction = p.direction.clone();
+        let flip = self.state.actions.flip;
+        if let Some(old) = self.state.runtime.restart(p) {
+            // Park the store (one-store rule); the smaller one, empty under
+            // the rule, drops without freeing.
+            let mut sent = old.sent;
+            if sent.capacity() > self.scratch.sent.capacity() {
+                std::mem::swap(&mut sent, &mut self.scratch.sent);
+            }
+        }
+        // A validated direction is always one of DIRECTIONS.
+        if let Some(d) = Direction::of(&p.direction) {
+            self.state.navigation_direction = d;
+        }
         let r = &mut self.state.runtime;
         r.started = true;
         r.next_seq_beat = beat;
         for v in &mut r.voices {
             v.next_beat = beat;
         }
-        let steps = playable(p, self.state.actions.flip);
+        let steps = &mut self.scratch.steps;
+        playable_into(p, flip, steps);
         r.position = from
-            .map(|step| position_of(step, p.size, self.state.actions.flip, loop_end(p)))
+            .map(|step| position_of(step, p.size, flip, loop_end(p)))
             .filter(|i| steps.contains(i))
             .unwrap_or_else(|| steps.first().copied().unwrap_or(0));
     }
@@ -180,15 +263,17 @@ impl Engine {
             .map(|e| (Some(e.step), beat - e.start_beat))
             .unwrap_or((None, 0.0))
     }
-    fn action(&self, setting: &str, beat: f64) -> bool {
-        let held = match setting {
-            "hold" => self.state.actions.hold,
-            "flip" => self.state.actions.flip,
-            "transpose" => self.state.actions.transpose,
-            _ => false,
+    /// The hold, flip or transpose action: its modulation if the step has
+    /// one, else the performance control.
+    fn action(&self, action: Action, beat: f64) -> bool {
+        let held = match action {
+            Action::Hold => self.state.actions.hold,
+            Action::Flip => self.state.actions.flip,
+            Action::Transpose => self.state.actions.transpose,
+            Action::Sync(_) => false,
         };
         let (step, time) = self.context(beat);
-        step.and_then(|s| self.index.action(setting, None, s, time))
+        step.and_then(|s| self.index.action(action, s, time))
             .unwrap_or(held)
     }
     fn synced(&self, voice: usize) -> bool {
@@ -196,7 +281,7 @@ impl Engine {
             .runtime
             .envelope
             .as_ref()
-            .and_then(|e| self.index.action("sync", Some(voice), e.step, 0.0))
+            .and_then(|e| self.index.action(Action::Sync(voice), e.step, 0.0))
             .unwrap_or(self.state.actions.sync && voice == self.state.selected_voice)
     }
     #[allow(
@@ -236,9 +321,9 @@ impl Engine {
         reason = "steps[0] is read after the is_empty check; size <= 64 keeps every cast exact"
     )]
     fn tick_seq(&mut self, beat: f64, events: &mut Vec<Event>) {
-        if !self.state.runtime.pending_first_step && self.action("hold", beat) {
+        if !self.state.runtime.pending_first_step && self.action(Action::Hold, beat) {
             let held = self.state.runtime.envelope.as_ref().map(|e| e.step);
-            let length = pace(&self.index.sequencer(held, 0.0).pace);
+            let length = pace(self.index.sequencer(held, 0.0).pace);
             self.state.runtime.next_seq_beat = grid(beat + length);
             if let Some(step) = held {
                 self.land(step, beat, length, events);
@@ -246,16 +331,23 @@ impl Engine {
             self.tick_synced(beat);
             return;
         }
-        let flip = self.action("flip", beat);
+        let flip = self.action(Action::Flip, beat);
         let (step, time) = self.context(beat);
         let nav = self.index.sequencer(step, time);
-        if nav.direction != self.state.navigation_direction {
-            self.state.runtime.direction_state = DirectionState::new(&nav.direction);
-            self.state.navigation_direction = nav.direction.clone();
+        let size = nav.size;
+        // A modulated direction is one of DIRECTIONS (choices), and a
+        // patch's is validated, so `of` finds it.
+        let direction = Direction::of(nav.direction).unwrap_or(self.state.navigation_direction);
+        if direction != self.state.navigation_direction {
+            self.state.runtime.direction_state = DirectionState::new(direction.as_str());
+            self.state.navigation_direction = direction;
         }
-        let steps = playable_at(&self.index.patch, nav.size, &nav.loop_mode, flip);
-        let end = loop_end_at(&self.index.patch, nav.size, &nav.loop_mode);
+        // Taken out (no allocation) so that `advance` can borrow self.
+        let mut steps = std::mem::take(&mut self.scratch.steps);
+        playable_at(&self.index.patch, size, nav.loop_mode, flip, &mut steps);
+        let end = loop_end_at(&self.index.patch, size, nav.loop_mode);
         if steps.is_empty() {
+            self.scratch.steps = steps;
             self.state.runtime.next_seq_beat = grid(beat + pace(&self.index.patch.pace));
             return;
         }
@@ -265,27 +357,23 @@ impl Engine {
                 self.state.runtime.position = steps[0];
             }
         } else {
-            self.state.runtime.position = self.advance(&steps, &nav.direction, nav.size, flip, end);
+            self.state.runtime.position = self.advance(&steps, direction, size, flip, end);
         }
+        self.scratch.steps = steps;
         let position = self.state.runtime.position;
-        let step = view(position, nav.size, flip, end);
+        let step = view(position, size, flip, end);
         let landed = self.index.sequencer(Some(step), 0.0);
-        let length = pace(&landed.pace);
+        let length = pace(landed.pace);
+        let sync_voices = landed.sync_voices;
         self.state.runtime.next_seq_beat = grid(beat + length);
-        let dots: Vec<_> = self
-            .state
-            .runtime
-            .voices
-            .iter()
-            .enumerate()
-            .map(|(i, v)| {
-                if landed.sync_voices {
-                    0
-                } else {
-                    v.pattern_index % self.index.voice(i, Some(step), 0.0).pattern_length
-                }
-            })
-            .collect();
+        let mut dots = VoiceDots::default();
+        for (i, v) in self.state.runtime.voices.iter().enumerate() {
+            dots.push(if sync_voices {
+                0
+            } else {
+                v.pattern_index % self.index.voice(i, Some(step), 0.0).pattern_length
+            });
+        }
         events.push(Event::Step {
             beat,
             position,
@@ -294,16 +382,15 @@ impl Engine {
         });
         self.land(step, beat, length, events);
         let p = &self.index.patch;
-        let width = (nav.size as f64).sqrt().ceil() as usize;
+        let width = (size as f64).sqrt().ceil() as usize;
         let mut x = 0;
         let mut y = 0;
-        for (i, s) in p.steps.iter().take(nav.size).enumerate() {
+        for (i, s) in p.steps.iter().take(size).enumerate() {
             if content(s) {
                 x = x.max(i % width);
                 y = y.max(i / width);
             }
         }
-        let end = loop_end_at(p, nav.size, &nav.loop_mode);
         self.emit_mod(
             "seqX",
             if x == 0 {
@@ -334,7 +421,7 @@ impl Engine {
             beat,
             events,
         );
-        if landed.sync_voices {
+        if sync_voices {
             for v in &mut self.state.runtime.voices {
                 v.pattern_index = 0;
                 v.cursor = None;
@@ -343,12 +430,12 @@ impl Engine {
         }
         self.tick_synced(beat);
     }
-    fn enter_range(&mut self, step: usize, steps: &[usize], direction: &str) -> usize {
+    fn enter_range(&mut self, step: usize, steps: &[usize], direction: Direction) -> usize {
         if steps.contains(&step) {
             step
         } else {
             next_step(
-                direction,
+                direction.as_str(),
                 step,
                 steps,
                 &mut self.state.runtime.direction_state,
@@ -363,7 +450,7 @@ impl Engine {
     fn advance(
         &mut self,
         steps: &[usize],
-        direction: &str,
+        direction: Direction,
         size: usize,
         flip: bool,
         loop_end: usize,
@@ -371,8 +458,10 @@ impl Engine {
         if let Some(queued) = self.state.runtime.queued.take() {
             return self.enter_range(position_of(queued, size, flip, loop_end), steps, direction);
         }
-        let jump = self.index.patch.steps[self.current_step()].jump.clone();
-        if let Some(dest) = jump.dest {
+        let current = self.current_step();
+        let jump = &self.index.patch.steps[current].jump;
+        let (dest, normal, chance) = (jump.dest, jump.normal, jump.probability);
+        if let Some(dest) = dest {
             let position = self.state.runtime.position;
             let count = self
                 .state
@@ -381,33 +470,50 @@ impl Engine {
                 .get(position)
                 .copied()
                 .unwrap_or(0.0);
+            // Never grows: jump_counts has one entry per step (64) and
+            // position < 64 (validation::snapshot).
             if position >= self.state.runtime.jump_counts.len() {
                 self.state.runtime.jump_counts.resize(position + 1, 0.0);
             }
             self.state.runtime.jump_counts[position] = count + 1.0;
-            if probability(jump.probability, &mut self.state.rng) && jump_rule(&jump.rule, count) {
+            // jump_rule is pure, so evaluating it first keeps the RNG draws.
+            let rule = jump_rule(&self.index.patch.steps[current].jump.rule, count);
+            if probability(chance, &mut self.state.rng) && rule {
                 return self.enter_range(position_of(dest, size, flip, loop_end), steps, direction);
             }
         }
-        if let Some(normal) = jump.normal {
+        if let Some(normal) = normal {
             return self.enter_range(position_of(normal, size, flip, loop_end), steps, direction);
         }
         next_step(
-            direction,
+            direction.as_str(),
             self.state.runtime.position,
             steps,
             &mut self.state.runtime.direction_state,
             &mut self.state.rng,
         )
     }
+    /// Lands on `step`: the envelope runtime restarts there with an empty
+    /// `sent`, reusing the current store or taking the parked one.
     fn land(&mut self, step: usize, beat: f64, length: f64, events: &mut Vec<Event>) {
-        self.state.runtime.envelope = Some(EnvelopeRuntime {
-            step,
-            start_beat: beat,
-            length_beats: length,
-            next_beat: next_sample(beat, beat, length),
-            sent: BTreeMap::new(),
-        });
+        let next_beat = next_sample(beat, beat, length);
+        if let Some(e) = &mut self.state.runtime.envelope {
+            e.step = step;
+            e.start_beat = beat;
+            e.length_beats = length;
+            e.next_beat = next_beat;
+            e.sent.clear();
+        } else {
+            let mut sent = std::mem::take(&mut self.scratch.sent);
+            sent.clear();
+            self.state.runtime.envelope = Some(EnvelopeRuntime {
+                length_beats: length,
+                next_beat,
+                sent,
+                start_beat: beat,
+                step,
+            });
+        }
         self.send_envelopes(beat, events);
     }
     #[allow(
@@ -446,10 +552,12 @@ impl Engine {
                 continue;
             };
             let value = round(exact);
-            if e.sent.get(&each.id) == Some(&value) {
+            if e.sent.get(&each.id) == Some(value) {
                 continue;
             }
-            e.sent.insert(each.id.clone(), value);
+            // A full bounded map records nothing: the CC goes out again at
+            // the next sample (SentMap's overflow policy).
+            e.sent.insert(&each.id, value);
             events.push(Event::Cc {
                 beat,
                 cc: each.cc,
@@ -495,7 +603,7 @@ impl Engine {
     fn tick_voice(&mut self, index: usize, beat: f64, events: &mut Vec<Event>) {
         let (step, time) = self.context(beat);
         let voice = self.index.voice(index, step, time);
-        let own = pace(&voice.pace);
+        let own = pace(voice.pace);
         self.state.runtime.voices[index].next_beat = grid(beat + own);
         let synced = self.synced(index);
         if synced && beat != self.state.runtime.seq_beat {
@@ -524,12 +632,17 @@ impl Engine {
         let pattern = self.index.dot(index, dot, step, time);
         let current = self.current_step();
         let settings = self.index.sequencer(step, time);
-        let mut notes = self.index.patch.steps[current].notes.clone();
-        notes.sort_by(|a, b| a.total_cmp(b));
+        // Unstable sort: total_cmp-equal notes are bit-identical, so the
+        // order matches a stable sort, and sort_unstable never allocates.
+        let notes = &mut self.scratch.notes;
+        notes.clear();
+        notes.extend_from_slice(&self.index.patch.steps[current].notes);
+        notes.sort_unstable_by(f64::total_cmp);
         notes.truncate(settings.max_notes_per_step);
         if !pattern.on || self.index.patch.steps[current].state == "rest" || notes.is_empty() {
             return;
         }
+        let count = notes.len();
         let joining = self
             .index
             .dot(
@@ -540,29 +653,34 @@ impl Engine {
             )
             .articulation;
         if !probability(pattern.probability, &mut self.state.rng)
-            || !condition(&pattern.condition, pass, last)
+            || !condition(pattern.condition, pass, last)
         {
             return;
         }
-        let r = &mut self.state.runtime.voices[index];
-        let c = r
+        let c = self.state.runtime.voices[index]
             .cursor
-            .get_or_insert_with(|| initial_cursor(&voice.rule, notes.len()));
-        let Some(picked) = pick(&voice.rule, &notes, c, index, &mut self.state.rng) else {
+            .get_or_insert_with(|| initial_cursor(voice.rule, count));
+        let Some(picked) = pick(
+            voice.rule,
+            &self.scratch.notes,
+            c,
+            index,
+            &mut self.state.rng,
+        ) else {
             return;
         };
         let transpose = voice.transpose_amt
-            + if self.action("transpose", beat) {
+            + if self.action(Action::Transpose, beat) {
                 settings.transpose_amt
             } else {
                 0.0
             };
-        let Some(note) = voiced(&settings.scale, picked, transpose, &voice.transpose_fit) else {
+        let Some(note) = voiced(settings.scale, picked, transpose, voice.transpose_fit) else {
             return;
         };
         let r = &mut self.state.runtime.voices[index];
         r.last_played = Some(true);
-        let delta = match pattern.accent.as_str() {
+        let delta = match pattern.accent {
             "+" => self.accent,
             "-" => -self.accent,
             _ => 0.0,
@@ -570,7 +688,7 @@ impl Engine {
         let velocity = round(voice.velocity + pattern.velocity_offset + delta).clamp(1., 127.);
         let hits = pattern.ratchet;
         let hit_pace = pace / hits as f64;
-        if self.index.has_target("voice", "program", Some(index))
+        if self.index.voice_program(index)
             && r.program
                 .as_ref()
                 .is_none_or(|p| p.channel != voice.channel || p.program != voice.program)
@@ -643,12 +761,9 @@ impl Engine {
         }
         // TS rolls even when this output is disabled. It is part of the seed stream.
         let normalized = random(&mut self.state.rng);
-        self.emit_mod(
-            &format!("voice{}Random", index + 1),
-            normalized,
-            beat,
-            events,
-        );
+        if let Some(source) = VOICE_RANDOM.get(index) {
+            self.emit_mod(source, normalized, beat, events);
+        }
     }
 }
 fn next_sample(beat: f64, start: f64, length: f64) -> f64 {
@@ -670,13 +785,14 @@ fn loop_end_at(p: &Patch, size: usize, mode: &str) -> usize {
         _ => (0..size).rev().find(|i| content(&p.steps[*i])).unwrap_or(0),
     }
 }
+/// Writes the playable positions of a modulated range into `out` (cleared
+/// first; at most 64 entries, so reserved storage never grows).
 #[allow(
     clippy::indexing_slicing,
     reason = "view() returns an index below size <= 64 = p.steps.len()"
 )]
-fn playable_at(p: &Patch, size: usize, mode: &str, flip: bool) -> Vec<usize> {
+fn playable_at(p: &Patch, size: usize, mode: &str, flip: bool, out: &mut Vec<usize>) {
     let end = loop_end_at(p, size, mode);
-    (0..=end)
-        .filter(|i| p.steps[view(*i, size, flip, end)].state != "skip")
-        .collect()
+    out.clear();
+    out.extend((0..=end).filter(|i| p.steps[view(*i, size, flip, end)].state != "skip"));
 }
