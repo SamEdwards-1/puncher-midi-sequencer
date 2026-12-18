@@ -33,6 +33,7 @@ On macOS, use **⌘** in place of **Ctrl**. Editing shortcuts leave text inputs 
 | F | Flip |
 | T | Transpose |
 | B | Toggle Draw / Edit while the envelope graph has focus |
+| Delete / Backspace | Clear the selected steps at the end of the sequence, and remove the others, shortening the sequence, while the step grid has focus ([steps](/docs/steps)) |
 | ← / →, Shift + ← / →, ↑ / ↓, Insert, Delete, Enter | Choose, move, change, add, delete, or open a CC envelope's point while its graph has focus ([all keys](/docs/envelopes#keyboard)) |
 | ← / →, + / − / 0 | Scroll or zoom the envelope view while its ruler has focus |
 | Alt | Temporarily disable grid snapping while drawing or dragging |

@@ -16,9 +16,9 @@ const run = (first: number, count: number) =>
  */
 export function useSelectionActions() {
   const { sequencerStore } = useStores()
-  const { selectedSteps, selectGroup, copiedSteps, copySteps } =
+  const { selectedSteps, selectGroup, selectStep, copiedSteps, copySteps } =
     useSelectionAccess()
-  const { pasteSteps, clearSteps, insertStep, deleteSteps, editStepStates } =
+  const { pasteSteps, clearSteps, insertStep, removeSteps, editStepStates } =
     usePatchEditor()
 
   return useMemo(() => {
@@ -54,18 +54,29 @@ export function useSelectionActions() {
         insertStep(at, steps.length)
         selectGroup(run(at, steps.length))
       },
-      remove: () => deleteSteps(selected()),
+      // Delete: when the sequence got shorter, the selection is the step now
+      // where the first one removed was, or the last if that is gone.
+      remove: () => {
+        const steps = selected()
+        const before = sequencerStore.patch.size
+        removeSteps(steps)
+        const { size } = sequencerStore.patch
+        if (size < before) {
+          selectStep(Math.min(steps[0], size - 1))
+        }
+      },
     }
   }, [
     sequencerStore,
     selectedSteps,
     selectGroup,
+    selectStep,
     copiedSteps,
     copySteps,
     pasteSteps,
     clearSteps,
     insertStep,
-    deleteSteps,
+    removeSteps,
     editStepStates,
   ])
 }

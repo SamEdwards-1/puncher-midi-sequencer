@@ -258,7 +258,7 @@ describe("a step's menu", () => {
     choose(2, "Delete")
     expect(step(1).className).not.toMatch(/\bstep-/)
     expect(step(2).className).toMatch(/\bstep-shift-back(-again)?\b/)
-    expect(step(64).className).toMatch(/\bstep-shift-back(-again)?\b/)
+    expect(step(63).className).toMatch(/\bstep-shift-back(-again)?\b/)
   })
 
   it("deletes a step, pulling those after it back, as one undo", () => {

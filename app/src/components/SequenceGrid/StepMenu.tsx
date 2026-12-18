@@ -44,7 +44,7 @@ export const StepMenu: FC<{
   const resting = selected.every((step) =>
     showsAsRest(patch.steps, step, patch.size),
   )
-  // an empty step, that is no rest, has nothing to copy, or to take out
+  // an empty step, that is no rest, has nothing to copy
   const empty = selected.every(
     (step) =>
       isEmpty(patch.steps[step]) && !showsAsRest(patch.steps, step, patch.size),
@@ -129,7 +129,7 @@ export const StepMenu: FC<{
           <MenuItem close={close} disabled={resting} onSelect={actions.clear}>
             <Localized name="sequencer-step-clear" />
           </MenuItem>
-          <MenuItem close={close} disabled={empty} onSelect={actions.remove}>
+          <MenuItem close={close} onSelect={actions.remove}>
             <Localized name="sequencer-step-delete" />
           </MenuItem>
         </>
