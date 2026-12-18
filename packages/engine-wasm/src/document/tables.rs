@@ -47,7 +47,7 @@ pub struct Preset {
 }
 
 /// FILE_VERSION in packages/core/src/file/file.ts.
-pub const TS_FILE_VERSION: u32 = 13;
+pub const TS_FILE_VERSION: u32 = 14;
 
 /// PACE_BEATS, in its key order: pace id -> beats.
 pub const PACE_BEATS: &[(&str, f64)] = &[

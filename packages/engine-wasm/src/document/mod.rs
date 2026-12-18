@@ -53,7 +53,7 @@ use serde_json::Value;
 
 /// The patch file version this port reads up to and writes: FILE_VERSION in
 /// packages/core/src/file/file.ts (nativeDocuments.test.ts checks the two).
-pub const FILE_VERSION: u32 = 13;
+pub const FILE_VERSION: u32 = 14;
 /// The longest file text `prepare` reads: the editor bridge's largest message
 /// (kMaxMessageBytes, 16 MiB), which the largest drawable patch fits in.
 pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;

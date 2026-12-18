@@ -27,11 +27,7 @@ design behind it. When an item is done, delete it here in the same PR.
 **1. Bring it up to main, then merge** (the user's go-ahead, then the
 orchestrator).
 
-- Wait for the open work on main's side, then merge main into
-  `feature/vst3-plugin` and run `pnpm test:all` and `pnpm vst3:build`.
-- File version 13 is claimed twice: time signatures here (#457) and
-  per-voice scales in the Radar work (#596). Whichever lands second becomes
-  version 14, in `packages/core/src/file/file.ts` and the Rust port.
+- After integrating main, run `pnpm test:all` and `pnpm vst3:build`.
 - #434 (`feature/vst3-plugin` → main) is the last merge, after the Live 11
   pass. The plug-in issues still open close with it: their pull requests
   merged into branches other than main, so GitHub left them open. #439 is
@@ -79,7 +75,7 @@ What carried over, and what changed:
 | --- | --- |
 | iPlug2 as the VST3 wrapper | Sequencing reuses the Rust engine in `packages/engine-wasm`, built natively, instead of a C++ rewrite |
 | The React/Vite app as a webview editor | The browser boundary is now binary (JSON debug optional), but native per-instance ownership and real-time safety still need explicit work |
-| Windows x64 first | Patch files are now version 13, not v3; native state must run the current migrations |
+| Windows x64 first | Patch files use version 14 for time signatures after version 13 added per-voice scales. Native state must run the current migrations |
 | MIDI-only operation | pnpm and the current scripts replace the obsolete npm build commands |
 | | Ableton Live 11 is the named primary host (was "identify the user's primary DAW") |
 

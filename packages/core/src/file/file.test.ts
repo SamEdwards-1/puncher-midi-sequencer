@@ -788,7 +788,24 @@ describe("the file format", () => {
     ).toBe(false)
   })
 
-  it("opens a version-12 file holding time signatures, as plug-in dev builds saved them before signatures became version 13", () => {
+  it("keeps voice scales from version 13 and saves signatures beyond its readers", () => {
+    const patch = createDefaultPatch()
+    const scale = {
+      tonic: 1,
+      name: "custom",
+      steps: [0, 4, 7],
+      fit: "up" as const,
+    }
+    patch.voices[0].scale = scale
+    const signatures = [{ bar: 2, numerator: 3, denominator: 4 }]
+    const file = createFile({ ...patch, signatures })
+    expect(file.version).toBeGreaterThan(13)
+    const result = parseFile(serializeFile({ ...file, version: 13 }))
+    expect(result.ok && result.patch.voices[0].scale).toEqual(scale)
+    expect(result.ok && result.patch.signatures).toEqual(signatures)
+  })
+
+  it("opens a version-12 file holding time signatures from early plug-in builds", () => {
     const signatures = [{ bar: 2, numerator: 3, denominator: 4 }]
     const file = JSON.parse(
       serializeFile(createFile({ ...createDefaultPatch(), signatures })),
