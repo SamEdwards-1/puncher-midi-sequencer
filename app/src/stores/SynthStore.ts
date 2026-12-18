@@ -109,6 +109,9 @@ export class SynthStore {
     const context = this.context
     this.context = null
     this.sound = null
+    this.synth = null
+    this.fontId = null
+    this.state = "off"
     if (context !== null && context.state !== "closed") {
       void context.close().catch(() => undefined)
     }
