@@ -317,6 +317,34 @@ describe("preview on click", () => {
     ])
   })
 
+  // jsdom lays nothing out: the measured boxes (no wrap, clear of the steps
+  // at 1024 x 720) are in the PR; this holds the contract they rest on.
+  it("keeps a scale tag's name on one line, cut short rather than wrapped out of its pill", () => {
+    rootStore = new RootStore({
+      requestMIDIAccess: null,
+      ticker: new ManualTicker(),
+    })
+    const patch = createDefaultPatch()
+    // A# minor pentatonic, the longest name the tags can show
+    patch.steps[0].notes = [58, 61, 63, 65, 68]
+    rootStore.sequencerStore.patch = patch
+    render(<App rootStore={rootStore} />)
+
+    const panel = document
+      .querySelector("[data-sequence-scale]")
+      ?.closest(".flex-wrap") as HTMLElement
+    const tags = [
+      ...panel.querySelectorAll<HTMLElement>("[data-scale-guesses] button"),
+    ]
+    expect(tags.map((tag) => tag.textContent)).toContain("A# minor pentatonic")
+    for (const tag of tags) {
+      const name = tag.firstElementChild as HTMLElement
+      expect(name).toHaveClass("truncate")
+      // one cut short still says its whole name
+      expect(tag).toHaveAttribute("title", tag.textContent)
+    }
+  })
+
   it("starts Play from selection and Record from step 01 after Stop", () => {
     setup()
     const start = vi.spyOn(Engine.prototype, "start")

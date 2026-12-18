@@ -14,26 +14,17 @@ import { Checkbox } from "../ui/Checkbox"
 import { Select } from "../ui/Select"
 import { MIDIFilterSettings } from "./MIDIFilterSettings"
 import { MIDISyncSettings } from "./MIDISyncSettings"
+import { Section } from "./Section"
 
 const MESSAGE = "py-1 text-body text-fg-secondary"
 const VOICES: VoiceIndex[] = [0, 1, 2, 3]
-
-const Section: FC<{ name: string; children: React.ReactNode }> = ({
-  name,
-  children,
-}) => (
-  <section className="flex flex-col gap-1 pt-4 first:pt-0">
-    <h3 className="m-0 text-small font-semibold text-fg">{name}</h3>
-    {children}
-  </section>
-)
 
 export const MIDISettings: FC = () => {
   const localized = useLocalization()
   const format = useFormat()
   const { synthStore } = useStores()
-  const synthState = useMobxGetter(synthStore, "state")
-  const synthError = useMobxGetter(synthStore, "error")
+  const synthState = useMobxGetter(synthStore ?? undefined, "state")
+  const synthError = useMobxGetter(synthStore ?? undefined, "error")
   const {
     isSupported,
     hasAccess,

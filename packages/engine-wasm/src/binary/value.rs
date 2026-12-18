@@ -74,7 +74,6 @@ impl Value {
             Err(err(code::MALFORMED, "Expected array"))
         }
     }
-    #[cfg(test)]
     pub fn object(fields: impl IntoIterator<Item = (&'static str, Value)>) -> Self {
         Self::Object(
             fields
@@ -87,6 +86,8 @@ impl Value {
 pub fn from_value<T: serde::de::DeserializeOwned>(value: Value) -> Result<T> {
     T::deserialize(value)
 }
+// The tree writer serves json_debug, the test oracle and native restore
+// (crate::document, instance snapshot export, #429).
 pub fn to_value<T: Serialize + ?Sized>(value: &T) -> Result<Value> {
     value.serialize(Serializer)
 }
@@ -191,8 +192,22 @@ impl<'de> de::Deserializer<'de> for Value {
     }
     serde::forward_to_deserialize_any! {bool i8 i16 i128 u8 u16 u128 f32 f64 char str string bytes byte_buf unit unit_struct seq tuple tuple_struct map struct enum identifier}
 }
+// The tree writer serves json_debug and tests only; a production build
+// (`--no-default-features`, the native crate) compiles it but never calls it.
+#[cfg_attr(
+    not(any(feature = "json-debug", test)),
+    allow(dead_code, reason = "json_debug and test oracle only")
+)]
 pub struct Serializer;
+#[cfg_attr(
+    not(any(feature = "json-debug", test)),
+    allow(dead_code, reason = "json_debug and test oracle only")
+)]
 pub struct Sequence(Vec<Value>);
+#[cfg_attr(
+    not(any(feature = "json-debug", test)),
+    allow(dead_code, reason = "json_debug and test oracle only")
+)]
 pub struct Object {
     fields: BTreeMap<Vec<u16>, Value>,
     key: Option<Vec<u16>>,

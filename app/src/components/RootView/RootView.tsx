@@ -17,6 +17,7 @@ export const RootView: FC = () => {
   useWebMCP()
 
   useEffect(() => {
+    if (!autoSave) return
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       // A previous snapshot may have been cleared or replaced by another tab.
       // Only interrupt navigation if we cannot preserve the current patch.

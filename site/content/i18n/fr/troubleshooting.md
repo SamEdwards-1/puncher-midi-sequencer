@@ -18,6 +18,21 @@ Branchez l’appareil ou lancez l’utilitaire de port virtuel avant d’aller d
 
 Utilisez un navigateur qui [prend en charge Web MIDI](/docs/introduction#browser-support). Safari a besoin d’une [extension](/docs/midi#safari). Un navigateur ne peut pas créer de port MIDI virtuel pour vous : utilisez [loopMIDI](/docs/midi#loopmidi) sous Windows ou le [Gestionnaire IAC](/docs/midi#macos) sur Mac.
 
+## Le MIDI n’arrive plus à une autre application sous Windows {#midi-stopped-windows}
+
+Si un port qui fonctionnait devient muet alors que l’application émettrice joue toujours et que le compteur de loopMIDI continue de monter, le problème vient peut-être de Windows et non de l’une des applications. Redémarrez le service MIDI de Windows :
+
+1. Fermez vos applications de musique.
+2. Ouvrez PowerShell en tant qu’administrateur et exécutez :
+
+   ```powershell
+   Restart-Service midisrv
+   ```
+
+3. Rouvrez vos applications et choisissez à nouveau les ports s’ils ont été perdus.
+
+Ce problème a été observé sans aucun PUNCHER chargé et sa cause est inconnue. Un redémarrage a rétabli le MIDI quand il a été essayé, mais ce n’est pas une solution durable : le MIDI s’est de nouveau arrêté plus tard, puis est revenu tout seul. Avant de mettre en cause un routage, vérifiez le port avec une autre application.
+
 ## L’enregistrement n’avance pas {#recording}
 
 Un pas avance seulement quand il atteint **Notes par pas**. Rejouer la même touche ne remplit pas une autre place. Vérifiez filtre d’entrée et gamme : ils peuvent rejeter ou fusionner les notes. Réduisez Notes par pas pour en enregistrer moins.

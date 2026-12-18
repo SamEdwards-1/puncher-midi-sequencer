@@ -1,14 +1,16 @@
 import { createDefaultPatch } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { BROWSER_UI } from "../../platform/browserUI"
+import { NO_AUDIO_UI } from "../../platform/PlatformUI"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
-import { App } from "../App/App"
+import { AppShell } from "../App/AppShell"
 
 let rootStore: RootStore
 
-const open = async () => {
+const open = async (ui = BROWSER_UI) => {
   rootStore = new RootStore({
     requestMIDIAccess: null,
     ticker: new ManualTicker(),
@@ -16,7 +18,7 @@ const open = async () => {
   })
   // a bar a chord, which the timings below count in
   rootStore.sequencerStore.patch = { ...createDefaultPatch(), pace: "1bar" }
-  render(<App rootStore={rootStore} />)
+  render(<AppShell rootStore={rootStore} ui={ui} />)
   const item = screen.getByRole("button", { name: "Insert chord progression" })
   await act(async () => {
     fireEvent.click(item)
@@ -88,6 +90,19 @@ describe("hearing a progression in the dialog", () => {
     expect(rootStore.player.preview).toBeNull()
   })
 
+  // In the plug-in every stopPreview reaches native (#484), so a dialog that
+  // sounded nothing must not cut a step audition still ringing on close.
+  it("closing a dialog that sounded nothing leaves a step audition alone", async () => {
+    const dialog = await open()
+    // a bar long, so still sounding when the dialog closes; handed the patch
+    // so it starts at once, not after the step worker answers
+    act(() => rootStore.player.previewStep(0, rootStore.sequencerStore.patch))
+    expect(rootStore.player.preview?.step).toBe(0)
+    await click(dialog, "Cancel")
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(rootStore.player.preview?.step).toBe(0)
+  })
+
   it("changing an option stops what is playing", async () => {
     const dialog = await open()
     await click(dialog, "Play")
@@ -124,5 +139,16 @@ describe("hearing a progression in the dialog", () => {
     await act(async () => {
       rootStore.player.stop()
     })
+  })
+
+  // A player that can only sound the patch it holds would play the step as
+  // it is, not the chord: such a platform turns progressionAudition off.
+  it("offers no audition where the platform has none", async () => {
+    const dialog = await open(NO_AUDIO_UI)
+    expect(within(dialog).queryByRole("button", { name: "Play" })).toBeNull()
+    expect(
+      within(dialog).queryByRole("button", { name: "Step 1, C major" }),
+    ).toBeNull()
+    within(dialog).getByRole("img", { name: "Step 1, C major" })
   })
 })

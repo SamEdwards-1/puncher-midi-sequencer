@@ -8,6 +8,12 @@ import {
 import { MAX_PACE_BEATS, PACE_BEATS, PaceId } from "./paces"
 import { normalizeSteps, SCALE_FITS, ScaleJSON } from "./scale"
 import {
+  MAX_NUMERATOR,
+  MAX_SIGNATURE_BAR,
+  MAX_SIGNATURES,
+  SIGNATURE_DENOMINATORS,
+} from "./signatures"
+import {
   CustomPresetJSON,
   EnvelopeJSON,
   EnvelopePointJSON,
@@ -26,6 +32,7 @@ import {
   PatchJSON,
   PatternStepJSON,
   Probability,
+  SignatureJSON,
   StepJSON,
   VoiceJSON,
 } from "./types"
@@ -218,6 +225,13 @@ export const CustomPresetSchema: Check<CustomPresetJSON> = object({
   dots: array(PatternStepSchema, { min: 1, max: MAX_PATTERN_LENGTH }),
 })
 
+/** A time signature from a bar on (signatures.ts). */
+export const SignatureSchema: Check<SignatureJSON> = object({
+  bar: integer(1, MAX_SIGNATURE_BAR),
+  numerator: integer(1, MAX_NUMERATOR),
+  denominator: oneOf(SIGNATURE_DENOMINATORS),
+})
+
 export const ModOutSchema: Check<ModOutJSON> = object({
   source: oneOf([
     "seqX",
@@ -393,6 +407,20 @@ export const PatchSchema: Check<PatchJSON> = object({
               presets.findIndex((each) => each.id === preset.id) === index,
           ),
         ),
+    ),
+  ),
+  // files from before signatures, and patches all in 4/4, have none; a bar
+  // given twice keeps the first, and they're kept in bar order
+  signatures: optional(
+    after(
+      array(SignatureSchema, { min: 1, max: MAX_SIGNATURES }),
+      (signatures) =>
+        signatures
+          .filter(
+            (each, index) =>
+              signatures.findIndex((other) => other.bar === each.bar) === index,
+          )
+          .sort((a, b) => a.bar - b.bar),
     ),
   ),
 })

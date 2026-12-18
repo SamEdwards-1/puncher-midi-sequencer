@@ -4,8 +4,8 @@ import {
   VoiceNumber,
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
-import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { useVoiceLabel } from "../../platform/PlatformUI"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
@@ -68,8 +68,7 @@ const VoiceButton: FC<{
   onSelect: (voice: VoiceIndex) => void
 }> = ({ voiceIndex, voice, selected, open, summary, onSelect }) => {
   const format = useFormat()
-  const localized = useLocalization()
-  const instrument = instrumentName(localized, voice.program)
+  const instrument = useVoiceLabel()(voice, voiceIndex)
   return (
     <button
       type="button"

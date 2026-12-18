@@ -8,6 +8,7 @@ import { frame as envelopeFrame } from "../../test/envelopeEditor"
 import { ManualTicker } from "../../test/fakes"
 import { stepName } from "../../test/names"
 import { App } from "../App/App"
+import { SCALE_TAGS_WIDTH } from "../Scale/SequenceScale"
 import { GRID_BREATHING, GRID_BREATHING_BELOW, GRID_GAP } from "./SequenceGrid"
 
 const scroller = () =>
@@ -184,6 +185,16 @@ describe("the room round the grid", () => {
     expect(frame().style.paddingInline).toBe("var(--grid-step-height)")
     expect(frame().style.getPropertyValue("--grid-height")).toContain(
       `${layerAtWidth(8 * 85 + 7 * 6, 8, 8)}px`,
+    )
+  })
+
+  it("gives up width to leave the scale tags room beside the grid", () => {
+    // 800 wide, a 4-column grid fills it all but a step's height each side:
+    // 92 px, short of the keys over the tags (136 px and a gap)
+    show({ ...createDefaultPatch(), size: 16 }, 800)
+    const room = SCALE_TAGS_WIDTH + GRID_GAP
+    expect(frame().style.getPropertyValue("--grid-height")).toContain(
+      `${layerAtWidth(800 - 2 * room, 4, 4)}px`,
     )
   })
 

@@ -5,7 +5,6 @@ import {
 } from "@midiseq/core"
 import { FC, useMemo } from "react"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
-import { useImportSettings } from "../../hooks/useImportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
 import {
@@ -24,8 +23,7 @@ import {
   useCurrentLanguage,
   useLocalization,
 } from "../../localize/useLocalization"
-import { IMPORT_SNAPS } from "../../stores/ImportSettingsStore"
-import { SETTINGS_TABS } from "../../stores/SettingsTabStore"
+import { usePlatformUI } from "../../platform/PlatformUI"
 import { THEME_MODES, ThemeKind, themesOfKind } from "../../theme/Theme"
 import { ExportOptions } from "../FileMenu/ExportOptions"
 import { Button } from "../ui/Button"
@@ -34,8 +32,8 @@ import { cn } from "../ui/cn"
 import { Dialog } from "../ui/Dialog"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { ImportSettings } from "./ImportSettings"
 import { MIDISettings } from "./MIDISettings"
-import { SoundFontSettings } from "./SoundFontSettings"
 
 // The licences of what the editor is built from, put together when it is
 // built (scripts/generate-notices.mjs) and served beside it.
@@ -52,6 +50,7 @@ const parseAmount = (text: string) => {
 }
 
 const GeneralSettings: FC = () => {
+  const { AuditionSettings } = usePlatformUI()
   const { accentAmount, setAccentAmount } = useAccentAmount()
   const { setLanguage, actionKeys, setActionKeys } = useSettings()
   // the browser's until one is chosen here
@@ -106,6 +105,7 @@ const GeneralSettings: FC = () => {
           <Localized name="sequencer-action-keys-note" />
         </p>
       </div>
+      {AuditionSettings !== null && <AuditionSettings />}
     </div>
   )
 }
@@ -198,79 +198,6 @@ const ExportSettings: FC = () => {
   )
 }
 
-// Where a MIDI import starts.
-const ImportSettings: FC = () => {
-  const settings = useImportSettings()
-  const localized = useLocalization()
-  return (
-    <div className="flex flex-col gap-2 text-body text-fg-secondary">
-      <p className="m-0 mb-2 text-small text-fg-tertiary">
-        <Localized name="sequencer-import-settings-hint" />
-      </p>
-      <Checkbox
-        label={localized["sequencer-import-skip-drums"]}
-        note={localized["sequencer-import-skip-drums-note"]}
-        checked={settings.skipDrums}
-        onChange={(on) => settings.set("skipDrums", on)}
-      />
-      <Checkbox
-        label={localized["sequencer-import-ccs-default"]}
-        checked={settings.ccs}
-        onChange={(on) => settings.set("ccs", on)}
-      />
-      <Checkbox
-        label={localized["sequencer-import-loop"]}
-        checked={settings.loop}
-        onChange={(on) => settings.set("loop", on)}
-      />
-      <Checkbox
-        label={localized["sequencer-import-tempo"]}
-        checked={settings.fileTempo}
-        onChange={(on) => settings.set("fileTempo", on)}
-      />
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-small">
-          <Localized name="sequencer-import-min-velocity" />
-        </span>
-        <div className="w-32 flex-none">
-          <Stepper
-            label={localized["sequencer-import-min-velocity"]}
-            value={settings.minVelocity}
-            min={1}
-            max={127}
-            onChange={(value) => settings.set("minVelocity", value)}
-          />
-        </div>
-        <span className="text-small text-fg-tertiary">
-          <Localized name="sequencer-import-min-velocity-note" />
-        </span>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-small">
-          <Localized name="sequencer-import-snap-setting" />
-        </span>
-        <fieldset
-          aria-label={localized["sequencer-import-snap-setting"]}
-          className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
-        >
-          {IMPORT_SNAPS.map((snap) => (
-            <Button
-              key={snap}
-              type="button"
-              size="sm"
-              active={settings.snap === snap}
-              aria-pressed={settings.snap === snap}
-              onClick={() => settings.set("snap", snap)}
-            >
-              <Localized name={`sequencer-import-snap-${snap}`} />
-            </Button>
-          ))}
-        </fieldset>
-      </div>
-    </div>
-  )
-}
-
 // What isn't the sequencer's: the licences it is built from.
 const AboutSettings: FC = () => (
   <div className="flex flex-col gap-2 text-body text-fg-secondary">
@@ -294,7 +221,16 @@ const AboutSettings: FC = () => (
 export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   // General the first time, then the group that was open last
   const { settingsTab } = useStores()
-  const tab = useMobxGetter(settingsTab, "tab")
+  const saved = useMobxGetter(settingsTab, "tab")
+  // the platform's tabs: the plugin has no SoundFont tab, so a tab saved by
+  // the browser that it lacks opens on the first; its MIDI tab is the host's
+  // (#470), a slot rather than a platform check
+  const {
+    settingsTabs,
+    SoundFontSettings,
+    MIDISettings: PlatformMIDISettings,
+  } = usePlatformUI()
+  const tab = settingsTabs.includes(saved) ? saved : settingsTabs[0]
   const setTab = settingsTab.set
   const localized = useLocalization()
 
@@ -311,7 +247,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
           focus rings'; on a phone a row over the page, scrolled sideways,
           which leaves the page the dialog's whole width (1.4.10) */}
       <nav className="-m-1.5 flex flex-none gap-1 overflow-x-auto p-1.5 sm:w-28 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto">
-        {SETTINGS_TABS.map((name) => (
+        {settingsTabs.map((name) => (
           <button
             key={name}
             type="button"
@@ -334,8 +270,12 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
         ) : tab === "theme" ? (
           <ThemeSettings />
         ) : tab === "midi" ? (
-          <MIDISettings />
-        ) : tab === "soundfont" ? (
+          PlatformMIDISettings !== null ? (
+            <PlatformMIDISettings />
+          ) : (
+            <MIDISettings />
+          )
+        ) : tab === "soundfont" && SoundFontSettings !== null ? (
           <SoundFontSettings />
         ) : tab === "export" ? (
           <ExportSettings />

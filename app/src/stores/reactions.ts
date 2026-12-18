@@ -1,9 +1,10 @@
 import { reaction } from "mobx"
+import type { AudioServices } from "../platform/Platform"
 import type { MIDIInputPort } from "../services/MIDIInput"
 import { MIDISink } from "../services/MIDISink"
 import { OutputAssignment } from "../services/OutputRouter"
+import type { AppStore } from "./AppStore"
 import { BUILTIN_OUTPUT, portName } from "./MIDIDeviceStore"
-import type RootStore from "./RootStore"
 import { registerUsageReactions } from "./usageReactions"
 
 // Same ports in the same slots, so a hot-plug of an unrelated device doesn't
@@ -18,7 +19,7 @@ const sameAssignment = (a: OutputAssignment, b: OutputAssignment) =>
  * again: every reaction, the listener on the MIDI input, and what tells
  * analytics of their use.
  */
-export const registerReactions = (rootStore: RootStore): (() => void) => {
+export const registerReactions = (rootStore: AppStore): (() => void) => {
   const {
     midiTransport,
     midiDeviceStore,
@@ -27,8 +28,7 @@ export const registerReactions = (rootStore: RootStore): (() => void) => {
     playbackSettings,
     recorder,
     sequencerStore,
-    soundFonts,
-    synthStore,
+    audio,
   } = rootStore
   const disposers: (() => void)[] = [registerUsageReactions(rootStore)]
 
@@ -39,7 +39,7 @@ export const registerReactions = (rootStore: RootStore): (() => void) => {
       () => {
         const { assignment, outputNames } = midiDeviceStore
         const sink = (name: string | null, port: MIDISink | null) =>
-          name === BUILTIN_OUTPUT ? synthStore.synth : port
+          name === BUILTIN_OUTPUT ? (audio?.synthStore.synth ?? null) : port
         return {
           all: assignment.all
             .map((port, index) => sink(outputNames.all[index], port))
@@ -54,61 +54,10 @@ export const registerReactions = (rootStore: RootStore): (() => void) => {
     ),
   )
 
-  /**
-   * The built-in sound loads its SoundFont as soon as it is wanted, at
-   * startup when it was chosen last time, and again whenever another font is
-   * picked. Choosing it is a click, which lets its audio start; at startup,
-   * with no click yet, the first click anywhere does.
-   */
-  disposers.push(
-    reaction(
-      () => {
-        const { outputNames } = midiDeviceStore
-        const wanted = [...outputNames.all, ...outputNames.voices].includes(
-          BUILTIN_OUTPUT,
-        )
-        return wanted ? soundFonts.selectedId : null
-      },
-      (id) => {
-        if (id !== null) {
-          void synthStore.use(id, soundFonts.bytes)
-          synthStore.resume()
-        }
-      },
-      { fireImmediately: true },
-    ),
-  )
-
-  // Each voice's instrument follows its channel and program, and is set
-  // again on each SoundFont loaded.
-  disposers.push(
-    reaction(
-      () => ({
-        ready: synthStore.synth,
-        font: synthStore.fontId,
-        voices: sequencerStore.patch.voices.map((voice) => ({
-          channel: voice.channel,
-          program: voice.program,
-        })),
-      }),
-      ({ ready, voices }) => {
-        for (const { channel, program } of voices) {
-          ready?.setProgram(channel, program)
-        }
-      },
-      {
-        fireImmediately: true,
-        equals: (a, b) =>
-          a.ready === b.ready &&
-          a.font === b.font &&
-          a.voices.every(
-            (voice, index) =>
-              voice.channel === b.voices[index].channel &&
-              voice.program === b.voices[index].program,
-          ),
-      },
-    ),
-  )
+  // the built-in synth's wiring, where there is one (never in the plugin)
+  if (audio !== null) {
+    disposers.push(...synthReactions(rootStore, audio))
+  }
 
   disposers.push(
     reaction(
@@ -267,4 +216,72 @@ export const registerReactions = (rootStore: RootStore): (() => void) => {
       dispose()
     }
   }
+}
+
+/**
+ * The built-in synth follows the outputs and the voices' instruments. Only
+ * the browser has one; imported instrument choices mean nothing elsewhere.
+ */
+const synthReactions = (
+  { midiDeviceStore, sequencerStore }: AppStore,
+  { synthStore, soundFonts }: AudioServices,
+): (() => void)[] => {
+  const synth: (() => void)[] = []
+  /**
+   * The built-in sound loads its SoundFont as soon as it is wanted, at
+   * startup when it was chosen last time, and again whenever another font is
+   * picked. Choosing it is a click, which lets its audio start; at startup,
+   * with no click yet, the first click anywhere does.
+   */
+  synth.push(
+    reaction(
+      () => {
+        const { outputNames } = midiDeviceStore
+        const wanted = [...outputNames.all, ...outputNames.voices].includes(
+          BUILTIN_OUTPUT,
+        )
+        return wanted ? soundFonts.selectedId : null
+      },
+      (id) => {
+        if (id !== null) {
+          void synthStore.use(id, soundFonts.bytes)
+          synthStore.resume()
+        }
+      },
+      { fireImmediately: true },
+    ),
+  )
+
+  // Each voice's instrument follows its channel and program, and is set
+  // again on each SoundFont loaded.
+  synth.push(
+    reaction(
+      () => ({
+        ready: synthStore.synth,
+        font: synthStore.fontId,
+        voices: sequencerStore.patch.voices.map((voice) => ({
+          channel: voice.channel,
+          program: voice.program,
+        })),
+      }),
+      ({ ready, voices }) => {
+        for (const { channel, program } of voices) {
+          ready?.setProgram(channel, program)
+        }
+      },
+      {
+        fireImmediately: true,
+        equals: (a, b) =>
+          a.ready === b.ready &&
+          a.font === b.font &&
+          a.voices.every(
+            (voice, index) =>
+              voice.channel === b.voices[index].channel &&
+              voice.program === b.voices[index].program,
+          ),
+      },
+    ),
+  )
+
+  return synth
 }

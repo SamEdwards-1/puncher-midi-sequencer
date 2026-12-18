@@ -242,3 +242,57 @@ describe("the playing step's arc", () => {
     expect(step(3)).not.toHaveClass("step-playing")
   })
 })
+
+// #472: the record target shows how full it is and the last note recorded
+describe("the record target's indicator", () => {
+  const fills = () =>
+    document.querySelectorAll<HTMLElement>(
+      '[aria-label^="Step "] [data-record-fill]',
+    )
+  const note = (number: number) =>
+    act(() =>
+      rootStore.recorder.onMessage({
+        type: "noteOn",
+        channel: 1,
+        note: number,
+        velocity: 100,
+      }),
+    )
+
+  it("fills 1/N a note with the last in the middle, and starts empty on the next step or one picked by hand", () => {
+    setup()
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...rootStore.sequencerStore.patch,
+        maxNotesPerStep: 3,
+      }
+      rootStore.recorder.setRecording(true)
+    })
+    // armed, nothing yet: an empty track on step 1, no note
+    expect(fills()).toHaveLength(1)
+    expect(step(1).querySelector("[data-record-fill]")?.textContent).toBe("")
+    expect(fills()[0].dataset.recordFill).toBe("0/3")
+
+    note(60)
+    expect(fills()[0].dataset.recordFill).toBe("1/3")
+    expect(fills()[0].textContent).toBe("C4")
+    note(64)
+    expect(fills()[0].dataset.recordFill).toBe("2/3")
+    expect(
+      screen.getByRole("button", {
+        name: /recording target, 2 of 3 notes, last E4/,
+      }),
+    ).toBeDefined()
+
+    // the third fills the step, and the target moves on, empty
+    note(67)
+    expect(step(2).querySelector("[data-record-fill]")?.textContent).toBe("")
+    expect(fills()[0].dataset.recordFill).toBe("0/3")
+
+    note(62)
+    expect(fills()[0].textContent).toBe("D4")
+    act(() => rootStore.recorder.setTarget(5))
+    expect(fills()[0].dataset.recordFill).toBe("0/3")
+    expect(fills()[0].textContent).toBe("")
+  })
+})

@@ -10,8 +10,9 @@ import {
   SequencerSettings,
   stepPace,
 } from "../entities/modulation"
-import { onPaceGrid, PACE_GRID, paceBeats } from "../entities/paces"
+import { onPaceGrid, PACE_GRID, PaceId } from "../entities/paces"
 import { voicedNote } from "../entities/scale"
+import { patchPaceLength } from "../entities/signatures"
 import {
   ActionTarget,
   Direction,
@@ -379,6 +380,12 @@ export class Engine {
     }
   }
 
+  // How long a pace lasts from `beat`: a pace counted in bars, the bars of
+  // the patch's time signatures from there (#457, signatures.ts).
+  private paceAt(pace: PaceId, beat: number): number {
+    return patchPaceLength(this.patch, pace, beat)
+  }
+
   // The step the sequencer landed on, which the voices play until the next
   // lands: a Flip pressed or let go in the middle of it moves the sequencer
   // on flipped or not, as a step's envelope for it does.
@@ -408,8 +415,9 @@ export class Engine {
       this.actionAt({ kind: "action", setting: "hold" }, beat)
     ) {
       const held = runtime.envelope?.step
-      const lengthBeats = paceBeats(
+      const lengthBeats = this.paceAt(
         held === undefined ? patch.pace : stepPace(patch, held),
+        beat,
       )
       runtime.nextSeqBeat = onPaceGrid(beat + lengthBeats)
       if (held !== undefined) {
@@ -436,7 +444,7 @@ export class Engine {
     // the loop as navigation reads it: Flip reorders only the steps in it
     const loopEnd = loopEndIndex(navigationPatch)
     if (steps.length === 0) {
-      runtime.nextSeqBeat = onPaceGrid(beat + paceBeats(patch.pace))
+      runtime.nextSeqBeat = onPaceGrid(beat + this.paceAt(patch.pace, beat))
       return
     }
 
@@ -459,7 +467,7 @@ export class Engine {
     const step = viewIndex(position, navigation.size, flip, loopEnd)
     // as long as the sequencer's pace as it lands, which the step itself
     // may modulate
-    const lengthBeats = paceBeats(stepPace(patch, step))
+    const lengthBeats = this.paceAt(stepPace(patch, step), beat)
     // Sync voices as the step lands, which it may modulate too
     const syncVoices = modulatedSequencer(patch, step, 0).syncVoices
     runtime.nextSeqBeat = onPaceGrid(beat + lengthBeats)
@@ -734,7 +742,7 @@ export class Engine {
     // A synced voice still counts its own pace, so it picks that up again
     // the moment Sync lets go, but plays only as the sequencer ticks, a dot
     // each time and as long as the sequencer's step.
-    const own = paceBeats(voice.pace)
+    const own = this.paceAt(voice.pace, beat)
     runtime.nextBeat = onPaceGrid(beat + own)
     const synced = this.isSynced(index)
     if (synced && beat !== this.runtime.seqBeat) {
