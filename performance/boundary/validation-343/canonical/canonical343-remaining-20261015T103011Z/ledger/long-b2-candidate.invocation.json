@@ -1,0 +1,157 @@
+{
+  "id": "long-b2-candidate",
+  "phase": "long",
+  "variant": "candidate",
+  "block": 2,
+  "count": 1,
+  "offset": 4,
+  "sourceOrder": [
+    "candidate",
+    "baseline"
+  ],
+  "pairMapping": [
+    {
+      "localPair": 0,
+      "derivedPair": 4,
+      "backendOrder": [
+        "typescript",
+        "wasm"
+      ]
+    }
+  ],
+  "cwd": "${CANDIDATE_REPO}",
+  "command": [
+    "${NODE_HOME}\\node.exe",
+    "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+    "--source-repo",
+    "${CANDIDATE_REPO}",
+    "--build",
+    "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+    "--out",
+    "${EVIDENCE_ROOT}\\canonical343-remaining-20261015T103011Z\\raw\\long-b2-candidate.json",
+    "--workers",
+    "1",
+    "--browser",
+    "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+    "--app-stress",
+    "--app-edits",
+    "3750",
+    "--app-cadence-ms",
+    "8"
+  ],
+  "raw": "${EVIDENCE_ROOT}\\canonical343-remaining-20261015T103011Z\\raw\\long-b2-candidate.json",
+  "originalRaw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-candidate.json",
+  "originalPlanSHA256": "b8a466c18323a306386e13a22543fee03046d586447f47f0e2e92959a5ed0309",
+  "authorization": {
+    "action": "canonical-continuation-capture",
+    "captureId": "canonical343-remaining-20261015T103011Z",
+    "entry": "long-b2-candidate",
+    "orchestrationSHA256": "a5444ec5d4f951a3d86a2aa26039aac74296d3e7f8e5c82129788e1f2f1612d1",
+    "bindingSHA256": "2b4ae8c630495bf01c11c8d1f5eab599a0cb95b3ea82d1c64030ce3a260c6e00",
+    "checkpointSHA256": "539e37c8298b710b0ceaf8dacd723b02525dd1f57cdd9b1ed21a98d08810942f",
+    "planSHA256": "cc8da9b28c74a836abca70109d6115de02bbda86477ab5c16f7a9e724c0cb501",
+    "orchestrationIndependentlyReviewed": true,
+    "candidateHead": "0322b97eafc813476e879d5c986abb4e442ae516",
+    "fullSuiteHead": "0322b97eafc813476e879d5c986abb4e442ae516",
+    "fullSuiteExitCode": 0,
+    "exactCIConclusion": "SUCCESS",
+    "exactCIRun": 38692987052,
+    "harnessHead": "5ea39174c4bb9f9d2b31ad2bb41928d5e27c01f1",
+    "quietACKs": [
+      "root",
+      "baseline_343",
+      "review_protocol_338"
+    ],
+    "roleAliasBindings": {
+      "root": "/root",
+      "baseline_343": "/root/resume_343_review_integration",
+      "review_protocol_338": "/root/resume_343_docs"
+    },
+    "legacyStringsAreCompatibilityRoleSlotsOnly": true,
+    "actualOperationACKs": [
+      {
+        "actor": "/root",
+        "message": "Actual root quietACK19:52:29Z through19:58:29Z for CELL23 ONLY, exact a544/2b4/539e/cc8d, no retry/extension/24. Root remains CPU quiet.",
+        "receivedBeforeLaunch": true
+      },
+      {
+        "actor": "/root/resume_343_review_integration",
+        "message": "Actual operator ACK for CELL23 ONLY, root19:52:29–19:58:29Z and exact a544/2b4/539e/cc8d/e23e/af62/d2d3; no other CPU/test/build/browser/profiling/capture workload active. Only authorized child and required validation.",
+        "receivedBeforeLaunch": true
+      },
+      {
+        "actor": "/root/resume_343_implementation",
+        "message": "Actual fresh quiet ACK through19:58:29UTC for original CELL23 ONLY, exact a544/2b4/539e/cc8d/e23e/af62/d2d3. All processing/check/build/browser/profiling paused; no active owned child. No24/retry/extension.",
+        "receivedBeforeLaunch": true
+      },
+      {
+        "actor": "/root/resume_343_docs",
+        "message": "Fresh actual strict-idle docs ACK NOW for original CELL23 ONLY19:52:29–19:58:29UTC, exact a544/2b4/539e/cc8d/e23e/af62/d2d3. Own audit/hash processing finished; no reads/checks/hashes/tests/builds/browser/profiler/captures/probes until result/cleanup. No24/retry/extension.",
+        "receivedBeforeLaunch": true
+      }
+    ],
+    "notBeforeUTC": "2026-10-15T19:52:29Z",
+    "expiresUTC": "2026-10-15T19:58:29Z",
+    "extensionFiles": [],
+    "independentReviewSHA256": "126d4fe617ecf2fb1699b5522547fdc8687e50960ade95c3b31a7d7c4b05b05c",
+    "currentIndependentMetadataReviewSHA256": "d2d3c51d7e9fc8bf73e77df3e68933d1f4ada4431aaf12f3b305e0bb743dd926",
+    "currentPreflightSHA256": "e23e8e3f7ced06fccf9a3c957c9abb086dc7e5618659b7213a9f6286d22f2fe5",
+    "currentActorMappingSHA256": "af62f8ddf1da0adc916fd2ad6a8bca717792b80281e52da1088815c21dca5f44",
+    "compilerQualification": "Historical seal global Rust/Cargo1.99 outside native crate is not actual build-compiler/config provenance. Original frozen assets continue unchanged; no rebuild or relabel.",
+    "noRetry": true,
+    "cell24Authorized": false
+  },
+  "startedAt": "2026-10-15T19:54:40.225Z",
+  "originalFailedLedgerSHA256": "32658de942501683c70d4bb4f9e1c920b22524e4494506f03146ccdfbfd285d9",
+  "planSHA256": "cc8da9b28c74a836abca70109d6115de02bbda86477ab5c16f7a9e724c0cb501",
+  "originalFailure": {
+    "id": "long-b0-baseline",
+    "quietOverrun": false,
+    "quietValid": true,
+    "authorizedUntilUTC": "2026-10-15T09:44:09.902Z",
+    "extensions": [],
+    "exitCode": 1,
+    "signal": null,
+    "error": null,
+    "finishedAt": "2026-10-15T09:33:49.189Z",
+    "runtimeValidated": false,
+    "runtimeValidationError": null,
+    "rawSHA256": "397594e33ae2bb085ea5a06793b803d70cb932ccce03445ef9967ef05192d93c",
+    "logSHA256": "012c1ebdd7e84eb502aca3d9b8a81e91ef0a912217dcb905dbe1eddd50d5062d",
+    "failure": "Error: Error: Playback worker timed out\n    at http://127.0.0.1:60075/app-typescript/edit/assets/index-CdK-0PmD.js:2:76721"
+  },
+  "previousContinuationFailure": {
+    "entry": "long-b1-baseline",
+    "quietOverrun": false,
+    "quietValid": true,
+    "authorizedUntilUTC": "2026-10-15T10:22:59.669Z",
+    "extensions": [],
+    "exitCode": 1,
+    "signal": null,
+    "error": null,
+    "finishedAt": "2026-10-15T10:13:00.087Z",
+    "runtimeValidated": false,
+    "runtimeValidationError": null,
+    "success": false,
+    "childFailure": "Error: Error: Playback worker timed out\n    at http://127.0.0.1:64375/app-wasm/edit/assets/index-Dx6hYtqY.js:2:76715",
+    "invocationSHA256": "42ff159f8b6bfac5a9e7e44b831c055699c246b8bc26f86d102050bba824a187",
+    "rawSHA256": "b9e22da91542125fd93c40e6e2efbec8de44c7fb89bcc61574bd6001af776daf",
+    "logSHA256": "0f7d09c5c74a2d365468488e1de93a8ac924ca33fd81f8995007e70864d595c4",
+    "complete": false,
+    "fullMatrixComplete": false,
+    "final343Acceptance": false
+  },
+  "captureAdoption": {
+    "schema": "canonical343-capture-only-adoption-v1",
+    "descriptorSHA256": "99cd3e0d5a9b6f0f90d622287419e7c99d10b04ccccfae2d0f48403d126ef72c",
+    "originalConfigSHA256": "420cf6a58fa03dcd84903a718f1afdb0f305cdc24de7d8583473a17fde034f2c",
+    "browserConfigSHA256": "8259ec0ae5bee8c25b2bc3c86d6f6dd5630e3091b6504b33e56b9b4e3fe1ed6e",
+    "originalSourceSealSHA256": "797ac5c194151264ea3dbbe47c6284d49afbe8734691e33676caaa205dac970c",
+    "browserBridgeSHA256": "5d44cb83be0a1bff553c1b135286b187b3f925047d193cf668343977f09dd506",
+    "launcherManifestSHA256": "9df71a2786beda743fd654bad27be1d80d6b556415fcaf0c5c47a682381d7d13",
+    "launcherSHA256": "f2936056f779169c201b41f47e4f416b5fcb7c0666bb99f0e345f3f35cef8f9a",
+    "originalBuildOrchestrationSHA256": "2d5063baa6948ff9568d67fe8015edca50984a8562960f109242e07b4f320508",
+    "compiledAssetsRebuilt": false
+  },
+  "scope": "Only originally unattempted independent entries, not replacement for failed baseline cells. No fullmatrix/gate claim."
+}

@@ -28,7 +28,10 @@ Its legacy path frees input exactly once in `finally`; bounded batches reuse
 reserved storage. It never transfers linear memory or retains pre-growth views.
 WASM pages are a high-water mark; freeing allocation records need not shrink memory.
 
-`WasmRuntime.batch(commands, identity)` is the object convenience API.
+`WasmRuntime.batch(commands, identity)` is the object convenience API. It validates
+and materializes the entire response in one shared-codec pass; it does not first
+inspect and then decode the same owned packet. Receiver, layout, bounds and all
+identity checks remain mandatory on both APIs.
 `batchBuffer(commands, identity)` returns the **owned, fully inspected result
 packet**, with no materialized EngineEvent graph for fixed event records. Use
 `inspectBinaryMessage(..., {receiver:"wasm"})` and record DataViews to consume or
@@ -243,7 +246,15 @@ terminal status without materializing event or snapshot records. Only then do
 local patch, actions, selected voice, accent, revision and status commit. An
 explicit empty revision advance carries a native no-op controls command so the
 native and facade revisions cannot diverge. Native failure leaves local state
-unchanged. `applyBatch` remains the decoded convenience adapter.
+unchanged. `applyBatch` calls the object Runtime path and checks the same unique
+terminal-status/disposal rules before the shared local commit. It does not route
+through `applyBatchBuffer` and decode a previously inspected packet again.
+`decodeMs` counts the selected full codec pass once, plus the object facade's
+terminal-status check; exchange/copy/invoke measurements retain their scopes.
+This removes redundant validation traversal, not the required response
+materialization, cold patch encoding, native temporary allocations or copies.
+Any performance benefit requires controlled paired evidence; it does not resolve
+the separately observed cold-start, memory-capacity or browser Layout failures.
 
 The live runner consumes bounded native render packets through this bridge,
 retains fixed event bytes and copies them into its final worker-owned response.

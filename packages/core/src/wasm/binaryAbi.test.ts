@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it, vi } from "vitest"
 import {
+  type BinaryIdentity,
   type BinaryMessage,
   BinaryProtocolError,
   decodeBinaryMessage,
@@ -11,6 +12,16 @@ import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
 import { WasmRuntime } from "./WasmEngine"
 
+// Delegate to the real shared codec so pass counts never bypass validation.
+vi.mock("../binary", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../binary")>()
+  return {
+    ...actual,
+    inspectBinaryMessage: vi.fn(actual.inspectBinaryMessage),
+    decodeBinaryMessage: vi.fn(actual.decodeBinaryMessage),
+  }
+})
+
 const instance = async () =>
   (
     await WebAssembly.instantiate(
@@ -19,6 +30,149 @@ const instance = async () =>
   ).instance
 
 describe("binary resident WASM ABI", () => {
+  it("validates object runtime responses in one full codec pass without a preceding inspect graph", async () => {
+    const runtime = new WasmRuntime(await instance())
+    const created = runtime
+      .batch([
+        { kind: "runtimeCreate", patch: createDefaultPatch(), options: {} },
+      ])
+      .find((record) => record.kind === "created")
+    if (created?.kind !== "created") throw new Error("Missing native handle")
+    vi.mocked(inspectBinaryMessage).mockClear()
+    vi.mocked(decodeBinaryMessage).mockClear()
+    const records = runtime.batch([{ kind: "snapshot" }], {
+      engine: created.engine,
+    })
+    expect(records.some((record) => record.kind === "snapshot")).toBe(true)
+    expect(inspectBinaryMessage).not.toHaveBeenCalled()
+    expect(decodeBinaryMessage).toHaveBeenCalledTimes(1)
+    runtime.batch([{ kind: "dispose" }], { engine: created.engine })
+  })
+
+  it("validates resident object results once before committing controls and revision", async () => {
+    const runtime = new WasmRuntime(await instance())
+    const engine = runtime.createEngine(createDefaultPatch())
+    vi.mocked(inspectBinaryMessage).mockClear()
+    vi.mocked(decodeBinaryMessage).mockClear()
+    const records = engine.applyBatch(
+      [{ kind: "controls", actions: { hold: true } }, { kind: "snapshot" }],
+      1,
+    )
+    expect(records.some((record) => record.kind === "snapshot")).toBe(true)
+    expect(engine.actions.hold).toBe(true)
+    expect(inspectBinaryMessage).not.toHaveBeenCalled()
+    expect(decodeBinaryMessage).toHaveBeenCalledTimes(1)
+    engine.setPatch({ ...engine.getPatch(), transposeAmt: 3 })
+    expect(engine.getPatch().transposeAmt).toBe(3)
+    for (const raw of [false, true])
+      for (const value of [-0, Infinity, NaN]) {
+        const saved = engine.snapshot()
+        saved.runtime.nextSeqBeat = value
+        if (raw) engine.applyBatchBuffer([{ kind: "restore", snapshot: saved }])
+        else engine.restore(saved)
+        expect(Object.is(engine.nextStepBeat, value)).toBe(true)
+      }
+    engine.dispose()
+
+    const status = {
+      kind: "status" as const,
+      position: 0,
+      isStarted: false,
+      nextStepBeat: 0,
+    }
+    const respond = (
+      identity: BinaryIdentity,
+      records: BinaryMessage["records"],
+    ) =>
+      encodeBinaryMessage({
+        kind: "results",
+        ...identity,
+        records,
+      } as BinaryMessage)
+    const corruptions: ((identity: BinaryIdentity) => ArrayBuffer)[] = [
+      (identity) => respond(identity, []),
+      (identity) => respond(identity, [status, status]),
+      (identity) => respond(identity, [status, { kind: "created", engine: 1 }]),
+      (identity) =>
+        respond({ ...identity, revision: identity.revision + 1 }, [status]),
+      (identity) => {
+        const packet = respond(identity, [status])
+        // Last record's boolean is invalid; the real full shared codec must reject it.
+        new DataView(packet).setUint8(64 + 8 + 1, 2)
+        return packet
+      },
+      (identity) =>
+        encodeBinaryMessage({
+          kind: "error",
+          ...identity,
+          records: [
+            {
+              kind: "error",
+              code: "engine",
+              message: "Native refusal",
+              record: null,
+            },
+          ],
+        }),
+    ]
+    for (const raw of [false, true])
+      for (const corrupt of corruptions) {
+        const isolated = new WasmRuntime(await instance())
+        const resident = isolated.createEngine(createDefaultPatch())
+        const beforePatch = resident.getPatch(),
+          beforeActions = resident.actions
+        const beforeStatus = [
+          resident.position,
+          resident.isStarted,
+          resident.nextStepBeat,
+        ]
+        const exchange = vi
+          .spyOn(
+            isolated as unknown as {
+              exchange(input: ArrayBuffer): ArrayBuffer
+            },
+            "exchange",
+          )
+          .mockImplementation((input) => {
+            const identity = inspectBinaryMessage(input, {
+              receiver: "wasm",
+            }).header
+            return corrupt(identity)
+          })
+        const commands = [
+          {
+            kind: "controls" as const,
+            actions: { hold: true },
+            selectedVoice: 2 as const,
+            accentAmount: 42,
+          },
+          {
+            kind: "savedScalarPatch" as const,
+            baseRevision: 0,
+            voice: null,
+            field: "transposeAmt" as const,
+            value: 7,
+          },
+        ]
+        expect(() =>
+          raw
+            ? resident.applyBatchBuffer(commands, 1)
+            : resident.applyBatch(commands, 1),
+        ).toThrow(BinaryProtocolError)
+        expect(resident.getPatch()).toBe(beforePatch)
+        expect(resident.actions).toBe(beforeActions)
+        expect(resident.selectedVoice).toBe(0)
+        expect(resident.accentAmount).toBe(20)
+        expect([
+          resident.position,
+          resident.isStarted,
+          resident.nextStepBeat,
+        ]).toEqual(beforeStatus)
+        exchange.mockRestore()
+        // This fixture did not invoke native code; its private session is discarded.
+      }
+  })
+
   it("reuses native IO rather than allocating and freeing boundary input on every bounded batch", async () => {
     const native = await instance()
     const allocate = vi.fn(native.exports.alloc as (n: number) => number)
@@ -600,6 +754,7 @@ describe("binary resident WASM ABI", () => {
     ).toThrow(/identity/i)
     expect(engine.actions).toBe(beforeActions)
     malformed.mockRestore()
+    convenience.mockRestore()
     engine.dispose()
   })
   it("returns an owned raw result packet for worker egress without materializing event objects", async () => {

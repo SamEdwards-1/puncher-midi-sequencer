@@ -1,0 +1,6840 @@
+{
+  "revision": "0322b97eafc813476e879d5c986abb4e442ae516",
+  "harnessSchema": 2,
+  "independentWorkerPairs": 5,
+  "aggregation": "median of per-worker medians; live metrics median of independent runs; p95 >=20 independent workers, p99 >=100; exploratory order statistics",
+  "summary": {
+    "engine/sparse/resident/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.30000001192092896,
+      "p95": null,
+      "p99": null,
+      "max": 0.3999999761581421
+    },
+    "engine/sparse/resident/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 38.40000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 50.59999996423721
+    },
+    "engine/sparse/resident/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999999403953552,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/sparse/resident/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/resident/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499100,
+      "p95": null,
+      "p99": null,
+      "max": 499114
+    },
+    "engine/sparse/resident/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/sparse/resident/typescript/renderMs": {
+      "count": 5,
+      "p50": 4.799999982118607,
+      "p95": null,
+      "p99": null,
+      "max": 8.349999994039536
+    },
+    "engine/sparse/resident/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/resident/typescript/workerMs": {
+      "count": 5,
+      "p50": 5.049999982118607,
+      "p95": null,
+      "p99": null,
+      "max": 8.600000023841858
+    },
+    "engine/sparse/resident/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 12.999999970197678,
+      "p95": null,
+      "p99": null,
+      "max": 17.799999982118607
+    },
+    "engine/sparse/resident/typescript/bootMs": {
+      "count": 5,
+      "p50": 93.5,
+      "p95": null,
+      "p99": null,
+      "max": 136.5
+    },
+    "engine/sparse/resident/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/resident/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 3.300000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 3.700000047683716
+    },
+    "engine/sparse/resident/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 26.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 37
+    },
+    "engine/sparse/resident/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 84.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 115.39999997615814
+    },
+    "engine/sparse/resident/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/sparse/resident/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/resident/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499115.5,
+      "p95": null,
+      "p99": null,
+      "max": 499116
+    },
+    "engine/sparse/resident/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/sparse/resident/wasm/constructMs": {
+      "count": 5,
+      "p50": 5.449999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 10.349999994039536
+    },
+    "engine/sparse/resident/wasm/renderMs": {
+      "count": 5,
+      "p50": 26.900000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 40.99999997019768
+    },
+    "engine/sparse/resident/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/resident/wasm/workerMs": {
+      "count": 5,
+      "p50": 34.099999994039536,
+      "p95": null,
+      "p99": null,
+      "max": 52.70000001788139
+    },
+    "engine/sparse/resident/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 40.650000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 60.349999994039536
+    },
+    "engine/sparse/resident/wasm/bootMs": {
+      "count": 5,
+      "p50": 63.09999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 88.39999997615814
+    },
+    "engine/sparse/resident/wasm/initMs": {
+      "count": 5,
+      "p50": 9.400000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 22.899999976158142
+    },
+    "engine/sparse/resident/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 12.199999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 24.900000035762787
+    },
+    "engine/sparse/unchanged/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/sparse/unchanged/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 29.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 40.40000003576279
+    },
+    "engine/sparse/unchanged/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/sparse/unchanged/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/unchanged/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499097,
+      "p95": null,
+      "p99": null,
+      "max": 499114
+    },
+    "engine/sparse/unchanged/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/sparse/unchanged/typescript/renderMs": {
+      "count": 5,
+      "p50": 4.450000017881393,
+      "p95": null,
+      "p99": null,
+      "max": 5.750000029802322
+    },
+    "engine/sparse/unchanged/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/unchanged/typescript/workerMs": {
+      "count": 5,
+      "p50": 4.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 5.9000000059604645
+    },
+    "engine/sparse/unchanged/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 10.349999994039536,
+      "p95": null,
+      "p99": null,
+      "max": 13.199999988079071
+    },
+    "engine/sparse/unchanged/typescript/bootMs": {
+      "count": 5,
+      "p50": 58.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 75.09999996423721
+    },
+    "engine/sparse/unchanged/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/unchanged/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 2,
+      "p95": null,
+      "p99": null,
+      "max": 2.699999988079071
+    },
+    "engine/sparse/unchanged/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 27.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 29.799999952316284
+    },
+    "engine/sparse/unchanged/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 94.09999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 112.29999995231628
+    },
+    "engine/sparse/unchanged/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/sparse/unchanged/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/unchanged/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499120.5,
+      "p95": null,
+      "p99": null,
+      "max": 499133
+    },
+    "engine/sparse/unchanged/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/sparse/unchanged/wasm/constructMs": {
+      "count": 5,
+      "p50": 6,
+      "p95": null,
+      "p99": null,
+      "max": 6.899999976158142
+    },
+    "engine/sparse/unchanged/wasm/renderMs": {
+      "count": 5,
+      "p50": 31.900000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 39.09999996423721
+    },
+    "engine/sparse/unchanged/wasm/editMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.20000001788139343
+    },
+    "engine/sparse/unchanged/wasm/workerMs": {
+      "count": 5,
+      "p50": 39.45000001788139,
+      "p95": null,
+      "p99": null,
+      "max": 48.75
+    },
+    "engine/sparse/unchanged/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 46.400000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 56.900000005960464
+    },
+    "engine/sparse/unchanged/wasm/bootMs": {
+      "count": 5,
+      "p50": 53.89999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 58.39999997615814
+    },
+    "engine/sparse/unchanged/wasm/initMs": {
+      "count": 5,
+      "p50": 10.5,
+      "p95": null,
+      "p99": null,
+      "max": 19.19999998807907
+    },
+    "engine/sparse/unchanged/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 12.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 21
+    },
+    "engine/sparse/scalar/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/sparse/scalar/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 31.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 42.69999998807907
+    },
+    "engine/sparse/scalar/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/sparse/scalar/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/scalar/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499096.5,
+      "p95": null,
+      "p99": null,
+      "max": 499114
+    },
+    "engine/sparse/scalar/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/sparse/scalar/typescript/renderMs": {
+      "count": 5,
+      "p50": 4.900000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 6.449999988079071
+    },
+    "engine/sparse/scalar/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/scalar/typescript/workerMs": {
+      "count": 5,
+      "p50": 5.199999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 6.750000029802322
+    },
+    "engine/sparse/scalar/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 10.799999982118607,
+      "p95": null,
+      "p99": null,
+      "max": 15.349999994039536
+    },
+    "engine/sparse/scalar/typescript/bootMs": {
+      "count": 5,
+      "p50": 57.5,
+      "p95": null,
+      "p99": null,
+      "max": 78.89999997615814
+    },
+    "engine/sparse/scalar/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/sparse/scalar/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 1.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 3
+    },
+    "engine/sparse/scalar/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 26.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 32
+    },
+    "engine/sparse/scalar/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 83.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 97.79999995231628
+    },
+    "engine/sparse/scalar/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/sparse/scalar/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/scalar/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499126.5,
+      "p95": null,
+      "p99": null,
+      "max": 499133.5
+    },
+    "engine/sparse/scalar/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/sparse/scalar/wasm/constructMs": {
+      "count": 5,
+      "p50": 5.050000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 6.5
+    },
+    "engine/sparse/scalar/wasm/renderMs": {
+      "count": 5,
+      "p50": 29.150000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 34.54999998211861
+    },
+    "engine/sparse/scalar/wasm/editMs": {
+      "count": 5,
+      "p50": 0.25,
+      "p95": null,
+      "p99": null,
+      "max": 0.29999998211860657
+    },
+    "engine/sparse/scalar/wasm/workerMs": {
+      "count": 5,
+      "p50": 36.05000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 42.24999997019768
+    },
+    "engine/sparse/scalar/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 42.19999995827675,
+      "p95": null,
+      "p99": null,
+      "max": 49.99999997019768
+    },
+    "engine/sparse/scalar/wasm/bootMs": {
+      "count": 5,
+      "p50": 49.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 71.40000003576279
+    },
+    "engine/sparse/scalar/wasm/initMs": {
+      "count": 5,
+      "p50": 6.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 17.69999998807907
+    },
+    "engine/sparse/scalar/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 8.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 19.5
+    },
+    "engine/sparse/drag/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/sparse/drag/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 29.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 32.30000001192093
+    },
+    "engine/sparse/drag/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/drag/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/drag/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499099,
+      "p95": null,
+      "p99": null,
+      "max": 499114
+    },
+    "engine/sparse/drag/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/sparse/drag/typescript/renderMs": {
+      "count": 5,
+      "p50": 5.649999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 7.749999970197678
+    },
+    "engine/sparse/drag/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/drag/typescript/workerMs": {
+      "count": 5,
+      "p50": 5.950000017881393,
+      "p95": null,
+      "p99": null,
+      "max": 8.149999976158142
+    },
+    "engine/sparse/drag/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 11.25,
+      "p95": null,
+      "p99": null,
+      "max": 16.650000005960464
+    },
+    "engine/sparse/drag/typescript/bootMs": {
+      "count": 5,
+      "p50": 48.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 52.30000001192093
+    },
+    "engine/sparse/drag/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/drag/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 2.200000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 2.800000011920929
+    },
+    "engine/sparse/drag/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 24.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 33.69999998807907
+    },
+    "engine/sparse/drag/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 84,
+      "p95": null,
+      "p99": null,
+      "max": 88.5
+    },
+    "engine/sparse/drag/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/sparse/drag/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/drag/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499120,
+      "p95": null,
+      "p99": null,
+      "max": 499126
+    },
+    "engine/sparse/drag/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/sparse/drag/wasm/constructMs": {
+      "count": 5,
+      "p50": 5.349999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 6.050000011920929
+    },
+    "engine/sparse/drag/wasm/renderMs": {
+      "count": 5,
+      "p50": 29.450000017881393,
+      "p95": null,
+      "p99": null,
+      "max": 32.900000005960464
+    },
+    "engine/sparse/drag/wasm/editMs": {
+      "count": 5,
+      "p50": 0.30000001192092896,
+      "p95": null,
+      "p99": null,
+      "max": 0.4000000059604645
+    },
+    "engine/sparse/drag/wasm/workerMs": {
+      "count": 5,
+      "p50": 37.14999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 39.54999998211861
+    },
+    "engine/sparse/drag/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 43.94999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 46.10000002384186
+    },
+    "engine/sparse/drag/wasm/bootMs": {
+      "count": 5,
+      "p50": 53.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 73.89999997615814
+    },
+    "engine/sparse/drag/wasm/initMs": {
+      "count": 5,
+      "p50": 7.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 25.19999998807907
+    },
+    "engine/sparse/drag/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 10.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 27.19999998807907
+    },
+    "engine/sparse/preview/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/preview/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 3.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 4.199999988079071
+    },
+    "engine/sparse/preview/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/preview/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/preview/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 575,
+      "p95": null,
+      "p99": null,
+      "max": 575
+    },
+    "engine/sparse/preview/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/preview/typescript/renderMs": {
+      "count": 5,
+      "p50": 0.29999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/sparse/preview/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/preview/typescript/workerMs": {
+      "count": 5,
+      "p50": 0.29999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/sparse/preview/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 0.3500000238418579,
+      "p95": null,
+      "p99": null,
+      "max": 0.5
+    },
+    "engine/sparse/preview/typescript/bootMs": {
+      "count": 5,
+      "p50": 51.5,
+      "p95": null,
+      "p99": null,
+      "max": 75
+    },
+    "engine/sparse/preview/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/preview/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 2,
+      "p95": null,
+      "p99": null,
+      "max": 2.100000023841858
+    },
+    "engine/sparse/preview/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/preview/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 33.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 39
+    },
+    "engine/sparse/preview/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/preview/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/preview/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 574,
+      "p95": null,
+      "p99": null,
+      "max": 574
+    },
+    "engine/sparse/preview/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/sparse/preview/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/preview/wasm/renderMs": {
+      "count": 5,
+      "p50": 5.9000000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 6.199999958276749
+    },
+    "engine/sparse/preview/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/preview/wasm/workerMs": {
+      "count": 5,
+      "p50": 5.9000000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 6.199999958276749
+    },
+    "engine/sparse/preview/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 6.199999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 6.4000000059604645
+    },
+    "engine/sparse/preview/wasm/bootMs": {
+      "count": 5,
+      "p50": 49.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 58.90000003576279
+    },
+    "engine/sparse/preview/wasm/initMs": {
+      "count": 5,
+      "p50": 7.099999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 18.5
+    },
+    "engine/sparse/preview/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 10,
+      "p95": null,
+      "p99": null,
+      "max": 21.599999964237213
+    },
+    "engine/sparse/midi/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/midi/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 3.700000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 4.5
+    },
+    "engine/sparse/midi/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/midi/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/midi/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 1332,
+      "p95": null,
+      "p99": null,
+      "max": 1334
+    },
+    "engine/sparse/midi/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/midi/typescript/renderMs": {
+      "count": 5,
+      "p50": 0.3999999761581421,
+      "p95": null,
+      "p99": null,
+      "max": 0.45000001788139343
+    },
+    "engine/sparse/midi/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/midi/typescript/workerMs": {
+      "count": 5,
+      "p50": 0.3999999761581421,
+      "p95": null,
+      "p99": null,
+      "max": 0.45000001788139343
+    },
+    "engine/sparse/midi/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 0.5,
+      "p95": null,
+      "p99": null,
+      "max": 0.5999999940395355
+    },
+    "engine/sparse/midi/typescript/bootMs": {
+      "count": 5,
+      "p50": 48.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 64.09999996423721
+    },
+    "engine/sparse/midi/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/midi/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 1.9000000357627869,
+      "p95": null,
+      "p99": null,
+      "max": 2.199999988079071
+    },
+    "engine/sparse/midi/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/midi/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 32.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 37.10000002384186
+    },
+    "engine/sparse/midi/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/midi/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/midi/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 1333,
+      "p95": null,
+      "p99": null,
+      "max": 1333
+    },
+    "engine/sparse/midi/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/sparse/midi/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/midi/wasm/renderMs": {
+      "count": 5,
+      "p50": 5.5999999940395355,
+      "p95": null,
+      "p99": null,
+      "max": 6.549999982118607
+    },
+    "engine/sparse/midi/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/midi/wasm/workerMs": {
+      "count": 5,
+      "p50": 5.5999999940395355,
+      "p95": null,
+      "p99": null,
+      "max": 6.549999982118607
+    },
+    "engine/sparse/midi/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 5.9000000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 6.6500000059604645
+    },
+    "engine/sparse/midi/wasm/bootMs": {
+      "count": 5,
+      "p50": 52.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 79.90000003576279
+    },
+    "engine/sparse/midi/wasm/initMs": {
+      "count": 5,
+      "p50": 7.5,
+      "p95": null,
+      "p99": null,
+      "max": 16.599999964237213
+    },
+    "engine/sparse/midi/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 9.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 18.80000001192093
+    },
+    "engine/sparse/audioEvents/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/audioEvents/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 18.599999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 21.299999952316284
+    },
+    "engine/sparse/audioEvents/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/audioEvents/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/audioEvents/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 55562,
+      "p95": null,
+      "p99": null,
+      "max": 55562
+    },
+    "engine/sparse/audioEvents/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/audioEvents/typescript/renderMs": {
+      "count": 5,
+      "p50": 2.4499999582767487,
+      "p95": null,
+      "p99": null,
+      "max": 2.949999988079071
+    },
+    "engine/sparse/audioEvents/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/audioEvents/typescript/workerMs": {
+      "count": 5,
+      "p50": 2.4499999582767487,
+      "p95": null,
+      "p99": null,
+      "max": 2.949999988079071
+    },
+    "engine/sparse/audioEvents/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 3.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 4.9000000059604645
+    },
+    "engine/sparse/audioEvents/typescript/bootMs": {
+      "count": 5,
+      "p50": 50.89999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 69.19999998807907
+    },
+    "engine/sparse/audioEvents/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/audioEvents/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 2,
+      "p95": null,
+      "p99": null,
+      "max": 3.199999988079071
+    },
+    "engine/sparse/audioEvents/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/audioEvents/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 60.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 71
+    },
+    "engine/sparse/audioEvents/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/sparse/audioEvents/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106902,
+      "p95": null,
+      "p99": null,
+      "max": 106902
+    },
+    "engine/sparse/audioEvents/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 55566,
+      "p95": null,
+      "p99": null,
+      "max": 55567
+    },
+    "engine/sparse/audioEvents/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/sparse/audioEvents/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/audioEvents/wasm/renderMs": {
+      "count": 5,
+      "p50": 16.799999982118607,
+      "p95": null,
+      "p99": null,
+      "max": 23.19999998807907
+    },
+    "engine/sparse/audioEvents/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/sparse/audioEvents/wasm/workerMs": {
+      "count": 5,
+      "p50": 16.799999982118607,
+      "p95": null,
+      "p99": null,
+      "max": 23.19999998807907
+    },
+    "engine/sparse/audioEvents/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 17.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 25.149999976158142
+    },
+    "engine/sparse/audioEvents/wasm/bootMs": {
+      "count": 5,
+      "p50": 48.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 70.39999997615814
+    },
+    "engine/sparse/audioEvents/wasm/initMs": {
+      "count": 5,
+      "p50": 7,
+      "p95": null,
+      "p99": null,
+      "max": 7.800000011920929
+    },
+    "engine/sparse/audioEvents/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 9,
+      "p95": null,
+      "p99": null,
+      "max": 10.100000023841858
+    },
+    "engine/dense/resident/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.30000001192092896,
+      "p95": null,
+      "p99": null,
+      "max": 0.3999999761581421
+    },
+    "engine/dense/resident/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 38,
+      "p95": null,
+      "p99": null,
+      "max": 46.60000002384186
+    },
+    "engine/dense/resident/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/dense/resident/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/resident/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499481,
+      "p95": null,
+      "p99": null,
+      "max": 499486.5
+    },
+    "engine/dense/resident/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/dense/resident/typescript/renderMs": {
+      "count": 5,
+      "p50": 6.649999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 9.550000011920929
+    },
+    "engine/dense/resident/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/resident/typescript/workerMs": {
+      "count": 5,
+      "p50": 6.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 9.949999988079071
+    },
+    "engine/dense/resident/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 12.700000017881393,
+      "p95": null,
+      "p99": null,
+      "max": 18.049999982118607
+    },
+    "engine/dense/resident/typescript/bootMs": {
+      "count": 5,
+      "p50": 51.10000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 82.90000003576279
+    },
+    "engine/dense/resident/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/resident/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 51.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 56.80000001192093
+    },
+    "engine/dense/resident/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 150.60000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 180.69999998807907
+    },
+    "engine/dense/resident/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 223.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 247.60000002384186
+    },
+    "engine/dense/resident/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/dense/resident/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/resident/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499486.5,
+      "p95": null,
+      "p99": null,
+      "max": 499499.5
+    },
+    "engine/dense/resident/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/dense/resident/wasm/constructMs": {
+      "count": 5,
+      "p50": 80.35000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 106.7999999821186
+    },
+    "engine/dense/resident/wasm/renderMs": {
+      "count": 5,
+      "p50": 27.250000029802322,
+      "p95": null,
+      "p99": null,
+      "max": 40.29999998211861
+    },
+    "engine/dense/resident/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/resident/wasm/workerMs": {
+      "count": 5,
+      "p50": 108.09999999403954,
+      "p95": null,
+      "p99": null,
+      "max": 148.64999997615814
+    },
+    "engine/dense/resident/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 114.75,
+      "p95": null,
+      "p99": null,
+      "max": 156.34999999403954
+    },
+    "engine/dense/resident/wasm/bootMs": {
+      "count": 5,
+      "p50": 47.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 70.69999998807907
+    },
+    "engine/dense/resident/wasm/initMs": {
+      "count": 5,
+      "p50": 19.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 19.899999976158142
+    },
+    "engine/dense/resident/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 58.40000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 63.09999996423721
+    },
+    "engine/dense/unchanged/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/dense/unchanged/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 30.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 36.39999997615814
+    },
+    "engine/dense/unchanged/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/unchanged/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/unchanged/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499478,
+      "p95": null,
+      "p99": null,
+      "max": 499481
+    },
+    "engine/dense/unchanged/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/dense/unchanged/typescript/renderMs": {
+      "count": 5,
+      "p50": 7.200000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 7.650000035762787
+    },
+    "engine/dense/unchanged/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/unchanged/typescript/workerMs": {
+      "count": 5,
+      "p50": 7.399999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 7.899999976158142
+    },
+    "engine/dense/unchanged/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 13.25,
+      "p95": null,
+      "p99": null,
+      "max": 14.899999976158142
+    },
+    "engine/dense/unchanged/typescript/bootMs": {
+      "count": 5,
+      "p50": 55.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 68.60000002384186
+    },
+    "engine/dense/unchanged/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/dense/unchanged/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 38.5,
+      "p95": null,
+      "p99": null,
+      "max": 43.5
+    },
+    "engine/dense/unchanged/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 140,
+      "p95": null,
+      "p99": null,
+      "max": 182.19999998807907
+    },
+    "engine/dense/unchanged/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 209,
+      "p95": null,
+      "p99": null,
+      "max": 254
+    },
+    "engine/dense/unchanged/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/unchanged/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/unchanged/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499510.5,
+      "p95": null,
+      "p99": null,
+      "max": 499517.5
+    },
+    "engine/dense/unchanged/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/dense/unchanged/wasm/constructMs": {
+      "count": 5,
+      "p50": 82.44999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 109.89999997615814
+    },
+    "engine/dense/unchanged/wasm/renderMs": {
+      "count": 5,
+      "p50": 29.05000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 37.400000005960464
+    },
+    "engine/dense/unchanged/wasm/editMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.20000001788139343
+    },
+    "engine/dense/unchanged/wasm/workerMs": {
+      "count": 5,
+      "p50": 111.90000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 152.40000000596046
+    },
+    "engine/dense/unchanged/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 117.4500000178814,
+      "p95": null,
+      "p99": null,
+      "max": 162.44999998807907
+    },
+    "engine/dense/unchanged/wasm/bootMs": {
+      "count": 5,
+      "p50": 60.10000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 66.69999998807907
+    },
+    "engine/dense/unchanged/wasm/initMs": {
+      "count": 5,
+      "p50": 16.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 19.5
+    },
+    "engine/dense/unchanged/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 58.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 60.40000003576279
+    },
+    "engine/dense/scalar/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.10000002384185791,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/dense/scalar/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 32.40000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 42.60000002384186
+    },
+    "engine/dense/scalar/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/dense/scalar/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/scalar/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499479,
+      "p95": null,
+      "p99": null,
+      "max": 499487
+    },
+    "engine/dense/scalar/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/dense/scalar/typescript/renderMs": {
+      "count": 5,
+      "p50": 6,
+      "p95": null,
+      "p99": null,
+      "max": 9.900000005960464
+    },
+    "engine/dense/scalar/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/scalar/typescript/workerMs": {
+      "count": 5,
+      "p50": 6.25,
+      "p95": null,
+      "p99": null,
+      "max": 10.300000011920929
+    },
+    "engine/dense/scalar/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 14.099999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 17.599999994039536
+    },
+    "engine/dense/scalar/typescript/bootMs": {
+      "count": 5,
+      "p50": 51.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 114.5
+    },
+    "engine/dense/scalar/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/scalar/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 40.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 66.59999996423721
+    },
+    "engine/dense/scalar/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 139.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 169.19999998807907
+    },
+    "engine/dense/scalar/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 213.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 248.80000001192093
+    },
+    "engine/dense/scalar/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/dense/scalar/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/scalar/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499516,
+      "p95": null,
+      "p99": null,
+      "max": 499517
+    },
+    "engine/dense/scalar/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/dense/scalar/wasm/constructMs": {
+      "count": 5,
+      "p50": 71.2000000178814,
+      "p95": null,
+      "p99": null,
+      "max": 80.09999999403954
+    },
+    "engine/dense/scalar/wasm/renderMs": {
+      "count": 5,
+      "p50": 26.950000017881393,
+      "p95": null,
+      "p99": null,
+      "max": 31.350000023841858
+    },
+    "engine/dense/scalar/wasm/editMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.20000001788139343
+    },
+    "engine/dense/scalar/wasm/workerMs": {
+      "count": 5,
+      "p50": 98.55000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 112.09999999403954
+    },
+    "engine/dense/scalar/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 103.25,
+      "p95": null,
+      "p99": null,
+      "max": 118.09999999403954
+    },
+    "engine/dense/scalar/wasm/bootMs": {
+      "count": 5,
+      "p50": 48,
+      "p95": null,
+      "p99": null,
+      "max": 72.69999998807907
+    },
+    "engine/dense/scalar/wasm/initMs": {
+      "count": 5,
+      "p50": 16.399999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 17.30000001192093
+    },
+    "engine/dense/scalar/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 50.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 66.5
+    },
+    "engine/dense/drag/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/dense/drag/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 32.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 35.69999998807907
+    },
+    "engine/dense/drag/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/drag/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/drag/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499481,
+      "p95": null,
+      "p99": null,
+      "max": 499488
+    },
+    "engine/dense/drag/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.050000011920928955,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/drag/typescript/renderMs": {
+      "count": 5,
+      "p50": 7.3499999940395355,
+      "p95": null,
+      "p99": null,
+      "max": 8.050000011920929
+    },
+    "engine/dense/drag/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/drag/typescript/workerMs": {
+      "count": 5,
+      "p50": 7.799999982118607,
+      "p95": null,
+      "p99": null,
+      "max": 8.549999982118607
+    },
+    "engine/dense/drag/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 12.349999994039536,
+      "p95": null,
+      "p99": null,
+      "max": 15.450000017881393
+    },
+    "engine/dense/drag/typescript/bootMs": {
+      "count": 5,
+      "p50": 47,
+      "p95": null,
+      "p99": null,
+      "max": 60
+    },
+    "engine/dense/drag/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/drag/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 39.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 42.200000047683716
+    },
+    "engine/dense/drag/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 131.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 143.0999999642372
+    },
+    "engine/dense/drag/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 197,
+      "p95": null,
+      "p99": null,
+      "max": 213.5999999642372
+    },
+    "engine/dense/drag/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/drag/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/drag/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499503,
+      "p95": null,
+      "p99": null,
+      "max": 499515.5
+    },
+    "engine/dense/drag/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/dense/drag/wasm/constructMs": {
+      "count": 5,
+      "p50": 76.05000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 81.69999998807907
+    },
+    "engine/dense/drag/wasm/renderMs": {
+      "count": 5,
+      "p50": 25.950000017881393,
+      "p95": null,
+      "p99": null,
+      "max": 31.299999952316284
+    },
+    "engine/dense/drag/wasm/editMs": {
+      "count": 5,
+      "p50": 0.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 0.8999999761581421
+    },
+    "engine/dense/drag/wasm/workerMs": {
+      "count": 5,
+      "p50": 103.7000000178814,
+      "p95": null,
+      "p99": null,
+      "max": 116.55000001192093
+    },
+    "engine/dense/drag/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 108.9500000178814,
+      "p95": null,
+      "p99": null,
+      "max": 123.4500000178814
+    },
+    "engine/dense/drag/wasm/bootMs": {
+      "count": 5,
+      "p50": 51.89999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 61.69999998807907
+    },
+    "engine/dense/drag/wasm/initMs": {
+      "count": 5,
+      "p50": 7.300000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 23.700000047683716
+    },
+    "engine/dense/drag/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 47.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 59.19999998807907
+    },
+    "engine/dense/preview/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/preview/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 3.5,
+      "p95": null,
+      "p99": null,
+      "max": 4.5
+    },
+    "engine/dense/preview/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/preview/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/preview/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 575,
+      "p95": null,
+      "p99": null,
+      "max": 575
+    },
+    "engine/dense/preview/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/preview/typescript/renderMs": {
+      "count": 5,
+      "p50": 0.2500000298023224,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/dense/preview/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/preview/typescript/workerMs": {
+      "count": 5,
+      "p50": 0.2500000298023224,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/dense/preview/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 0.3499999940395355,
+      "p95": null,
+      "p99": null,
+      "max": 0.40000003576278687
+    },
+    "engine/dense/preview/typescript/bootMs": {
+      "count": 5,
+      "p50": 53.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 60.89999997615814
+    },
+    "engine/dense/preview/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/preview/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 40.5,
+      "p95": null,
+      "p99": null,
+      "max": 42.89999997615814
+    },
+    "engine/dense/preview/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/preview/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 149.0999999642372,
+      "p95": null,
+      "p99": null,
+      "max": 166.5
+    },
+    "engine/dense/preview/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/preview/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/preview/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 575,
+      "p95": null,
+      "p99": null,
+      "max": 575
+    },
+    "engine/dense/preview/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/dense/preview/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/preview/wasm/renderMs": {
+      "count": 5,
+      "p50": 83.7999999821186,
+      "p95": null,
+      "p99": null,
+      "max": 89
+    },
+    "engine/dense/preview/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/preview/wasm/workerMs": {
+      "count": 5,
+      "p50": 83.7999999821186,
+      "p95": null,
+      "p99": null,
+      "max": 89
+    },
+    "engine/dense/preview/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 84.15000000596046,
+      "p95": null,
+      "p99": null,
+      "max": 89.44999998807907
+    },
+    "engine/dense/preview/wasm/bootMs": {
+      "count": 5,
+      "p50": 48.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 55.80000001192093
+    },
+    "engine/dense/preview/wasm/initMs": {
+      "count": 5,
+      "p50": 17.099999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 30.80000001192093
+    },
+    "engine/dense/preview/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 59.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 64.59999996423721
+    },
+    "engine/dense/midi/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/midi/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 4,
+      "p95": null,
+      "p99": null,
+      "max": 4.5
+    },
+    "engine/dense/midi/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/midi/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/midi/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 1324,
+      "p95": null,
+      "p99": null,
+      "max": 1325
+    },
+    "engine/dense/midi/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/midi/typescript/renderMs": {
+      "count": 5,
+      "p50": 0.3999999761581421,
+      "p95": null,
+      "p99": null,
+      "max": 0.5999999940395355
+    },
+    "engine/dense/midi/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/midi/typescript/workerMs": {
+      "count": 5,
+      "p50": 0.3999999761581421,
+      "p95": null,
+      "p99": null,
+      "max": 0.5999999940395355
+    },
+    "engine/dense/midi/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 0.5,
+      "p95": null,
+      "p99": null,
+      "max": 0.949999988079071
+    },
+    "engine/dense/midi/typescript/bootMs": {
+      "count": 5,
+      "p50": 50.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 55.200000047683716
+    },
+    "engine/dense/midi/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/midi/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 40.60000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 47.700000047683716
+    },
+    "engine/dense/midi/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/midi/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 151,
+      "p95": null,
+      "p99": null,
+      "max": 169.0999999642372
+    },
+    "engine/dense/midi/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/midi/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/midi/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 1325,
+      "p95": null,
+      "p99": null,
+      "max": 1325
+    },
+    "engine/dense/midi/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/dense/midi/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/midi/wasm/renderMs": {
+      "count": 5,
+      "p50": 76.4500000178814,
+      "p95": null,
+      "p99": null,
+      "max": 85.89999997615814
+    },
+    "engine/dense/midi/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/midi/wasm/workerMs": {
+      "count": 5,
+      "p50": 76.4500000178814,
+      "p95": null,
+      "p99": null,
+      "max": 85.94999995827675
+    },
+    "engine/dense/midi/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 76.65000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 86.2000000178814
+    },
+    "engine/dense/midi/wasm/bootMs": {
+      "count": 5,
+      "p50": 47.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 57.5
+    },
+    "engine/dense/midi/wasm/initMs": {
+      "count": 5,
+      "p50": 6.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 26.19999998807907
+    },
+    "engine/dense/midi/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 50.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 67.19999998807907
+    },
+    "engine/dense/audioEvents/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/audioEvents/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 20.200000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 21.80000001192093
+    },
+    "engine/dense/audioEvents/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/audioEvents/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/audioEvents/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 55690,
+      "p95": null,
+      "p99": null,
+      "max": 55690
+    },
+    "engine/dense/audioEvents/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/audioEvents/typescript/renderMs": {
+      "count": 5,
+      "p50": 3.0499999821186066,
+      "p95": null,
+      "p99": null,
+      "max": 3.0999999940395355
+    },
+    "engine/dense/audioEvents/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/audioEvents/typescript/workerMs": {
+      "count": 5,
+      "p50": 3.0499999821186066,
+      "p95": null,
+      "p99": null,
+      "max": 3.0999999940395355
+    },
+    "engine/dense/audioEvents/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 4.249999970197678,
+      "p95": null,
+      "p99": null,
+      "max": 4.649999976158142
+    },
+    "engine/dense/audioEvents/typescript/bootMs": {
+      "count": 5,
+      "p50": 50.60000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 60.69999998807907
+    },
+    "engine/dense/audioEvents/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/audioEvents/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 39.59999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 46.30000001192093
+    },
+    "engine/dense/audioEvents/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/audioEvents/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 187.60000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 200.69999998807907
+    },
+    "engine/dense/audioEvents/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/dense/audioEvents/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2662517,
+      "p95": null,
+      "p99": null,
+      "max": 2662517
+    },
+    "engine/dense/audioEvents/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 55694,
+      "p95": null,
+      "p99": null,
+      "max": 55694
+    },
+    "engine/dense/audioEvents/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/dense/audioEvents/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/audioEvents/wasm/renderMs": {
+      "count": 5,
+      "p50": 86,
+      "p95": null,
+      "p99": null,
+      "max": 95.19999998807907
+    },
+    "engine/dense/audioEvents/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/dense/audioEvents/wasm/workerMs": {
+      "count": 5,
+      "p50": 86,
+      "p95": null,
+      "p99": null,
+      "max": 95.19999998807907
+    },
+    "engine/dense/audioEvents/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 86.99999997019768,
+      "p95": null,
+      "p99": null,
+      "max": 96.35000002384186
+    },
+    "engine/dense/audioEvents/wasm/bootMs": {
+      "count": 5,
+      "p50": 46.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 64.40000003576279
+    },
+    "engine/dense/audioEvents/wasm/initMs": {
+      "count": 5,
+      "p50": 16.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 17.80000001192093
+    },
+    "engine/dense/audioEvents/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 53.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 57
+    },
+    "engine/long/resident/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.3999999761581421
+    },
+    "engine/long/resident/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 24.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 29.69999998807907
+    },
+    "engine/long/resident/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/resident/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/resident/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 456215,
+      "p95": null,
+      "p99": null,
+      "max": 456230
+    },
+    "engine/long/resident/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/long/resident/typescript/renderMs": {
+      "count": 5,
+      "p50": 3.799999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 4.1500000059604645
+    },
+    "engine/long/resident/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/resident/typescript/workerMs": {
+      "count": 5,
+      "p50": 4.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 4.3499999940395355
+    },
+    "engine/long/resident/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 9.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 10.449999988079071
+    },
+    "engine/long/resident/typescript/bootMs": {
+      "count": 5,
+      "p50": 53.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 58.69999998807907
+    },
+    "engine/long/resident/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/resident/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 38.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 39.40000003576279
+    },
+    "engine/long/resident/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 137.89999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 145.69999998807907
+    },
+    "engine/long/resident/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 195,
+      "p95": null,
+      "p99": null,
+      "max": 207.80000001192093
+    },
+    "engine/long/resident/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/long/resident/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/resident/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 456227,
+      "p95": null,
+      "p99": null,
+      "max": 456233
+    },
+    "engine/long/resident/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/long/resident/wasm/constructMs": {
+      "count": 5,
+      "p50": 78.44999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 83.40000000596046
+    },
+    "engine/long/resident/wasm/renderMs": {
+      "count": 5,
+      "p50": 21.999999970197678,
+      "p95": null,
+      "p99": null,
+      "max": 22.200000017881393
+    },
+    "engine/long/resident/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/resident/wasm/workerMs": {
+      "count": 5,
+      "p50": 102.15000000596046,
+      "p95": null,
+      "p99": null,
+      "max": 106.40000003576279
+    },
+    "engine/long/resident/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 106.84999999403954,
+      "p95": null,
+      "p99": null,
+      "max": 112.09999999403954
+    },
+    "engine/long/resident/wasm/bootMs": {
+      "count": 5,
+      "p50": 49,
+      "p95": null,
+      "p99": null,
+      "max": 60.19999998807907
+    },
+    "engine/long/resident/wasm/initMs": {
+      "count": 5,
+      "p50": 6.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 8.599999964237213
+    },
+    "engine/long/resident/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 43.60000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 49.90000003576279
+    },
+    "engine/long/unchanged/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.2999999523162842
+    },
+    "engine/long/unchanged/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 23.099999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 27.80000001192093
+    },
+    "engine/long/unchanged/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/unchanged/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/unchanged/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 456214,
+      "p95": null,
+      "p99": null,
+      "max": 456223
+    },
+    "engine/long/unchanged/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/unchanged/typescript/renderMs": {
+      "count": 5,
+      "p50": 3.649999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 3.7500000298023224
+    },
+    "engine/long/unchanged/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/unchanged/typescript/workerMs": {
+      "count": 5,
+      "p50": 3.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 3.949999988079071
+    },
+    "engine/long/unchanged/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 9,
+      "p95": null,
+      "p99": null,
+      "max": 9.25
+    },
+    "engine/long/unchanged/typescript/bootMs": {
+      "count": 5,
+      "p50": 58.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 67.19999998807907
+    },
+    "engine/long/unchanged/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/unchanged/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 37.60000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 46.39999997615814
+    },
+    "engine/long/unchanged/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 139.29999995231628,
+      "p95": null,
+      "p99": null,
+      "max": 148.0999999642372
+    },
+    "engine/long/unchanged/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 204,
+      "p95": null,
+      "p99": null,
+      "max": 209
+    },
+    "engine/long/unchanged/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.15000000596046448
+    },
+    "engine/long/unchanged/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/unchanged/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 456244.5,
+      "p95": null,
+      "p99": null,
+      "max": 456251
+    },
+    "engine/long/unchanged/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28442624,
+      "p95": null,
+      "p99": null,
+      "max": 28442624
+    },
+    "engine/long/unchanged/wasm/constructMs": {
+      "count": 5,
+      "p50": 70.75,
+      "p95": null,
+      "p99": null,
+      "max": 83.5499999821186
+    },
+    "engine/long/unchanged/wasm/renderMs": {
+      "count": 5,
+      "p50": 24.749999970197678,
+      "p95": null,
+      "p99": null,
+      "max": 25.400000005960464
+    },
+    "engine/long/unchanged/wasm/editMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.20000001788139343
+    },
+    "engine/long/unchanged/wasm/workerMs": {
+      "count": 5,
+      "p50": 96.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 107.90000003576279
+    },
+    "engine/long/unchanged/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 101.7999999821186,
+      "p95": null,
+      "p99": null,
+      "max": 113.5
+    },
+    "engine/long/unchanged/wasm/bootMs": {
+      "count": 5,
+      "p50": 48.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 51.60000002384186
+    },
+    "engine/long/unchanged/wasm/initMs": {
+      "count": 5,
+      "p50": 16.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 22.100000023841858
+    },
+    "engine/long/unchanged/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 56.60000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 58.10000002384186
+    },
+    "engine/long/scalar/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.20000004768371582,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/long/scalar/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 25.799999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 30.19999998807907
+    },
+    "engine/long/scalar/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/scalar/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/scalar/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 456212,
+      "p95": null,
+      "p99": null,
+      "max": 456212.5
+    },
+    "engine/long/scalar/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/scalar/typescript/renderMs": {
+      "count": 5,
+      "p50": 3.4000000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 3.7499999403953552
+    },
+    "engine/long/scalar/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/scalar/typescript/workerMs": {
+      "count": 5,
+      "p50": 3.5,
+      "p95": null,
+      "p99": null,
+      "max": 3.949999988079071
+    },
+    "engine/long/scalar/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 8.900000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 9.099999994039536
+    },
+    "engine/long/scalar/typescript/bootMs": {
+      "count": 5,
+      "p50": 51,
+      "p95": null,
+      "p99": null,
+      "max": 66
+    },
+    "engine/long/scalar/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/long/scalar/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 40.799999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 49.90000003576279
+    },
+    "engine/long/scalar/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 138.9000000357628,
+      "p95": null,
+      "p99": null,
+      "max": 150.89999997615814
+    },
+    "engine/long/scalar/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 200.0999999642372,
+      "p95": null,
+      "p99": null,
+      "max": 220.19999998807907
+    },
+    "engine/long/scalar/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/scalar/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/scalar/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 456244.5,
+      "p95": null,
+      "p99": null,
+      "max": 456251
+    },
+    "engine/long/scalar/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/long/scalar/wasm/constructMs": {
+      "count": 5,
+      "p50": 77.84999999403954,
+      "p95": null,
+      "p99": null,
+      "max": 78.69999998807907
+    },
+    "engine/long/scalar/wasm/renderMs": {
+      "count": 5,
+      "p50": 23.700000017881393,
+      "p95": null,
+      "p99": null,
+      "max": 25.950000017881393
+    },
+    "engine/long/scalar/wasm/editMs": {
+      "count": 5,
+      "p50": 0.20000001788139343,
+      "p95": null,
+      "p99": null,
+      "max": 0.20000001788139343
+    },
+    "engine/long/scalar/wasm/workerMs": {
+      "count": 5,
+      "p50": 101.7000000178814,
+      "p95": null,
+      "p99": null,
+      "max": 103.09999996423721
+    },
+    "engine/long/scalar/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 107.2000000178814,
+      "p95": null,
+      "p99": null,
+      "max": 107.65000000596046
+    },
+    "engine/long/scalar/wasm/bootMs": {
+      "count": 5,
+      "p50": 49.5,
+      "p95": null,
+      "p99": null,
+      "max": 51.10000002384186
+    },
+    "engine/long/scalar/wasm/initMs": {
+      "count": 5,
+      "p50": 7,
+      "p95": null,
+      "p99": null,
+      "max": 7.699999988079071
+    },
+    "engine/long/scalar/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 45.90000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 56.5
+    },
+    "engine/long/drag/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/long/drag/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 24,
+      "p95": null,
+      "p99": null,
+      "max": 25.299999952316284
+    },
+    "engine/long/drag/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/drag/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/drag/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 455666,
+      "p95": null,
+      "p99": null,
+      "max": 455676
+    },
+    "engine/long/drag/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/long/drag/typescript/renderMs": {
+      "count": 5,
+      "p50": 3.449999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 3.9000000059604645
+    },
+    "engine/long/drag/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/drag/typescript/workerMs": {
+      "count": 5,
+      "p50": 3.6999999582767487,
+      "p95": null,
+      "p99": null,
+      "max": 4.200000017881393
+    },
+    "engine/long/drag/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 7.9000000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 9.75
+    },
+    "engine/long/drag/typescript/bootMs": {
+      "count": 5,
+      "p50": 50.5,
+      "p95": null,
+      "p99": null,
+      "max": 55.40000003576279
+    },
+    "engine/long/drag/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/long/drag/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 37.5,
+      "p95": null,
+      "p99": null,
+      "max": 42.80000001192093
+    },
+    "engine/long/drag/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 141.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 169.89999997615814
+    },
+    "engine/long/drag/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 204.5999999642372,
+      "p95": null,
+      "p99": null,
+      "max": 240.20000004768372
+    },
+    "engine/long/drag/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/long/drag/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/drag/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 455702,
+      "p95": null,
+      "p99": null,
+      "max": 455702.5
+    },
+    "engine/long/drag/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 28508160,
+      "p95": null,
+      "p99": null,
+      "max": 28508160
+    },
+    "engine/long/drag/wasm/constructMs": {
+      "count": 5,
+      "p50": 77.84999999403954,
+      "p95": null,
+      "p99": null,
+      "max": 82.2999999821186
+    },
+    "engine/long/drag/wasm/renderMs": {
+      "count": 5,
+      "p50": 22.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 25.150000005960464
+    },
+    "engine/long/drag/wasm/editMs": {
+      "count": 5,
+      "p50": 0.7000000178813934,
+      "p95": null,
+      "p99": null,
+      "max": 0.7999999821186066
+    },
+    "engine/long/drag/wasm/workerMs": {
+      "count": 5,
+      "p50": 101.89999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 108.0499999821186
+    },
+    "engine/long/drag/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 107.5,
+      "p95": null,
+      "p99": null,
+      "max": 113.30000001192093
+    },
+    "engine/long/drag/wasm/bootMs": {
+      "count": 5,
+      "p50": 52.200000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 60.10000002384186
+    },
+    "engine/long/drag/wasm/initMs": {
+      "count": 5,
+      "p50": 10.599999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 25.099999964237213
+    },
+    "engine/long/drag/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 48.799999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 65.80000001192093
+    },
+    "engine/long/preview/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/preview/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 51.700000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 57.89999997615814
+    },
+    "engine/long/preview/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/preview/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/preview/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 418359,
+      "p95": null,
+      "p99": null,
+      "max": 418361
+    },
+    "engine/long/preview/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/preview/typescript/renderMs": {
+      "count": 5,
+      "p50": 22.05000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 24.150000005960464
+    },
+    "engine/long/preview/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/preview/typescript/workerMs": {
+      "count": 5,
+      "p50": 22.05000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 24.150000005960464
+    },
+    "engine/long/preview/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 26.650000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 28.700000017881393
+    },
+    "engine/long/preview/typescript/bootMs": {
+      "count": 5,
+      "p50": 53.5,
+      "p95": null,
+      "p99": null,
+      "max": 57.39999997615814
+    },
+    "engine/long/preview/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/preview/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 37.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 42.10000002384186
+    },
+    "engine/long/preview/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/preview/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 242.79999995231628,
+      "p95": null,
+      "p99": null,
+      "max": 275.89999997615814
+    },
+    "engine/long/preview/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/preview/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/preview/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 418365,
+      "p95": null,
+      "p99": null,
+      "max": 418365
+    },
+    "engine/long/preview/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 29032448,
+      "p95": null,
+      "p99": null,
+      "max": 29032448
+    },
+    "engine/long/preview/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/preview/wasm/renderMs": {
+      "count": 5,
+      "p50": 149.10000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 165.05000001192093
+    },
+    "engine/long/preview/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/preview/wasm/workerMs": {
+      "count": 5,
+      "p50": 149.10000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 165.05000001192093
+    },
+    "engine/long/preview/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 153.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 169.69999998807907
+    },
+    "engine/long/preview/wasm/bootMs": {
+      "count": 5,
+      "p50": 49,
+      "p95": null,
+      "p99": null,
+      "max": 53.30000001192093
+    },
+    "engine/long/preview/wasm/initMs": {
+      "count": 5,
+      "p50": 6.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 6.899999976158142
+    },
+    "engine/long/preview/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 44.40000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 46.80000001192093
+    },
+    "engine/long/midi/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/midi/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 62.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 71.40000003576279
+    },
+    "engine/long/midi/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/midi/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/midi/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 259044,
+      "p95": null,
+      "p99": null,
+      "max": 259044
+    },
+    "engine/long/midi/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/midi/typescript/renderMs": {
+      "count": 5,
+      "p50": 26.099999994039536,
+      "p95": null,
+      "p99": null,
+      "max": 31.349999994039536
+    },
+    "engine/long/midi/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/midi/typescript/workerMs": {
+      "count": 5,
+      "p50": 26.150000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 31.349999994039536
+    },
+    "engine/long/midi/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 26.250000029802322,
+      "p95": null,
+      "p99": null,
+      "max": 32.30000001192093
+    },
+    "engine/long/midi/typescript/bootMs": {
+      "count": 5,
+      "p50": 47.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 63.09999996423721
+    },
+    "engine/long/midi/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/long/midi/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 37.5,
+      "p95": null,
+      "p99": null,
+      "max": 44.10000002384186
+    },
+    "engine/long/midi/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/midi/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 261.5999999642372,
+      "p95": null,
+      "p99": null,
+      "max": 311.4000000357628
+    },
+    "engine/long/midi/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/midi/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/midi/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 259050,
+      "p95": null,
+      "p99": null,
+      "max": 259050
+    },
+    "engine/long/midi/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 29032448,
+      "p95": null,
+      "p99": null,
+      "max": 29032448
+    },
+    "engine/long/midi/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/midi/wasm/renderMs": {
+      "count": 5,
+      "p50": 156.25,
+      "p95": null,
+      "p99": null,
+      "max": 182.50000002980232
+    },
+    "engine/long/midi/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/midi/wasm/workerMs": {
+      "count": 5,
+      "p50": 156.25,
+      "p95": null,
+      "p99": null,
+      "max": 182.50000002980232
+    },
+    "engine/long/midi/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 156.40000000596046,
+      "p95": null,
+      "p99": null,
+      "max": 182.80000001192093
+    },
+    "engine/long/midi/wasm/bootMs": {
+      "count": 5,
+      "p50": 52.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 60
+    },
+    "engine/long/midi/wasm/initMs": {
+      "count": 5,
+      "p50": 7,
+      "p95": null,
+      "p99": null,
+      "max": 8.400000035762787
+    },
+    "engine/long/midi/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 44.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 52.40000003576279
+    },
+    "engine/long/audioEvents/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/audioEvents/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 72.89999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 93.40000003576279
+    },
+    "engine/long/audioEvents/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/long/audioEvents/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/audioEvents/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 620782,
+      "p95": null,
+      "p99": null,
+      "max": 620783
+    },
+    "engine/long/audioEvents/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/audioEvents/typescript/renderMs": {
+      "count": 5,
+      "p50": 32.04999998211861,
+      "p95": null,
+      "p99": null,
+      "max": 34.80000001192093
+    },
+    "engine/long/audioEvents/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/audioEvents/typescript/workerMs": {
+      "count": 5,
+      "p50": 32.04999998211861,
+      "p95": null,
+      "p99": null,
+      "max": 34.80000001192093
+    },
+    "engine/long/audioEvents/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 46.05000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 55.150000005960464
+    },
+    "engine/long/audioEvents/typescript/bootMs": {
+      "count": 5,
+      "p50": 50.10000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 73.89999997615814
+    },
+    "engine/long/audioEvents/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/audioEvents/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 35.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 52.5
+    },
+    "engine/long/audioEvents/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/audioEvents/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 274.7000000476837,
+      "p95": null,
+      "p99": null,
+      "max": 281.19999998807907
+    },
+    "engine/long/audioEvents/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/long/audioEvents/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 2532723,
+      "p95": null,
+      "p99": null,
+      "max": 2532723
+    },
+    "engine/long/audioEvents/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 620788,
+      "p95": null,
+      "p99": null,
+      "max": 620788
+    },
+    "engine/long/audioEvents/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 29032448,
+      "p95": null,
+      "p99": null,
+      "max": 29032448
+    },
+    "engine/long/audioEvents/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/audioEvents/wasm/renderMs": {
+      "count": 5,
+      "p50": 171.7000000178814,
+      "p95": null,
+      "p99": null,
+      "max": 191.84999999403954
+    },
+    "engine/long/audioEvents/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/long/audioEvents/wasm/workerMs": {
+      "count": 5,
+      "p50": 171.7000000178814,
+      "p95": null,
+      "p99": null,
+      "max": 191.84999999403954
+    },
+    "engine/long/audioEvents/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 185.00000002980232,
+      "p95": null,
+      "p99": null,
+      "max": 208.25000002980232
+    },
+    "engine/long/audioEvents/wasm/bootMs": {
+      "count": 5,
+      "p50": 62.10000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 65.20000004768372
+    },
+    "engine/long/audioEvents/wasm/initMs": {
+      "count": 5,
+      "p50": 16.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 17.5
+    },
+    "engine/long/audioEvents/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 52.59999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 60.89999997615814
+    },
+    "engine/overlap/resident/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.30000001192092896,
+      "p95": null,
+      "p99": null,
+      "max": 0.5
+    },
+    "engine/overlap/resident/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 27.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 40.30000001192093
+    },
+    "engine/overlap/resident/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/overlap/resident/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/resident/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499097,
+      "p95": null,
+      "p99": null,
+      "max": 499106
+    },
+    "engine/overlap/resident/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/resident/typescript/renderMs": {
+      "count": 5,
+      "p50": 5.75,
+      "p95": null,
+      "p99": null,
+      "max": 6.850000023841858
+    },
+    "engine/overlap/resident/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/resident/typescript/workerMs": {
+      "count": 5,
+      "p50": 5.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 7.250000029802322
+    },
+    "engine/overlap/resident/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 11.449999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 14.499999970197678
+    },
+    "engine/overlap/resident/typescript/bootMs": {
+      "count": 5,
+      "p50": 55.59999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 69.60000002384186
+    },
+    "engine/overlap/resident/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/resident/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 2.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 3.100000023841858
+    },
+    "engine/overlap/resident/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 24.5,
+      "p95": null,
+      "p99": null,
+      "max": 31.099999964237213
+    },
+    "engine/overlap/resident/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 75.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 95.80000001192093
+    },
+    "engine/overlap/resident/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/overlap/resident/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/resident/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499115,
+      "p95": null,
+      "p99": null,
+      "max": 499116
+    },
+    "engine/overlap/resident/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/overlap/resident/wasm/constructMs": {
+      "count": 5,
+      "p50": 5.200000017881393,
+      "p95": null,
+      "p99": null,
+      "max": 5.949999988079071
+    },
+    "engine/overlap/resident/wasm/renderMs": {
+      "count": 5,
+      "p50": 26.749999970197678,
+      "p95": null,
+      "p99": null,
+      "max": 29.900000035762787
+    },
+    "engine/overlap/resident/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/resident/wasm/workerMs": {
+      "count": 5,
+      "p50": 33.400000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 36.75
+    },
+    "engine/overlap/resident/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 39.5,
+      "p95": null,
+      "p99": null,
+      "max": 42.900000005960464
+    },
+    "engine/overlap/resident/wasm/bootMs": {
+      "count": 5,
+      "p50": 53.59999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 58.5
+    },
+    "engine/overlap/resident/wasm/initMs": {
+      "count": 5,
+      "p50": 17.700000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 20.19999998807907
+    },
+    "engine/overlap/resident/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 19.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 22.400000035762787
+    },
+    "engine/overlap/unchanged/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.20000004768371582
+    },
+    "engine/overlap/unchanged/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 24.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 28.80000001192093
+    },
+    "engine/overlap/unchanged/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/unchanged/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/unchanged/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499098,
+      "p95": null,
+      "p99": null,
+      "max": 499099
+    },
+    "engine/overlap/unchanged/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.050000011920928955,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/overlap/unchanged/typescript/renderMs": {
+      "count": 5,
+      "p50": 5.499999970197678,
+      "p95": null,
+      "p99": null,
+      "max": 5.799999982118607
+    },
+    "engine/overlap/unchanged/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/unchanged/typescript/workerMs": {
+      "count": 5,
+      "p50": 5.799999982118607,
+      "p95": null,
+      "p99": null,
+      "max": 6.100000023841858
+    },
+    "engine/overlap/unchanged/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 11.150000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 11.5
+    },
+    "engine/overlap/unchanged/typescript/bootMs": {
+      "count": 5,
+      "p50": 50.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 60.90000003576279
+    },
+    "engine/overlap/unchanged/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/unchanged/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 1.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 2.399999976158142
+    },
+    "engine/overlap/unchanged/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 24.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 38.30000001192093
+    },
+    "engine/overlap/unchanged/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 78.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 98.5
+    },
+    "engine/overlap/unchanged/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/overlap/unchanged/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/unchanged/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499127,
+      "p95": null,
+      "p99": null,
+      "max": 499133
+    },
+    "engine/overlap/unchanged/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/overlap/unchanged/wasm/constructMs": {
+      "count": 5,
+      "p50": 5.0999999940395355,
+      "p95": null,
+      "p99": null,
+      "max": 5.75
+    },
+    "engine/overlap/unchanged/wasm/renderMs": {
+      "count": 5,
+      "p50": 25.000000029802322,
+      "p95": null,
+      "p99": null,
+      "max": 27.94999998807907
+    },
+    "engine/overlap/unchanged/wasm/editMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.20000004768371582
+    },
+    "engine/overlap/unchanged/wasm/workerMs": {
+      "count": 5,
+      "p50": 32.04999998211861,
+      "p95": null,
+      "p99": null,
+      "max": 35.04999998211861
+    },
+    "engine/overlap/unchanged/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 37.09999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 40.5
+    },
+    "engine/overlap/unchanged/wasm/bootMs": {
+      "count": 5,
+      "p50": 48.60000002384186,
+      "p95": null,
+      "p99": null,
+      "max": 68.60000002384186
+    },
+    "engine/overlap/unchanged/wasm/initMs": {
+      "count": 5,
+      "p50": 16.599999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 17.80000001192093
+    },
+    "engine/overlap/unchanged/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 18.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 21
+    },
+    "engine/overlap/scalar/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/overlap/scalar/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 25.900000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 34.60000002384186
+    },
+    "engine/overlap/scalar/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/overlap/scalar/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/scalar/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499106,
+      "p95": null,
+      "p99": null,
+      "max": 499107
+    },
+    "engine/overlap/scalar/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/scalar/typescript/renderMs": {
+      "count": 5,
+      "p50": 5.1500000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 5.949999988079071
+    },
+    "engine/overlap/scalar/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/scalar/typescript/workerMs": {
+      "count": 5,
+      "p50": 5.350000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 6.350000023841858
+    },
+    "engine/overlap/scalar/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 10.549999982118607,
+      "p95": null,
+      "p99": null,
+      "max": 13.5
+    },
+    "engine/overlap/scalar/typescript/bootMs": {
+      "count": 5,
+      "p50": 48.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 64.69999998807907
+    },
+    "engine/overlap/scalar/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/scalar/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 1.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 2.800000011920929
+    },
+    "engine/overlap/scalar/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 24.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 27.30000001192093
+    },
+    "engine/overlap/scalar/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 79.89999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 87.80000001192093
+    },
+    "engine/overlap/scalar/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/scalar/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/scalar/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499121,
+      "p95": null,
+      "p99": null,
+      "max": 499133
+    },
+    "engine/overlap/scalar/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/overlap/scalar/wasm/constructMs": {
+      "count": 5,
+      "p50": 4.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 6
+    },
+    "engine/overlap/scalar/wasm/renderMs": {
+      "count": 5,
+      "p50": 26.849999994039536,
+      "p95": null,
+      "p99": null,
+      "max": 31.75
+    },
+    "engine/overlap/scalar/wasm/editMs": {
+      "count": 5,
+      "p50": 0.20000001788139343,
+      "p95": null,
+      "p99": null,
+      "max": 0.2500000298023224
+    },
+    "engine/overlap/scalar/wasm/workerMs": {
+      "count": 5,
+      "p50": 32.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 38.75
+    },
+    "engine/overlap/scalar/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 37.75000002980232,
+      "p95": null,
+      "p99": null,
+      "max": 44.849999994039536
+    },
+    "engine/overlap/scalar/wasm/bootMs": {
+      "count": 5,
+      "p50": 49.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 76.60000002384186
+    },
+    "engine/overlap/scalar/wasm/initMs": {
+      "count": 5,
+      "p50": 6.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 31.19999998807907
+    },
+    "engine/overlap/scalar/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 8.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 33.5
+    },
+    "engine/overlap/drag/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.2999999523162842
+    },
+    "engine/overlap/drag/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 25.799999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 35.89999997615814
+    },
+    "engine/overlap/drag/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/drag/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/drag/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499098,
+      "p95": null,
+      "p99": null,
+      "max": 499107
+    },
+    "engine/overlap/drag/typescript/constructMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/overlap/drag/typescript/renderMs": {
+      "count": 5,
+      "p50": 5.999999970197678,
+      "p95": null,
+      "p99": null,
+      "max": 6.0999999940395355
+    },
+    "engine/overlap/drag/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/drag/typescript/workerMs": {
+      "count": 5,
+      "p50": 6.25,
+      "p95": null,
+      "p99": null,
+      "max": 6.3499999940395355
+    },
+    "engine/overlap/drag/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 11.149999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 11.850000023841858
+    },
+    "engine/overlap/drag/typescript/bootMs": {
+      "count": 5,
+      "p50": 45.700000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 62
+    },
+    "engine/overlap/drag/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/drag/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 2,
+      "p95": null,
+      "p99": null,
+      "max": 3.199999988079071
+    },
+    "engine/overlap/drag/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 25.700000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 32.90000003576279
+    },
+    "engine/overlap/drag/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 77.09999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 105.69999998807907
+    },
+    "engine/overlap/drag/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/drag/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/drag/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 499119,
+      "p95": null,
+      "p99": null,
+      "max": 499133
+    },
+    "engine/overlap/drag/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/overlap/drag/wasm/constructMs": {
+      "count": 5,
+      "p50": 4.75,
+      "p95": null,
+      "p99": null,
+      "max": 5.9000000059604645
+    },
+    "engine/overlap/drag/wasm/renderMs": {
+      "count": 5,
+      "p50": 25.999999970197678,
+      "p95": null,
+      "p99": null,
+      "max": 34.949999928474426
+    },
+    "engine/overlap/drag/wasm/editMs": {
+      "count": 5,
+      "p50": 0.30000001192092896,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "engine/overlap/drag/wasm/workerMs": {
+      "count": 5,
+      "p50": 33.650000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 43.14999997615814
+    },
+    "engine/overlap/drag/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 39.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 49.39999997615814
+    },
+    "engine/overlap/drag/wasm/bootMs": {
+      "count": 5,
+      "p50": 46.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 61.10000002384186
+    },
+    "engine/overlap/drag/wasm/initMs": {
+      "count": 5,
+      "p50": 6.900000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 24.600000023841858
+    },
+    "engine/overlap/drag/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 9.300000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 28
+    },
+    "engine/overlap/preview/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/preview/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 3.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 4.299999952316284
+    },
+    "engine/overlap/preview/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.04999998211860657,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/preview/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/preview/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 575,
+      "p95": null,
+      "p99": null,
+      "max": 575
+    },
+    "engine/overlap/preview/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/preview/typescript/renderMs": {
+      "count": 5,
+      "p50": 0.25,
+      "p95": null,
+      "p99": null,
+      "max": 0.34999996423721313
+    },
+    "engine/overlap/preview/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/preview/typescript/workerMs": {
+      "count": 5,
+      "p50": 0.25,
+      "p95": null,
+      "p99": null,
+      "max": 0.34999996423721313
+    },
+    "engine/overlap/preview/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 0.3499999940395355,
+      "p95": null,
+      "p99": null,
+      "max": 0.44999998807907104
+    },
+    "engine/overlap/preview/typescript/bootMs": {
+      "count": 5,
+      "p50": 50.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 59.5
+    },
+    "engine/overlap/preview/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/preview/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 2,
+      "p95": null,
+      "p99": null,
+      "max": 2.100000023841858
+    },
+    "engine/overlap/preview/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/preview/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 30.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 37.19999998807907
+    },
+    "engine/overlap/preview/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999999403953552
+    },
+    "engine/overlap/preview/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/preview/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 574,
+      "p95": null,
+      "p99": null,
+      "max": 574
+    },
+    "engine/overlap/preview/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/overlap/preview/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/preview/wasm/renderMs": {
+      "count": 5,
+      "p50": 5.6500000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 5.949999988079071
+    },
+    "engine/overlap/preview/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/preview/wasm/workerMs": {
+      "count": 5,
+      "p50": 5.6500000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 5.949999988079071
+    },
+    "engine/overlap/preview/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 5.9000000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 6.200000017881393
+    },
+    "engine/overlap/preview/wasm/bootMs": {
+      "count": 5,
+      "p50": 43.59999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 55.40000003576279
+    },
+    "engine/overlap/preview/wasm/initMs": {
+      "count": 5,
+      "p50": 6.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 8.100000023841858
+    },
+    "engine/overlap/preview/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 9.299999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 10
+    },
+    "engine/overlap/midi/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/midi/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 4,
+      "p95": null,
+      "p99": null,
+      "max": 5.300000011920929
+    },
+    "engine/overlap/midi/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/midi/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/midi/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 1343,
+      "p95": null,
+      "p99": null,
+      "max": 1344
+    },
+    "engine/overlap/midi/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/midi/typescript/renderMs": {
+      "count": 5,
+      "p50": 0.4000000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 0.4000000059604645
+    },
+    "engine/overlap/midi/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/midi/typescript/workerMs": {
+      "count": 5,
+      "p50": 0.4000000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 0.4000000059604645
+    },
+    "engine/overlap/midi/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 0.5499999821186066,
+      "p95": null,
+      "p99": null,
+      "max": 0.6499999761581421
+    },
+    "engine/overlap/midi/typescript/bootMs": {
+      "count": 5,
+      "p50": 47.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 55
+    },
+    "engine/overlap/midi/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "engine/overlap/midi/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 2,
+      "p95": null,
+      "p99": null,
+      "max": 3.099999964237213
+    },
+    "engine/overlap/midi/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/midi/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 31.899999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 33.40000003576279
+    },
+    "engine/overlap/midi/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/midi/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/midi/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 1343,
+      "p95": null,
+      "p99": null,
+      "max": 1343
+    },
+    "engine/overlap/midi/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/overlap/midi/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/midi/wasm/renderMs": {
+      "count": 5,
+      "p50": 5.6500000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 5.949999988079071
+    },
+    "engine/overlap/midi/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/midi/wasm/workerMs": {
+      "count": 5,
+      "p50": 5.6500000059604645,
+      "p95": null,
+      "p99": null,
+      "max": 5.949999988079071
+    },
+    "engine/overlap/midi/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 5.8499999940395355,
+      "p95": null,
+      "p99": null,
+      "max": 6.200000017881393
+    },
+    "engine/overlap/midi/wasm/bootMs": {
+      "count": 5,
+      "p50": 46.299999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 52.19999998807907
+    },
+    "engine/overlap/midi/wasm/initMs": {
+      "count": 5,
+      "p50": 6.5,
+      "p95": null,
+      "p99": null,
+      "max": 8.400000035762787
+    },
+    "engine/overlap/midi/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 8.199999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 10.200000047683716
+    },
+    "engine/overlap/audioEvents/typescript/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/audioEvents/typescript/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 16.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 18
+    },
+    "engine/overlap/audioEvents/typescript/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/audioEvents/typescript/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/audioEvents/typescript/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 55562,
+      "p95": null,
+      "p99": null,
+      "max": 55562
+    },
+    "engine/overlap/audioEvents/typescript/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/audioEvents/typescript/renderMs": {
+      "count": 5,
+      "p50": 2.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 2.5999999940395355
+    },
+    "engine/overlap/audioEvents/typescript/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/audioEvents/typescript/workerMs": {
+      "count": 5,
+      "p50": 2.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 2.5999999940395355
+    },
+    "engine/overlap/audioEvents/typescript/roundTripMs": {
+      "count": 5,
+      "p50": 3.349999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 4.049999982118607
+    },
+    "engine/overlap/audioEvents/typescript/bootMs": {
+      "count": 5,
+      "p50": 47.40000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 61.299999952316284
+    },
+    "engine/overlap/audioEvents/typescript/initMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/audioEvents/typescript/initRoundTripMs": {
+      "count": 5,
+      "p50": 1.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 2.199999988079071
+    },
+    "engine/overlap/audioEvents/wasm/coldFirstConstructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/audioEvents/wasm/coldFirstJobRoundTripMs": {
+      "count": 5,
+      "p50": 57.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 64.5
+    },
+    "engine/overlap/audioEvents/wasm/emptyPingRoundTripMs": {
+      "count": 5,
+      "p50": 0.09999996423721313,
+      "p95": null,
+      "p99": null,
+      "max": 0.09999996423721313
+    },
+    "engine/overlap/audioEvents/wasm/initialPatchJSONShapeBytes": {
+      "count": 5,
+      "p50": 106319,
+      "p95": null,
+      "p99": null,
+      "max": 106319
+    },
+    "engine/overlap/audioEvents/wasm/replyObjectJSONShapeBytes": {
+      "count": 5,
+      "p50": 55565,
+      "p95": null,
+      "p99": null,
+      "max": 55566.5
+    },
+    "engine/overlap/audioEvents/wasm/linearMemoryCapacityBytes": {
+      "count": 5,
+      "p50": 2359296,
+      "p95": null,
+      "p99": null,
+      "max": 2359296
+    },
+    "engine/overlap/audioEvents/wasm/constructMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/audioEvents/wasm/renderMs": {
+      "count": 5,
+      "p50": 17.650000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 22.299999982118607
+    },
+    "engine/overlap/audioEvents/wasm/editMs": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "engine/overlap/audioEvents/wasm/workerMs": {
+      "count": 5,
+      "p50": 17.650000005960464,
+      "p95": null,
+      "p99": null,
+      "max": 22.299999982118607
+    },
+    "engine/overlap/audioEvents/wasm/roundTripMs": {
+      "count": 5,
+      "p50": 19.05000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 23.94999998807907
+    },
+    "engine/overlap/audioEvents/wasm/bootMs": {
+      "count": 5,
+      "p50": 48.80000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 50.30000001192093
+    },
+    "engine/overlap/audioEvents/wasm/initMs": {
+      "count": 5,
+      "p50": 9.300000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 23.5
+    },
+    "engine/overlap/audioEvents/wasm/initRoundTripMs": {
+      "count": 5,
+      "p50": 11.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 25.30000001192093
+    },
+    "live/normal/typescript/firstBatchMs": {
+      "count": 5,
+      "p50": 53.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 98.69999998807907
+    },
+    "live/normal/typescript/workerAverageMs": {
+      "count": 5,
+      "p50": 0.3766666617658403,
+      "p95": null,
+      "p99": null,
+      "max": 0.39780220291116736
+    },
+    "live/normal/typescript/roundTripAverageMs": {
+      "count": 5,
+      "p50": 1.059340653838692,
+      "p95": null,
+      "p99": null,
+      "max": 1.121978025515001
+    },
+    "live/normal/typescript/routeMs": {
+      "count": 5,
+      "p50": 5.1000001430511475,
+      "p95": null,
+      "p99": null,
+      "max": 5.400000035762787
+    },
+    "live/normal/typescript/maxGap": {
+      "count": 5,
+      "p50": 26.5,
+      "p95": null,
+      "p99": null,
+      "max": 26.600000023841858
+    },
+    "live/normal/typescript/stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/normal/typescript/late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/normal/typescript/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/normal/typescript/schedulerP95Ms": {
+      "count": 5,
+      "p50": 2.5,
+      "p95": null,
+      "p99": null,
+      "max": 3.199999988079071
+    },
+    "live/normal/typescript/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 101.70000000000005,
+      "p95": null,
+      "p99": null,
+      "max": 201.99999999999997
+    },
+    "live/normal/typescript/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.19999998807907104
+    },
+    "live/normal/typescript/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/normal/typescript/sentMessages": {
+      "count": 5,
+      "p50": 280,
+      "p95": null,
+      "p99": null,
+      "max": 283
+    },
+    "live/normal/typescript/receivedMessages": {
+      "count": 5,
+      "p50": 387,
+      "p95": null,
+      "p99": null,
+      "max": 393
+    },
+    "live/dense/typescript/firstBatchMs": {
+      "count": 5,
+      "p50": 152.89999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 162.10000002384186
+    },
+    "live/dense/typescript/workerAverageMs": {
+      "count": 5,
+      "p50": 0.3543478263461072,
+      "p95": null,
+      "p99": null,
+      "max": 0.37252747292047017
+    },
+    "live/dense/typescript/roundTripAverageMs": {
+      "count": 5,
+      "p50": 0.9249999963718912,
+      "p95": null,
+      "p99": null,
+      "max": 0.9782608682694642
+    },
+    "live/dense/typescript/routeMs": {
+      "count": 5,
+      "p50": 3.599999785423279,
+      "p95": null,
+      "p99": null,
+      "max": 3.900000035762787
+    },
+    "live/dense/typescript/maxGap": {
+      "count": 5,
+      "p50": 26.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 26.600000023841858
+    },
+    "live/dense/typescript/stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/dense/typescript/late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/dense/typescript/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/dense/typescript/schedulerP95Ms": {
+      "count": 5,
+      "p50": 1.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 2.199999988079071
+    },
+    "live/dense/typescript/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 101.39999999999964,
+      "p95": null,
+      "p99": null,
+      "max": 101.5
+    },
+    "live/dense/typescript/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.3999999761581421
+    },
+    "live/dense/typescript/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/dense/typescript/sentMessages": {
+      "count": 5,
+      "p50": 281,
+      "p95": null,
+      "p99": null,
+      "max": 282
+    },
+    "live/dense/typescript/receivedMessages": {
+      "count": 5,
+      "p50": 402,
+      "p95": null,
+      "p99": null,
+      "max": 403
+    },
+    "live/scalar/typescript/firstBatchMs": {
+      "count": 5,
+      "p50": 134.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 140.89999997615814
+    },
+    "live/scalar/typescript/workerAverageMs": {
+      "count": 5,
+      "p50": 0.31208791313590584,
+      "p95": null,
+      "p99": null,
+      "max": 0.35384615306015854
+    },
+    "live/scalar/typescript/roundTripAverageMs": {
+      "count": 5,
+      "p50": 0.8340659351139278,
+      "p95": null,
+      "p99": null,
+      "max": 0.9472527523617168
+    },
+    "live/scalar/typescript/routeMs": {
+      "count": 5,
+      "p50": 3.5999999046325684,
+      "p95": null,
+      "p99": null,
+      "max": 3.800000011920929
+    },
+    "live/scalar/typescript/maxGap": {
+      "count": 5,
+      "p50": 26.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 26.899999976158142
+    },
+    "live/scalar/typescript/stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/scalar/typescript/late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/scalar/typescript/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/scalar/typescript/schedulerP95Ms": {
+      "count": 5,
+      "p50": 1.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 1.7999999523162842
+    },
+    "live/scalar/typescript/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 101.19999999999982,
+      "p95": null,
+      "p99": null,
+      "max": 101.80000000000018
+    },
+    "live/scalar/typescript/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1.199999988079071
+    },
+    "live/scalar/typescript/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/scalar/typescript/sentMessages": {
+      "count": 5,
+      "p50": 329,
+      "p95": null,
+      "p99": null,
+      "max": 331
+    },
+    "live/scalar/typescript/receivedMessages": {
+      "count": 5,
+      "p50": 447,
+      "p95": null,
+      "p99": null,
+      "max": 449
+    },
+    "live/drag/typescript/firstBatchMs": {
+      "count": 5,
+      "p50": 125,
+      "p95": null,
+      "p99": null,
+      "max": 132.69999998807907
+    },
+    "live/drag/typescript/workerAverageMs": {
+      "count": 5,
+      "p50": 0.38241758385857383,
+      "p95": null,
+      "p99": null,
+      "max": 0.40000000301298205
+    },
+    "live/drag/typescript/roundTripAverageMs": {
+      "count": 5,
+      "p50": 0.942857142988142,
+      "p95": null,
+      "p99": null,
+      "max": 1.0142857104867369
+    },
+    "live/drag/typescript/routeMs": {
+      "count": 5,
+      "p50": 3.599999964237213,
+      "p95": null,
+      "p99": null,
+      "max": 3.7999998331069946
+    },
+    "live/drag/typescript/maxGap": {
+      "count": 5,
+      "p50": 26.399999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 26.5
+    },
+    "live/drag/typescript/stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/drag/typescript/late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/drag/typescript/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/drag/typescript/schedulerP95Ms": {
+      "count": 5,
+      "p50": 1.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 3
+    },
+    "live/drag/typescript/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 201.59999999999854,
+      "p95": null,
+      "p99": null,
+      "max": 201.8000000000011
+    },
+    "live/drag/typescript/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 0.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 1.399999976158142
+    },
+    "live/drag/typescript/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/drag/typescript/sentMessages": {
+      "count": 5,
+      "p50": 359,
+      "p95": null,
+      "p99": null,
+      "max": 361
+    },
+    "live/drag/typescript/receivedMessages": {
+      "count": 5,
+      "p50": 474,
+      "p95": null,
+      "p99": null,
+      "max": 479
+    },
+    "live/contention/typescript/firstBatchMs": {
+      "count": 5,
+      "p50": 146.19999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 149.69999998807907
+    },
+    "live/contention/typescript/workerAverageMs": {
+      "count": 5,
+      "p50": 0.47205882300348845,
+      "p95": null,
+      "p99": null,
+      "max": 0.5328125013038516
+    },
+    "live/contention/typescript/roundTripAverageMs": {
+      "count": 5,
+      "p50": 1.1656250040978193,
+      "p95": null,
+      "p99": null,
+      "max": 8.135294120977907
+    },
+    "live/contention/typescript/routeMs": {
+      "count": 5,
+      "p50": 4.499999761581421,
+      "p95": null,
+      "p99": null,
+      "max": 5.000000059604645
+    },
+    "live/contention/typescript/maxGap": {
+      "count": 5,
+      "p50": 135.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 145.5
+    },
+    "live/contention/typescript/stalls": {
+      "count": 5,
+      "p50": 8,
+      "p95": null,
+      "p99": null,
+      "max": 8
+    },
+    "live/contention/typescript/late": {
+      "count": 5,
+      "p50": 35,
+      "p95": null,
+      "p99": null,
+      "max": 48
+    },
+    "live/contention/typescript/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/contention/typescript/schedulerP95Ms": {
+      "count": 5,
+      "p50": 3,
+      "p95": null,
+      "p99": null,
+      "max": 120.59999996423721
+    },
+    "live/contention/typescript/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 202,
+      "p95": null,
+      "p99": null,
+      "max": 202.29999999999927
+    },
+    "live/contention/typescript/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 120.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 120.5
+    },
+    "live/contention/typescript/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/contention/typescript/sentMessages": {
+      "count": 5,
+      "p50": 239,
+      "p95": null,
+      "p99": null,
+      "max": 246
+    },
+    "live/contention/typescript/receivedMessages": {
+      "count": 5,
+      "p50": 364,
+      "p95": null,
+      "p99": null,
+      "max": 369
+    },
+    "live/normal/wasm/firstBatchMs": {
+      "count": 5,
+      "p50": 80.59999996423721,
+      "p95": null,
+      "p99": null,
+      "max": 90.80000001192093
+    },
+    "live/normal/wasm/workerAverageMs": {
+      "count": 5,
+      "p50": 0.6233333309491476,
+      "p95": null,
+      "p99": null,
+      "max": 0.6611111111111111
+    },
+    "live/normal/wasm/roundTripAverageMs": {
+      "count": 5,
+      "p50": 1.184615386056376,
+      "p95": null,
+      "p99": null,
+      "max": 1.2588888863722483
+    },
+    "live/normal/wasm/routeMs": {
+      "count": 5,
+      "p50": 3.2000003457069397,
+      "p95": null,
+      "p99": null,
+      "max": 4.899999737739563
+    },
+    "live/normal/wasm/maxGap": {
+      "count": 5,
+      "p50": 26.5,
+      "p95": null,
+      "p99": null,
+      "max": 26.900000035762787
+    },
+    "live/normal/wasm/stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/normal/wasm/late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/normal/wasm/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/normal/wasm/schedulerP95Ms": {
+      "count": 5,
+      "p50": 2.300000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 2.900000035762787
+    },
+    "live/normal/wasm/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 101.40000000000009,
+      "p95": null,
+      "p99": null,
+      "max": 102.09999999999991
+    },
+    "live/normal/wasm/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 0.10000002384185791,
+      "p95": null,
+      "p99": null,
+      "max": 0.30000001192092896
+    },
+    "live/normal/wasm/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/normal/wasm/sentMessages": {
+      "count": 5,
+      "p50": 280,
+      "p95": null,
+      "p99": null,
+      "max": 282
+    },
+    "live/normal/wasm/receivedMessages": {
+      "count": 5,
+      "p50": 393,
+      "p95": null,
+      "p99": null,
+      "max": 393
+    },
+    "live/dense/wasm/firstBatchMs": {
+      "count": 5,
+      "p50": 243,
+      "p95": null,
+      "p99": null,
+      "max": 321.39999997615814
+    },
+    "live/dense/wasm/workerAverageMs": {
+      "count": 5,
+      "p50": 0.6472527535407098,
+      "p95": null,
+      "p99": null,
+      "max": 0.6945054963394836
+    },
+    "live/dense/wasm/roundTripAverageMs": {
+      "count": 5,
+      "p50": 1.15494505913703,
+      "p95": null,
+      "p99": null,
+      "max": 1.2384615330905704
+    },
+    "live/dense/wasm/routeMs": {
+      "count": 5,
+      "p50": 3.900000214576721,
+      "p95": null,
+      "p99": null,
+      "max": 4.199999928474426
+    },
+    "live/dense/wasm/maxGap": {
+      "count": 5,
+      "p50": 26.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 26.600000023841858
+    },
+    "live/dense/wasm/stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/dense/wasm/late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/dense/wasm/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/dense/wasm/schedulerP95Ms": {
+      "count": 5,
+      "p50": 1.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 2.199999988079071
+    },
+    "live/dense/wasm/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 101.30000000000018,
+      "p95": null,
+      "p99": null,
+      "max": 101.39999999999964
+    },
+    "live/dense/wasm/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 0.19999998807907104,
+      "p95": null,
+      "p99": null,
+      "max": 0.19999998807907104
+    },
+    "live/dense/wasm/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/dense/wasm/sentMessages": {
+      "count": 5,
+      "p50": 272,
+      "p95": null,
+      "p99": null,
+      "max": 273
+    },
+    "live/dense/wasm/receivedMessages": {
+      "count": 5,
+      "p50": 415,
+      "p95": null,
+      "p99": null,
+      "max": 432
+    },
+    "live/scalar/wasm/firstBatchMs": {
+      "count": 5,
+      "p50": 227.5,
+      "p95": null,
+      "p99": null,
+      "max": 239.80000001192093
+    },
+    "live/scalar/wasm/workerAverageMs": {
+      "count": 5,
+      "p50": 0.6505494497634552,
+      "p95": null,
+      "p99": null,
+      "max": 0.6824175852995652
+    },
+    "live/scalar/wasm/roundTripAverageMs": {
+      "count": 5,
+      "p50": 1.1659340655410684,
+      "p95": null,
+      "p99": null,
+      "max": 1.2274725352014815
+    },
+    "live/scalar/wasm/routeMs": {
+      "count": 5,
+      "p50": 3.900000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 4.099999785423279
+    },
+    "live/scalar/wasm/maxGap": {
+      "count": 5,
+      "p50": 26.600000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 26.899999976158142
+    },
+    "live/scalar/wasm/stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/scalar/wasm/late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/scalar/wasm/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/scalar/wasm/schedulerP95Ms": {
+      "count": 5,
+      "p50": 2.199999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 3
+    },
+    "live/scalar/wasm/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 101.59999999999945,
+      "p95": null,
+      "p99": null,
+      "max": 101.69999999999982
+    },
+    "live/scalar/wasm/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 0.8999999761581421,
+      "p95": null,
+      "p99": null,
+      "max": 1.100000023841858
+    },
+    "live/scalar/wasm/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/scalar/wasm/sentMessages": {
+      "count": 5,
+      "p50": 320,
+      "p95": null,
+      "p99": null,
+      "max": 323
+    },
+    "live/scalar/wasm/receivedMessages": {
+      "count": 5,
+      "p50": 461,
+      "p95": null,
+      "p99": null,
+      "max": 465
+    },
+    "live/drag/wasm/firstBatchMs": {
+      "count": 5,
+      "p50": 229.5,
+      "p95": null,
+      "p99": null,
+      "max": 236.19999998807907
+    },
+    "live/drag/wasm/workerAverageMs": {
+      "count": 5,
+      "p50": 0.657608696947927,
+      "p95": null,
+      "p99": null,
+      "max": 0.7119565243306367
+    },
+    "live/drag/wasm/roundTripAverageMs": {
+      "count": 5,
+      "p50": 1.1467391317305358,
+      "p95": null,
+      "p99": null,
+      "max": 1.2804347833861476
+    },
+    "live/drag/wasm/routeMs": {
+      "count": 5,
+      "p50": 3.79999977350235,
+      "p95": null,
+      "p99": null,
+      "max": 4.300000190734863
+    },
+    "live/drag/wasm/maxGap": {
+      "count": 5,
+      "p50": 26.399999976158142,
+      "p95": null,
+      "p99": null,
+      "max": 27.100000023841858
+    },
+    "live/drag/wasm/stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/drag/wasm/late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/drag/wasm/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/drag/wasm/schedulerP95Ms": {
+      "count": 5,
+      "p50": 2,
+      "p95": null,
+      "p99": null,
+      "max": 3.199999988079071
+    },
+    "live/drag/wasm/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 201.8000000000011,
+      "p95": null,
+      "p99": null,
+      "max": 202.10000000000036
+    },
+    "live/drag/wasm/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 0.800000011920929,
+      "p95": null,
+      "p99": null,
+      "max": 0.9000000357627869
+    },
+    "live/drag/wasm/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/drag/wasm/sentMessages": {
+      "count": 5,
+      "p50": 353,
+      "p95": null,
+      "p99": null,
+      "max": 353
+    },
+    "live/drag/wasm/receivedMessages": {
+      "count": 5,
+      "p50": 492,
+      "p95": null,
+      "p99": null,
+      "max": 496
+    },
+    "live/contention/wasm/firstBatchMs": {
+      "count": 5,
+      "p50": 231.79999995231628,
+      "p95": null,
+      "p99": null,
+      "max": 239
+    },
+    "live/contention/wasm/workerAverageMs": {
+      "count": 5,
+      "p50": 0.9593750005587935,
+      "p95": null,
+      "p99": null,
+      "max": 1.1328124990686774
+    },
+    "live/contention/wasm/roundTripAverageMs": {
+      "count": 5,
+      "p50": 1.5484375022351742,
+      "p95": null,
+      "p99": null,
+      "max": 1.8437500009313226
+    },
+    "live/contention/wasm/routeMs": {
+      "count": 5,
+      "p50": 3.900000214576721,
+      "p95": null,
+      "p99": null,
+      "max": 4.199999988079071
+    },
+    "live/contention/wasm/maxGap": {
+      "count": 5,
+      "p50": 127.90000003576279,
+      "p95": null,
+      "p99": null,
+      "max": 133.39999997615814
+    },
+    "live/contention/wasm/stalls": {
+      "count": 5,
+      "p50": 8,
+      "p95": null,
+      "p99": null,
+      "max": 8
+    },
+    "live/contention/wasm/late": {
+      "count": 5,
+      "p50": 61,
+      "p95": null,
+      "p99": null,
+      "max": 71
+    },
+    "live/contention/wasm/behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "live/contention/wasm/schedulerP95Ms": {
+      "count": 5,
+      "p50": 3.699999988079071,
+      "p95": null,
+      "p99": null,
+      "max": 4.699999988079071
+    },
+    "live/contention/wasm/maxFrameIntervalMs": {
+      "count": 5,
+      "p50": 201.90000000000146,
+      "p95": null,
+      "p99": null,
+      "max": 202.1999999999989
+    },
+    "live/contention/wasm/maxSyntheticInputDelayMs": {
+      "count": 5,
+      "p50": 120.30000001192093,
+      "p95": null,
+      "p99": null,
+      "max": 120.30000001192093
+    },
+    "live/contention/wasm/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "live/contention/wasm/sentMessages": {
+      "count": 5,
+      "p50": 239,
+      "p95": null,
+      "p99": null,
+      "max": 241
+    },
+    "live/contention/wasm/receivedMessages": {
+      "count": 5,
+      "p50": 385,
+      "p95": null,
+      "p99": null,
+      "max": 386
+    },
+    "appStress/2/typescript/elapsedMs": {
+      "count": 5,
+      "p50": 2177.5,
+      "p95": null,
+      "p99": null,
+      "max": 2198.600000023842
+    },
+    "appStress/2/typescript/sendP50Ms": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/typescript/sendP95Ms": {
+      "count": 5,
+      "p50": 0.10000002384185791,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "appStress/2/typescript/totalSendMs": {
+      "count": 5,
+      "p50": 7.000000298023224,
+      "p95": null,
+      "p99": null,
+      "max": 7.5
+    },
+    "appStress/2/typescript/actualCadenceP50Ms": {
+      "count": 5,
+      "p50": 8,
+      "p95": null,
+      "p99": null,
+      "max": 8.099999964237213
+    },
+    "appStress/2/typescript/scheduler-stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/typescript/scheduler-maxGap": {
+      "count": 5,
+      "p50": 44.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 46.80000001192093
+    },
+    "appStress/2/typescript/scheduler-late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/typescript/scheduler-behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/typescript/scheduler-max": {
+      "count": 5,
+      "p50": 14.299999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 20.899999976158142
+    },
+    "appStress/2/typescript/schedulerP95Ms": {
+      "count": 5,
+      "p50": 4.299999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 4.900000035762787
+    },
+    "appStress/2/typescript/frameP95Ms": {
+      "count": 5,
+      "p50": 101.20000000000005,
+      "p95": null,
+      "p99": null,
+      "max": 101.90000000000009
+    },
+    "appStress/2/typescript/revisionLagHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "appStress/2/typescript/supersededRenders": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/typescript/staleReplies": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/typescript/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "appStress/2/typescript/acceptedBatchesPerSecond": {
+      "count": 5,
+      "p50": 39.954075774971294,
+      "p95": null,
+      "p99": null,
+      "max": 40.24051803885291
+    },
+    "appStress/2/typescript/wholeJob-ScriptDurationMs": {
+      "count": 5,
+      "p50": 814.5960000000001,
+      "p95": null,
+      "p99": null,
+      "max": 861.8870000000001
+    },
+    "appStress/2/typescript/wholeJob-RecalcStyleDurationMs": {
+      "count": 5,
+      "p50": 429.831,
+      "p95": null,
+      "p99": null,
+      "max": 446.94100000000003
+    },
+    "appStress/2/typescript/wholeJob-LayoutDurationMs": {
+      "count": 5,
+      "p50": 33.433,
+      "p95": null,
+      "p99": null,
+      "max": 35.69500000000001
+    },
+    "appStress/2/wasm/elapsedMs": {
+      "count": 5,
+      "p50": 2161.100000023842,
+      "p95": null,
+      "p99": null,
+      "max": 2217.399999976158
+    },
+    "appStress/2/wasm/sendP50Ms": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/wasm/sendP95Ms": {
+      "count": 5,
+      "p50": 0.10000002384185791,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "appStress/2/wasm/totalSendMs": {
+      "count": 5,
+      "p50": 6.200000047683716,
+      "p95": null,
+      "p99": null,
+      "max": 7.599999904632568
+    },
+    "appStress/2/wasm/actualCadenceP50Ms": {
+      "count": 5,
+      "p50": 8,
+      "p95": null,
+      "p99": null,
+      "max": 8
+    },
+    "appStress/2/wasm/scheduler-stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/wasm/scheduler-maxGap": {
+      "count": 5,
+      "p50": 40.69999998807907,
+      "p95": null,
+      "p99": null,
+      "max": 49.89999997615814
+    },
+    "appStress/2/wasm/scheduler-late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/wasm/scheduler-behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/wasm/scheduler-max": {
+      "count": 5,
+      "p50": 18.5,
+      "p95": null,
+      "p99": null,
+      "max": 27.30000001192093
+    },
+    "appStress/2/wasm/schedulerP95Ms": {
+      "count": 5,
+      "p50": 6.5,
+      "p95": null,
+      "p99": null,
+      "max": 9.600000023841858
+    },
+    "appStress/2/wasm/frameP95Ms": {
+      "count": 5,
+      "p50": 101.20000000000005,
+      "p95": null,
+      "p99": null,
+      "max": 101.69999999999982
+    },
+    "appStress/2/wasm/revisionLagHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "appStress/2/wasm/supersededRenders": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/wasm/staleReplies": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/2/wasm/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "appStress/2/wasm/acceptedBatchesPerSecond": {
+      "count": 5,
+      "p50": 39.96692392480869,
+      "p95": null,
+      "p99": null,
+      "max": 40.096978739053526
+    },
+    "appStress/2/wasm/wholeJob-ScriptDurationMs": {
+      "count": 5,
+      "p50": 823.4480000000001,
+      "p95": null,
+      "p99": null,
+      "max": 890.06
+    },
+    "appStress/2/wasm/wholeJob-RecalcStyleDurationMs": {
+      "count": 5,
+      "p50": 405.674,
+      "p95": null,
+      "p99": null,
+      "max": 416.247
+    },
+    "appStress/2/wasm/wholeJob-LayoutDurationMs": {
+      "count": 5,
+      "p50": 25.686,
+      "p95": null,
+      "p99": null,
+      "max": 27.937000000000005
+    },
+    "appStress/256/typescript/elapsedMs": {
+      "count": 5,
+      "p50": 2161.600000023842,
+      "p95": null,
+      "p99": null,
+      "max": 2169.800000011921
+    },
+    "appStress/256/typescript/sendP50Ms": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/typescript/sendP95Ms": {
+      "count": 5,
+      "p50": 0.10000002384185791,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "appStress/256/typescript/totalSendMs": {
+      "count": 5,
+      "p50": 6.799999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 7.600000441074371
+    },
+    "appStress/256/typescript/actualCadenceP50Ms": {
+      "count": 5,
+      "p50": 8,
+      "p95": null,
+      "p99": null,
+      "max": 8.099999964237213
+    },
+    "appStress/256/typescript/scheduler-stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/typescript/scheduler-maxGap": {
+      "count": 5,
+      "p50": 37.299999952316284,
+      "p95": null,
+      "p99": null,
+      "max": 42.5
+    },
+    "appStress/256/typescript/scheduler-late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/typescript/scheduler-behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/typescript/scheduler-max": {
+      "count": 5,
+      "p50": 14,
+      "p95": null,
+      "p99": null,
+      "max": 16.5
+    },
+    "appStress/256/typescript/schedulerP95Ms": {
+      "count": 5,
+      "p50": 4.100000023841858,
+      "p95": null,
+      "p99": null,
+      "max": 11.5
+    },
+    "appStress/256/typescript/frameP95Ms": {
+      "count": 5,
+      "p50": 101.10000000000014,
+      "p95": null,
+      "p99": null,
+      "max": 101.19999999999982
+    },
+    "appStress/256/typescript/revisionLagHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "appStress/256/typescript/supersededRenders": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/typescript/staleReplies": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/typescript/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "appStress/256/typescript/acceptedBatchesPerSecond": {
+      "count": 5,
+      "p50": 40.24144869170398,
+      "p95": null,
+      "p99": null,
+      "max": 40.55673333925547
+    },
+    "appStress/256/typescript/wholeJob-ScriptDurationMs": {
+      "count": 5,
+      "p50": 778.225,
+      "p95": null,
+      "p99": null,
+      "max": 836.364
+    },
+    "appStress/256/typescript/wholeJob-RecalcStyleDurationMs": {
+      "count": 5,
+      "p50": 417.396,
+      "p95": null,
+      "p99": null,
+      "max": 421.847
+    },
+    "appStress/256/typescript/wholeJob-LayoutDurationMs": {
+      "count": 5,
+      "p50": 26.677999999999997,
+      "p95": null,
+      "p99": null,
+      "max": 28.588999999999995
+    },
+    "appStress/256/wasm/elapsedMs": {
+      "count": 5,
+      "p50": 2169.300000011921,
+      "p95": null,
+      "p99": null,
+      "max": 2294.899999976158
+    },
+    "appStress/256/wasm/sendP50Ms": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/wasm/sendP95Ms": {
+      "count": 5,
+      "p50": 0.10000002384185791,
+      "p95": null,
+      "p99": null,
+      "max": 0.10000002384185791
+    },
+    "appStress/256/wasm/totalSendMs": {
+      "count": 5,
+      "p50": 6.699999630451202,
+      "p95": null,
+      "p99": null,
+      "max": 7.899999737739563
+    },
+    "appStress/256/wasm/actualCadenceP50Ms": {
+      "count": 5,
+      "p50": 8,
+      "p95": null,
+      "p99": null,
+      "max": 8.099999964237213
+    },
+    "appStress/256/wasm/scheduler-stalls": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/wasm/scheduler-maxGap": {
+      "count": 5,
+      "p50": 41.39999997615814,
+      "p95": null,
+      "p99": null,
+      "max": 44
+    },
+    "appStress/256/wasm/scheduler-late": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/wasm/scheduler-behind": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/wasm/scheduler-max": {
+      "count": 5,
+      "p50": 15.900000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 21.099999964237213
+    },
+    "appStress/256/wasm/schedulerP95Ms": {
+      "count": 5,
+      "p50": 5.400000035762787,
+      "p95": null,
+      "p99": null,
+      "max": 13.600000023841858
+    },
+    "appStress/256/wasm/frameP95Ms": {
+      "count": 5,
+      "p50": 101.30000000000018,
+      "p95": null,
+      "p99": null,
+      "max": 101.30000000000018
+    },
+    "appStress/256/wasm/revisionLagHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "appStress/256/wasm/supersededRenders": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/wasm/staleReplies": {
+      "count": 5,
+      "p50": 0,
+      "p95": null,
+      "p99": null,
+      "max": 0
+    },
+    "appStress/256/wasm/pendingRenderHighWater": {
+      "count": 5,
+      "p50": 1,
+      "p95": null,
+      "p99": null,
+      "max": 1
+    },
+    "appStress/256/wasm/acceptedBatchesPerSecond": {
+      "count": 5,
+      "p50": 39.95168633236434,
+      "p95": null,
+      "p99": null,
+      "max": 40.10573329709147
+    },
+    "appStress/256/wasm/wholeJob-ScriptDurationMs": {
+      "count": 5,
+      "p50": 843,
+      "p95": null,
+      "p99": null,
+      "max": 982.8889999999999
+    },
+    "appStress/256/wasm/wholeJob-RecalcStyleDurationMs": {
+      "count": 5,
+      "p50": 434.652,
+      "p95": null,
+      "p99": null,
+      "max": 502.88599999999997
+    },
+    "appStress/256/wasm/wholeJob-LayoutDurationMs": {
+      "count": 5,
+      "p50": 27.511,
+      "p95": null,
+      "p99": null,
+      "max": 31.891000000000002
+    }
+  }
+}

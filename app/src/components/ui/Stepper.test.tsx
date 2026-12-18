@@ -54,16 +54,16 @@ it("keeps a formatted value that can't be typed focusable and steppable", () => 
   expect(onChange).toHaveBeenLastCalledWith(5)
 })
 
-it("reads down, value, up in the order they are drawn, one Tab stop (1.3.2)", () => {
+it("reads value, down, up in the order they are drawn, one Tab stop (1.3.2)", () => {
   const { container } = render(<Held />)
   const parts = [...container.querySelectorAll("button, input")]
   expect(parts.map((part) => part.getAttribute("aria-label"))).toEqual([
-    "Bars down",
     "Bars",
+    "Bars down",
     "Bars up",
   ])
   // the keys step it, so its buttons are no Tab stops of their own
-  expect(parts[0]).toHaveAttribute("tabindex", "-1")
+  expect(parts[1]).toHaveAttribute("tabindex", "-1")
   expect(parts[2]).toHaveAttribute("tabindex", "-1")
 })
 

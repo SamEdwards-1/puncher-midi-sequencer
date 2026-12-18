@@ -802,13 +802,13 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // stopped, from the one it will have come round to by the step in the
   // editor — and how often its pattern comes round.
   const placeOf = (voiceIndex: VoiceIndex) => {
-    const { reach, patternLength, cycles } = landings[voiceIndex]
+    const { reach, patternLength } = landings[voiceIndex]
     const runs = bands(
       (voiceDots ?? preview.voiceDots)[voiceIndex] ?? 0,
       reach,
       patternLength,
     )
-    return { reach, cycles, runs }
+    return { reach, runs }
   }
   const summaryOf = (voiceIndex: VoiceIndex) => {
     const voice = voices[voiceIndex]
@@ -903,7 +903,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         className={cn(
           "z-[2] select-none [-webkit-touch-callout:none] focus-visible:z-[3]",
           slot !== null
-            ? "aspect-square h-auto w-full"
+            ? // Its number is hidden, not left out: the ruler under the dots
+              // (see TimelineRuler) says where it falls instead, and the
+              // number's span is what puts the playhead below that ruler.
+              // and its playhead sits under the ruler, not over its labels
+              "aspect-square h-auto w-full [&>.ds-dot-index]:hidden [&>.ds-dot-playhead]:bottom-[-28px]!"
             : big &&
                 cn(
                   "aspect-square h-auto",
@@ -1248,7 +1252,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
 
       {VOICES.map((voiceIndex) => {
         const voice = voices[voiceIndex]
-        const { reach, cycles, runs } = placeOf(voiceIndex)
+        const { reach, runs } = placeOf(voiceIndex)
         const opened =
           selectedDot?.voice === voiceIndex
             ? selectedDot
@@ -1264,7 +1268,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             selected={voiceIndex === selected}
             reach={reach}
             runs={runs}
-            cycles={cycles}
             soloed={soloed(voiceIndex)}
             pointedDot={pointedIn(voiceIndex)}
             open={

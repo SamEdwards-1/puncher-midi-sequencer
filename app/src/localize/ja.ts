@@ -364,6 +364,8 @@ const ja: Translation = {
   "sequencer-action-latch": "ラッチ",
   "sequencer-preview": "ステップを試聴",
   "sequencer-preview-step": "ステップ {step} を試聴",
+  "sequencer-previous-step": "前のステップ",
+  "sequencer-next-step": "次のステップ",
   "sequencer-sequence-scale": "シーケンスで使われている音",
   "sequencer-sequence-scale-hint":
     "ステップで使われているすべての音を1オクターブ上に表示します。シーケンスのスケール外の音は赤で表示されます。",
@@ -392,7 +394,6 @@ const ja: Translation = {
   "sequencer-voice-solo-of": "ボイス {voice} をソロ",
   "sequencer-patterns-export": "パターンを書き出す",
   "sequencer-patterns-import": "パターンを読み込む",
-  "sequencer-voice-cycles": "1ステップでパターンを{cycles}再生",
   "sequencer-voice-summary":
     "{pace} · {length} ドット · {rule} · 1ステップで{cycles}",
   "sequencer-voice-close": "ボイス {voice} を閉じる",

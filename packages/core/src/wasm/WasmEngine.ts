@@ -371,11 +371,21 @@ export class WasmRuntime {
       throw new BinaryProtocolError("internal", "WASM response missing")
     return result
   }
-  /** Coarse ordered atomic operations. The local sequence maps to an outer worker envelope. */
-  batchBuffer(
+  private exchangeBatch(
     records: BinaryCommand[],
-    identity: Partial<Omit<BinaryIdentity, "sequence">> = {},
-  ): ArrayBuffer {
+    identity: Partial<Omit<BinaryIdentity, "sequence">>,
+    materialize: false,
+  ): ArrayBuffer
+  private exchangeBatch(
+    records: BinaryCommand[],
+    identity: Partial<Omit<BinaryIdentity, "sequence">>,
+    materialize: true,
+  ): BinaryResult[]
+  private exchangeBatch(
+    records: BinaryCommand[],
+    identity: Partial<Omit<BinaryIdentity, "sequence">>,
+    materialize: boolean,
+  ): ArrayBuffer | BinaryResult[] {
     const fields: BinaryIdentity = {
       sequence: this.sequence + 1,
       revision: identity.revision ?? 0,
@@ -403,7 +413,13 @@ export class WasmRuntime {
       throw error
     }
     start = this.clock()
-    const message = inspectBinaryMessage(output, { receiver: "wasm" }).header
+    // Both choices validate every record through the original shared codec.
+    // Object callers materialize during that one validation pass.
+    const decoded = materialize
+      ? decodeBinaryMessage(output, { receiver: "wasm" })
+      : null
+    const message =
+      decoded ?? inspectBinaryMessage(output, { receiver: "wasm" }).header
     this.lastMeasurement.decodeMs = this.clock() - start
     if (
       (message.kind !== "results" && message.kind !== "error") ||
@@ -418,26 +434,33 @@ export class WasmRuntime {
         "WASM response identity mismatch",
       )
     if (message.kind === "error") {
-      const error = decodeBinaryMessage(output, { receiver: "wasm" })
+      const error = decoded ?? decodeBinaryMessage(output, { receiver: "wasm" })
       if (error.kind !== "error") throw new Error("Expected native error")
       throw new BinaryProtocolError(
         error.records[0].code,
         error.records[0].message,
       )
     }
+    if (decoded !== null) {
+      if (decoded.kind !== "results")
+        throw new BinaryProtocolError("internal", "Expected native results")
+      return decoded.records
+    }
     return output
   }
-  /** Object convenience facade. Worker egress can retain batchBuffer's owned packet. */
+  /** Coarse ordered atomic operations; fully validate without event objects. */
+  batchBuffer(
+    records: BinaryCommand[],
+    identity: Partial<Omit<BinaryIdentity, "sequence">> = {},
+  ): ArrayBuffer {
+    return this.exchangeBatch(records, identity, false)
+  }
+  /** Fully validate and materialize once; no prior inspect of the same packet. */
   batch(
     records: BinaryCommand[],
     identity: Partial<Omit<BinaryIdentity, "sequence">> = {},
   ): BinaryResult[] {
-    const bytes = this.batchBuffer(records, identity),
-      start = this.clock()
-    const message = decodeBinaryMessage(bytes, { receiver: "wasm" })
-    this.lastMeasurement.decodeMs += this.clock() - start
-    if (message.kind !== "results") throw new Error("Expected native results")
-    return message.records
+    return this.exchangeBatch(records, identity, true)
   }
   /** Explicit diagnostic baseline only; never called by WasmEngine hot/cold paths. */
   debugJSON(request: unknown): unknown {
@@ -698,42 +721,86 @@ export class WasmEngine {
       )
     return status
   }
-  /** Owned raw operations for worker egress. Native success/identity/status must
-   * validate before local facade state commits. Never transfer linear memory. */
-  applyBatchBuffer(
+  /** The full codec already validates fields; retain raw terminal semantics. */
+  private recordsStatus(
+    records: BinaryResult[],
+    disposed: boolean,
+  ): Status | null {
+    let status: Status | null = null
+    for (const [index, record] of records.entries()) {
+      if (record.kind !== "status") continue
+      if (status !== null || index !== records.length - 1 || disposed)
+        throw new BinaryProtocolError("malformed", "Resident terminal status")
+      status = {
+        position: record.position,
+        isStarted: record.isStarted,
+        nextStepBeat: record.nextStepBeat,
+      }
+    }
+    if (!disposed && status === null)
+      throw new BinaryProtocolError(
+        "malformed",
+        "Resident status missing or misplaced",
+      )
+    return status
+  }
+  private executeBatch(
     commands: BinaryCommand[],
-    revision = this.revision,
-  ): ArrayBuffer {
+    revision: number,
+    raw: true,
+  ): ArrayBuffer
+  private executeBatch(
+    commands: BinaryCommand[],
+    revision: number,
+    raw: false,
+  ): BinaryResult[]
+  private executeBatch(
+    commands: BinaryCommand[],
+    revision: number,
+    raw: boolean,
+  ): ArrayBuffer | BinaryResult[] {
     this.validateBatch(commands)
-    // Native headers alone do not mutate resident revision. An explicitly
-    // requested empty revision barrier therefore carries a no-op control.
+    // Native headers alone do not mutate resident revision. Preserve an empty barrier.
     const native =
       commands.length === 0 && revision !== this.revision
         ? [{ kind: "controls" } as const]
         : commands
-    const buffer = this.wasm.batchBuffer(native, { engine: this.id, revision })
-    const status = this.bufferStatus(
-      buffer,
-      revision,
-      commands.some((command) => command.kind === "dispose"),
-    )
+    const disposed = commands.some((command) => command.kind === "dispose")
+    let result: ArrayBuffer | BinaryResult[]
+    let status: Status | null
+    if (raw) {
+      const buffer = this.wasm.batchBuffer(native, {
+        engine: this.id,
+        revision,
+      })
+      status = this.bufferStatus(buffer, revision, disposed)
+      result = buffer
+    } else {
+      const records = this.wasm.batch(native, { engine: this.id, revision })
+      const start = this.wasm.measureCalls ? performance.now() : 0
+      status = this.recordsStatus(records, disposed)
+      if (this.wasm.measureCalls)
+        this.wasm.lastMeasurement.decodeMs += performance.now() - start
+      result = records
+    }
+    // Neither representation can publish facade changes before complete success.
     this.commitBatch(commands, revision)
     if (status !== null) this.status = status
-    return buffer
+    return result
   }
-  /** Object convenience facade, sharing exactly the raw operation commit. */
+  /** Owned raw operations for worker egress; no event/snapshot object decode. */
+  applyBatchBuffer(
+    commands: BinaryCommand[],
+    revision = this.revision,
+  ): ArrayBuffer {
+    return this.executeBatch(commands, revision, true)
+  }
+  /** Object convenience facade, sharing admission, terminal checks and commit. */
   applyBatch(
     commands: BinaryCommand[],
     revision = this.revision,
   ): BinaryResult[] {
-    const bytes = this.applyBatchBuffer(commands, revision)
-    const start = this.wasm.measureCalls ? performance.now() : 0
-    const decoded = decodeBinaryMessage(bytes, { receiver: "wasm" })
-    if (this.wasm.measureCalls)
-      this.wasm.lastMeasurement.decodeMs += performance.now() - start
-    if (decoded.kind !== "results")
-      throw new BinaryProtocolError("internal", "Expected resident results")
-    return decoded.records
+    return this.executeBatch(commands, revision, false)
   }
   get position(): StepIndex {
     return this.status.position

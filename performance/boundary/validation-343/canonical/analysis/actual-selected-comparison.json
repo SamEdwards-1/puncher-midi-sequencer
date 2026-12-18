@@ -1,0 +1,375 @@
+{
+  "scope": "350/source ENGINE+SERVICE+SHORT only;128 unchangedgate failures;LONG unavailable",
+  "independentUnits": 5,
+  "aggregation": "median of per-worker medians; per-run tails remain exploratory",
+  "rows": [
+    {
+      "metric": "engine/dense/resident/typescript/coldFirstConstructMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 0.19999998807907104,
+      "candidateP50": 0.30000001192092896,
+      "candidateOverBaseline": 1.5000001490116208
+    },
+    {
+      "metric": "engine/dense/resident/typescript/coldFirstJobRoundTripMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 30.400000035762787,
+      "candidateP50": 38,
+      "candidateOverBaseline": 1.2499999985294907
+    },
+    {
+      "metric": "engine/dense/resident/typescript/constructMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 0.04999998211860657,
+      "candidateP50": 0.04999998211860657,
+      "candidateOverBaseline": 1.0
+    },
+    {
+      "metric": "engine/dense/resident/typescript/renderMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 5.3499999940395355,
+      "candidateP50": 6.649999976158142,
+      "candidateOverBaseline": 1.242990651134008
+    },
+    {
+      "metric": "engine/dense/resident/typescript/workerMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 5.550000011920929,
+      "candidateP50": 6.800000011920929,
+      "candidateOverBaseline": 1.2252252247414606
+    },
+    {
+      "metric": "engine/dense/resident/typescript/roundTripMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 12.449999988079071,
+      "candidateP50": 12.700000017881393,
+      "candidateOverBaseline": 1.0200803236981284
+    },
+    {
+      "metric": "engine/dense/resident/wasm/coldFirstConstructMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 62.10000002384186,
+      "candidateP50": 150.60000002384186,
+      "candidateOverBaseline": 2.4251207723997177
+    },
+    {
+      "metric": "engine/dense/resident/wasm/coldFirstJobRoundTripMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 102.80000001192093,
+      "candidateP50": 223.69999998807907,
+      "candidateOverBaseline": 2.176070038542201
+    },
+    {
+      "metric": "engine/dense/resident/wasm/linearMemoryCapacityBytes",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 7602176,
+      "candidateP50": 28508160,
+      "candidateOverBaseline": 3.75
+    },
+    {
+      "metric": "engine/dense/resident/wasm/constructMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 53.19999998807907,
+      "candidateP50": 80.35000002384186,
+      "candidateOverBaseline": 1.5103383466512499
+    },
+    {
+      "metric": "engine/dense/resident/wasm/renderMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 14.799999982118607,
+      "candidateP50": 27.250000029802322,
+      "candidateOverBaseline": 1.8412162204544482
+    },
+    {
+      "metric": "engine/dense/resident/wasm/workerMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 69.80000001192093,
+      "candidateP50": 108.09999999403954,
+      "candidateOverBaseline": 1.5487106013693046
+    },
+    {
+      "metric": "engine/dense/resident/wasm/roundTripMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 76.90000000596046,
+      "candidateP50": 114.75,
+      "candidateOverBaseline": 1.4921976591821302
+    },
+    {
+      "metric": "live/normal/typescript/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 28,
+      "candidateP50": 53.19999998807907,
+      "candidateOverBaseline": 1.8999999995742525
+    },
+    {
+      "metric": "live/normal/typescript/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 0.567777779367235,
+      "candidateP50": 1.059340653838692,
+      "candidateOverBaseline": 1.8657663126924124
+    },
+    {
+      "metric": "live/dense/typescript/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 58.5,
+      "candidateP50": 152.89999997615814,
+      "candidateOverBaseline": 2.6136752132676606
+    },
+    {
+      "metric": "live/dense/typescript/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 0.5411111129654779,
+      "candidateP50": 0.9249999963718912,
+      "candidateOverBaseline": 1.7094455726524784
+    },
+    {
+      "metric": "live/scalar/typescript/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 56.40000003576279,
+      "candidateP50": 134.39999997615814,
+      "candidateOverBaseline": 2.3829787214705
+    },
+    {
+      "metric": "live/scalar/typescript/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 1.528409088199789,
+      "candidateP50": 0.8340659351139278,
+      "candidateOverBaseline": 0.5457085681794253
+    },
+    {
+      "metric": "live/drag/typescript/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 56.69999998807907,
+      "candidateP50": 125,
+      "candidateOverBaseline": 2.204585538382376
+    },
+    {
+      "metric": "live/drag/typescript/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 1.550602410213057,
+      "candidateP50": 0.942857142988142,
+      "candidateOverBaseline": 0.6080586079178033
+    },
+    {
+      "metric": "live/contention/typescript/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 58.30000001192093,
+      "candidateP50": 146.19999998807907,
+      "candidateOverBaseline": 2.5077186956806985
+    },
+    {
+      "metric": "live/contention/typescript/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 0.6650793675392394,
+      "candidateP50": 1.1656250040978193,
+      "candidateOverBaseline": 1.7526103815407386
+    },
+    {
+      "metric": "live/normal/wasm/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 35.80000001192093,
+      "candidateP50": 80.59999996423721,
+      "candidateOverBaseline": 2.2513966462960466
+    },
+    {
+      "metric": "live/normal/wasm/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 0.9263736251946334,
+      "candidateP50": 1.184615386056376,
+      "candidateOverBaseline": 1.2787663139777812
+    },
+    {
+      "metric": "live/dense/wasm/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 113.60000002384186,
+      "candidateP50": 243,
+      "candidateOverBaseline": 2.139084506593312
+    },
+    {
+      "metric": "live/dense/wasm/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 0.8373626372316382,
+      "candidateP50": 1.15494505913703,
+      "candidateOverBaseline": 1.3792650970854574
+    },
+    {
+      "metric": "live/scalar/wasm/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 113.19999998807907,
+      "candidateP50": 227.5,
+      "candidateOverBaseline": 2.009717314699273
+    },
+    {
+      "metric": "live/scalar/wasm/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 6.952857140132359,
+      "candidateP50": 1.1659340655410684,
+      "candidateOverBaseline": 0.16769135939975216
+    },
+    {
+      "metric": "live/drag/wasm/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 108.30000001192093,
+      "candidateP50": 229.5,
+      "candidateOverBaseline": 2.1191135731739448
+    },
+    {
+      "metric": "live/drag/wasm/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 7.215714285203389,
+      "candidateP50": 1.1467391317305358,
+      "candidateOverBaseline": 0.15892246926711742
+    },
+    {
+      "metric": "live/contention/wasm/firstBatchMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 109.5,
+      "candidateP50": 231.79999995231628,
+      "candidateOverBaseline": 2.116894976733482
+    },
+    {
+      "metric": "live/contention/wasm/roundTripAverageMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 1.0906249964609742,
+      "candidateP50": 1.5484375022351742,
+      "candidateOverBaseline": 1.4197707802955
+    },
+    {
+      "metric": "appStress/256/typescript/elapsedMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 2338.699999988079,
+      "candidateP50": 2161.600000023842,
+      "candidateOverBaseline": 0.924274169425262
+    },
+    {
+      "metric": "appStress/256/typescript/sendP95Ms",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 3.300000011920929,
+      "candidateP50": 0.10000002384185791,
+      "candidateOverBaseline": 0.030303037418368955
+    },
+    {
+      "metric": "appStress/256/typescript/totalSendMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 584.9999991059303,
+      "candidateP50": 6.799999952316284,
+      "candidateOverBaseline": 0.011623931560186134
+    },
+    {
+      "metric": "appStress/256/typescript/schedulerP95Ms",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 16.599999964237213,
+      "candidateP50": 4.100000023841858,
+      "candidateOverBaseline": 0.2469879537755925
+    },
+    {
+      "metric": "appStress/256/typescript/acceptedBatchesPerSecond",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 39.838912224277955,
+      "candidateP50": 40.24144869170398,
+      "candidateOverBaseline": 1.0101041028720839
+    },
+    {
+      "metric": "appStress/256/typescript/wholeJob-RecalcStyleDurationMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 451.87699999999995,
+      "candidateP50": 417.396,
+      "candidateOverBaseline": 0.9236938370397255
+    },
+    {
+      "metric": "appStress/256/typescript/wholeJob-LayoutDurationMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 28.276,
+      "candidateP50": 26.677999999999997,
+      "candidateOverBaseline": 0.9434856415334558
+    },
+    {
+      "metric": "appStress/256/wasm/elapsedMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 2278,
+      "candidateP50": 2169.300000011921,
+      "candidateOverBaseline": 0.9522827041316597
+    },
+    {
+      "metric": "appStress/256/wasm/sendP95Ms",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 3.5,
+      "candidateP50": 0.10000002384185791,
+      "candidateOverBaseline": 0.028571435383387973
+    },
+    {
+      "metric": "appStress/256/wasm/totalSendMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 647.200000166893,
+      "candidateP50": 6.699999630451202,
+      "candidateOverBaseline": 0.010352286200128983
+    },
+    {
+      "metric": "appStress/256/wasm/acceptedBatchesPerSecond",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 3.104763594396335,
+      "candidateP50": 39.95168633236434,
+      "candidateOverBaseline": 12.867867429414451
+    },
+    {
+      "metric": "appStress/256/wasm/wholeJob-RecalcStyleDurationMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 351.026,
+      "candidateP50": 434.652,
+      "candidateOverBaseline": 1.238233065356982
+    },
+    {
+      "metric": "appStress/256/wasm/wholeJob-LayoutDurationMs",
+      "countBaseline": 5,
+      "countCandidate": 5,
+      "baselineP50": 17.012,
+      "candidateP50": 27.511,
+      "candidateOverBaseline": 1.6171525981660004
+    }
+  ]
+}

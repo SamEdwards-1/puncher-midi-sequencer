@@ -16,6 +16,7 @@ import ArrowExpandUpIconMdi from "mdi-react/ArrowExpandUpIcon"
 import AutoFixIconMdi from "mdi-react/AutoFixIcon"
 import CheckIconMdi from "mdi-react/CheckIcon"
 import ChevronDownIconMdi from "mdi-react/ChevronDownIcon"
+import ChevronLeftIconMdi from "mdi-react/ChevronLeftIcon"
 import ChevronRightIconMdi from "mdi-react/ChevronRightIcon"
 import ChevronUpIconMdi from "mdi-react/ChevronUpIcon"
 import CloseIconMdi from "mdi-react/CloseIcon"
@@ -74,6 +75,7 @@ export const ArrowExpandUpIcon =
 export const AutoFixIcon = /* @__PURE__ */ decorative(AutoFixIconMdi)
 export const CheckIcon = /* @__PURE__ */ decorative(CheckIconMdi)
 export const ChevronDownIcon = /* @__PURE__ */ decorative(ChevronDownIconMdi)
+export const ChevronLeftIcon = /* @__PURE__ */ decorative(ChevronLeftIconMdi)
 export const ChevronRightIcon = /* @__PURE__ */ decorative(ChevronRightIconMdi)
 export const ChevronUpIcon = /* @__PURE__ */ decorative(ChevronUpIconMdi)
 export const CloseIcon = /* @__PURE__ */ decorative(CloseIconMdi)

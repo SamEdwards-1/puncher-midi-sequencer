@@ -1,0 +1,6146 @@
+{
+  "schema": 1,
+  "capturedAt": "2026-10-15T09:12:42.741Z",
+  "revision": "2ca8dd4d8f4252f62bf313d20c13d3554494dc55",
+  "dirty": [
+    "?? app/src/performance/boundary/",
+    "?? performance/boundary/"
+  ],
+  "environment": {
+    "platform": "win32",
+    "osRelease": "10.0.26200",
+    "cpu": "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz",
+    "logicalCPUs": 12,
+    "totalMemoryBytes": 34166222848,
+    "node": "v24.21.0",
+    "browser": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+    "browserLaunch": {
+      "schema": 1,
+      "executable": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+      "argv": [
+        "--headless=new",
+        "--disable-extensions",
+        "--disable-component-extensions-with-background-pages",
+        "--remote-debugging-port=0",
+        "--user-data-dir=${PROFILE_004}",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--autoplay-policy=no-user-gesture-required",
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
+        "about:blank"
+      ],
+      "profile": "${PROFILE_004}",
+      "freshTaskOwnedProfile": true,
+      "extensionsDisabledByFlag": true
+    },
+    "flags": "headless; --disable-extensions; --disable-component-extensions-with-background-pages; fresh task-owned temporary process/profile; no CPU/network throttling; background throttling disabled; live phase active-page focus emulation",
+    "browserVersion": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/151.0.7922.34",
+      "revision": "@782af9cb30a53f54487e5d2e44738645a8ec457c",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "jsVersion": "15.1.206.8"
+    },
+    "browserIsolation": {
+      "schema": 1,
+      "inspected": true,
+      "contexts": [
+        {
+          "id": 1,
+          "origin": "://",
+          "name": ""
+        },
+        {
+          "id": 2,
+          "origin": "http://127.0.0.1:51002",
+          "name": ""
+        },
+        {
+          "id": 3,
+          "origin": "http://127.0.0.1:51002",
+          "name": ""
+        },
+        {
+          "id": 4,
+          "origin": "http://127.0.0.1:51002",
+          "name": ""
+        },
+        {
+          "id": 5,
+          "origin": "http://127.0.0.1:51002",
+          "name": ""
+        },
+        {
+          "id": 6,
+          "origin": "http://127.0.0.1:51002",
+          "name": ""
+        },
+        {
+          "id": 7,
+          "origin": "http://127.0.0.1:51002",
+          "name": ""
+        },
+        {
+          "id": 8,
+          "origin": "http://127.0.0.1:51002",
+          "name": ""
+        },
+        {
+          "id": 9,
+          "origin": "http://127.0.0.1:51002",
+          "name": ""
+        }
+      ],
+      "targets": [
+        {
+          "targetId": "AF805F03CCC9537D33D70E46D2281D70",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "BAF6D6F17CEEE91ECD514215410F5403",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "4ADEF7D3151D67D7EBAEFC698188BC7E",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "977B4BC7D7B0F062D3B18C44615CB4BC",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "D92327B7410B1A401236BBA90870001B",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "C53014FAE7B435CF142F64002ACEE105",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "38E9A28F5F654D1344D81E2C8220F57C",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "443E4FE6241442701D5D557385BC48E4",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "1317359A5417C61B13F73183C70BF812",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "5F2E2D09AE7BBC8F3AD50CEFAC7B6F75",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "C6E20F9E2D4027B0038856D1EDFF3DDD",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "6843E54674D4BC372419E749C3B28915",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "F647C69EF81C67FFF1D8D14CD1C9ED41",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "51243437CB4FDA152223828506992506",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "140482B663E28F0619782113E5EC938A",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "7EB5E363B809B1F0319A436169D1FC11",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "3F4486EBE425B2917DD96D652518DECB",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "59A437D3535A88B0D6449714DD0358B7",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "68472989CB61C40341649E67571EF610",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "141EBF41E7DE5682173DD159F5D66FAB",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "9E4BB8DE863D014B66EEAEE1CFFEBE42",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "114DDAF3AEFDDC43F051E5F2AA7ADF11",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "70E66922BCED537A2E870FCC8AD5C8B9",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "4DB3CE9984B35575F25DBA23A7EFA8F6",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "E6C4317DBCF67C60CF723979508744B6",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "9EE282D9D05CE1B48032CF9BBA944726",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "279B17762FD11570EEC06A18FFFE6D1B",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "9A500ECD6D5A315A7A9116D67A17152E",
+          "type": "worker",
+          "url": ""
+        },
+        {
+          "targetId": "FF38A50782FDFEA13B2F7FAA041E4E99",
+          "type": "page",
+          "url": "about:blank"
+        },
+        {
+          "targetId": "B776A18081258BE8DA36BFBEE887F4B7",
+          "type": "page",
+          "url": "http://127.0.0.1:51002/app-typescript/edit/?boundary=1-256-typescript"
+        }
+      ]
+    }
+  },
+  "independentWorkerPairs": 2,
+  "engine": [],
+  "live": [],
+  "appStress": [
+    {
+      "pair": 0,
+      "mode": "typescript",
+      "points": 2,
+      "firstBatchMs": 38,
+      "edits": 256,
+      "requestedCadenceMs": 8,
+      "elapsedMs": 2153.300000011921,
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "patchJSONShapeBytes": 23489,
+      "synchronousPatchPostMs": {
+        "count": 256,
+        "p50": 0.10000002384185791,
+        "p95": 0.30000001192092896,
+        "p99": 0.5999999642372131,
+        "max": 0.699999988079071
+      },
+      "totalPatchPostMs": 37.00000011920929,
+      "actualEditIntervalsMs": {
+        "count": 255,
+        "p50": 8,
+        "p95": 12.600000023841858,
+        "p99": 17,
+        "max": 59.90000003576279
+      },
+      "frameIntervalsMs": {
+        "count": 20,
+        "p50": 100.75000000000023,
+        "p95": 101.09999999999991,
+        "p99": null,
+        "max": 101.09999999999991
+      },
+      "workerBefore": {
+        "backend": "typescript",
+        "initializationMs": 0.09999996423721313,
+        "batches": 21,
+        "workerMs": 4.200000047683716,
+        "roundTripMs": 32.499999940395355,
+        "maxRoundTripMs": 16,
+        "dropped": 0,
+        "failures": 0
+      },
+      "roundsBefore": {
+        "replays": 1,
+        "unheard": 0,
+        "requested": 1,
+        "patchesSent": 1,
+        "current": 1,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0.2999999523162842,
+          "p95": 0.2999999523162842,
+          "p99": 0.2999999523162842,
+          "max": 0.2999999523162842
+        },
+        "play": {
+          "p50": 4.5,
+          "p95": 4.5,
+          "p99": 4.5,
+          "max": 4.5
+        },
+        "wait": {
+          "p50": 13.100000023841858,
+          "p95": 13.100000023841858,
+          "p99": 13.100000023841858,
+          "max": 13.100000023841858
+        },
+        "latency": {
+          "p50": 17.899999976158142,
+          "p95": 17.899999976158142,
+          "p99": 17.899999976158142,
+          "max": 17.899999976158142
+        }
+      },
+      "workerAtEnd": {
+        "backend": "typescript",
+        "initializationMs": 0.09999996423721313,
+        "batches": 106,
+        "workerMs": 7.399999916553497,
+        "roundTripMs": 197.49999976158142,
+        "maxRoundTripMs": 38.80000001192093,
+        "dropped": 0,
+        "failures": 0
+      },
+      "whileEditing": {
+        "atMs": 2153.199999988079,
+        "edits": 256,
+        "workerBatches": 85,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 85,
+          "p50": 0.30000001192092896,
+          "p95": 8.600000023841858,
+          "p99": 38.89999997615814,
+          "max": 38.89999997615814,
+          "maxGap": 57.5,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0.10000002384185791,
+            "p95": 0.10000002384185791,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "play": {
+            "p50": 1.199999988079071,
+            "p95": 1.199999988079071,
+            "p99": 1.199999988079071,
+            "max": 1.199999988079071
+          },
+          "wait": {
+            "p50": 2.699999988079071,
+            "p95": 2.699999988079071,
+            "p99": 2.699999988079071,
+            "max": 2.699999988079071
+          },
+          "latency": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4,
+            "max": 4
+          }
+        },
+        "staleReplies": 24,
+        "supersededRenders": 24,
+        "revisionLagHighWater": 5
+      },
+      "afterDrain": {
+        "atMs": 2404.199999988079,
+        "edits": 256,
+        "workerBatches": 95,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 95,
+          "p50": 0.30000001192092896,
+          "p95": 8.600000023841858,
+          "p99": 38.89999997615814,
+          "max": 38.89999997615814,
+          "maxGap": 57.5,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0.10000002384185791,
+            "p95": 0.10000002384185791,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "play": {
+            "p50": 1.199999988079071,
+            "p95": 1.199999988079071,
+            "p99": 1.199999988079071,
+            "max": 1.199999988079071
+          },
+          "wait": {
+            "p50": 2.699999988079071,
+            "p95": 2.699999988079071,
+            "p99": 2.699999988079071,
+            "max": 2.699999988079071
+          },
+          "latency": {
+            "p50": 4,
+            "p95": 4,
+            "p99": 4,
+            "max": 4
+          }
+        },
+        "staleReplies": 24,
+        "supersededRenders": 24,
+        "revisionLagHighWater": 5
+      },
+      "progress": [
+        {
+          "atMs": 266,
+          "edits": 32,
+          "workerBatches": 11,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 11,
+            "p50": 3.899999976158142,
+            "p95": 12.099999964237213,
+            "p99": 12.099999964237213,
+            "max": 12.099999964237213,
+            "maxGap": 31.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 32,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 6,
+          "supersededRenders": 6,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 529.8999999761581,
+          "edits": 64,
+          "workerBatches": 21,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 21,
+            "p50": 0.6000000238418579,
+            "p95": 8.600000023841858,
+            "p99": 12.099999964237213,
+            "max": 12.099999964237213,
+            "maxGap": 32.39999997615814,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 64,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 8,
+          "supersededRenders": 8,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 785.1999999880791,
+          "edits": 96,
+          "workerBatches": 32,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 32,
+            "p50": 0.699999988079071,
+            "p95": 8.600000023841858,
+            "p99": 12.099999964237213,
+            "max": 12.099999964237213,
+            "maxGap": 32.59999996423721,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 96,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 13,
+          "supersededRenders": 13,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1041.300000011921,
+          "edits": 128,
+          "workerBatches": 42,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 42,
+            "p50": 0.6000000238418579,
+            "p95": 8.600000023841858,
+            "p99": 12.099999964237213,
+            "max": 12.099999964237213,
+            "maxGap": 35.10000002384186,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 128,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 17,
+          "supersededRenders": 17,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1296.8999999761581,
+          "edits": 160,
+          "workerBatches": 52,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 52,
+            "p50": 0.40000003576278687,
+            "p95": 8.600000023841858,
+            "p99": 12.099999964237213,
+            "max": 12.099999964237213,
+            "maxGap": 37.30000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 160,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 21,
+          "supersededRenders": 21,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1554.5,
+          "edits": 192,
+          "workerBatches": 62,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 62,
+            "p50": 0.30000001192092896,
+            "p95": 8.600000023841858,
+            "p99": 12.099999964237213,
+            "max": 12.099999964237213,
+            "maxGap": 37.30000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 192,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0.10000002384185791,
+              "p95": 0.10000002384185791,
+              "p99": 0.10000002384185791,
+              "max": 0.10000002384185791
+            },
+            "play": {
+              "p50": 1.199999988079071,
+              "p95": 1.199999988079071,
+              "p99": 1.199999988079071,
+              "max": 1.199999988079071
+            },
+            "wait": {
+              "p50": 2.699999988079071,
+              "p95": 2.699999988079071,
+              "p99": 2.699999988079071,
+              "max": 2.699999988079071
+            },
+            "latency": {
+              "p50": 4,
+              "p95": 4,
+              "p99": 4,
+              "max": 4
+            }
+          },
+          "staleReplies": 22,
+          "supersededRenders": 22,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1889.3999999761581,
+          "edits": 224,
+          "workerBatches": 75,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 75,
+            "p50": 0.30000001192092896,
+            "p95": 11.699999988079071,
+            "p99": 38.89999997615814,
+            "max": 38.89999997615814,
+            "maxGap": 57.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 224,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0.10000002384185791,
+              "p95": 0.10000002384185791,
+              "p99": 0.10000002384185791,
+              "max": 0.10000002384185791
+            },
+            "play": {
+              "p50": 1.199999988079071,
+              "p95": 1.199999988079071,
+              "p99": 1.199999988079071,
+              "max": 1.199999988079071
+            },
+            "wait": {
+              "p50": 2.699999988079071,
+              "p95": 2.699999988079071,
+              "p99": 2.699999988079071,
+              "max": 2.699999988079071
+            },
+            "latency": {
+              "p50": 4,
+              "p95": 4,
+              "p99": 4,
+              "max": 4
+            }
+          },
+          "staleReplies": 23,
+          "supersededRenders": 23,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 2153.199999988079,
+          "edits": 256,
+          "workerBatches": 85,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 85,
+            "p50": 0.30000001192092896,
+            "p95": 8.600000023841858,
+            "p99": 38.89999997615814,
+            "max": 38.89999997615814,
+            "maxGap": 57.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 256,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0.10000002384185791,
+              "p95": 0.10000002384185791,
+              "p99": 0.10000002384185791,
+              "max": 0.10000002384185791
+            },
+            "play": {
+              "p50": 1.199999988079071,
+              "p95": 1.199999988079071,
+              "p99": 1.199999988079071,
+              "max": 1.199999988079071
+            },
+            "wait": {
+              "p50": 2.699999988079071,
+              "p95": 2.699999988079071,
+              "p99": 2.699999988079071,
+              "max": 2.699999988079071
+            },
+            "latency": {
+              "p50": 4,
+              "p95": 4,
+              "p99": 4,
+              "max": 4
+            }
+          },
+          "staleReplies": 24,
+          "supersededRenders": 24,
+          "revisionLagHighWater": 5
+        }
+      ],
+      "traffic": {
+        "playbackMessages": 341,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 341,
+          "binaryPackets": 0,
+          "commandRecords": 341,
+          "patchCommands": 256,
+          "renderCommands": 85,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 85,
+          "binaryReplies": 0,
+          "replyRecords": 85,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "render": 85,
+            "patch": 256
+          },
+          "replyTags": {
+            "batch": 85
+          },
+          "inspectionMs": {
+            "count": 426,
+            "p50": 0,
+            "p95": 0.09999996423721313,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "lastObjectPatchPacketJSONShapeBytes": 23576
+        },
+        "observedWorkerReplies": 172,
+        "pendingRenderHighWater": 1,
+        "revisionLagHighWater": 5,
+        "supersededRenders": 24,
+        "staleReplies": 24,
+        "exactCommandQueueDepth": null
+      },
+      "finalValue": 0,
+      "cdpWholeJob": {
+        "LayoutCount": 62,
+        "RecalcStyleCount": 130,
+        "LayoutDuration": 0.03269,
+        "RecalcStyleDuration": 0.435036,
+        "DevToolsCommandDuration": 0.005155,
+        "ScriptDuration": 0.8945420000000001,
+        "V8CompileDuration": 0,
+        "TaskDuration": 1.5181040000000001,
+        "TaskOtherDuration": 0.15068099999999998
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "wasm",
+      "points": 2,
+      "firstBatchMs": 44.39999997615814,
+      "edits": 256,
+      "requestedCadenceMs": 8,
+      "elapsedMs": 2241.400000035763,
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "patchJSONShapeBytes": 23489,
+      "synchronousPatchPostMs": {
+        "count": 256,
+        "p50": 0.10000002384185791,
+        "p95": 0.2999999523162842,
+        "p99": 0.5,
+        "max": 0.699999988079071
+      },
+      "totalPatchPostMs": 38.30000013113022,
+      "actualEditIntervalsMs": {
+        "count": 255,
+        "p50": 8.099999964237213,
+        "p95": 14.599999964237213,
+        "p99": 21.600000023841858,
+        "max": 39.40000003576279
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.60000000000014,
+        "p95": 101.10000000000036,
+        "p99": null,
+        "max": 101.59999999999991
+      },
+      "workerBefore": {
+        "backend": "wasm",
+        "initializationMs": 15.800000011920929,
+        "batches": 22,
+        "workerMs": 2.7999998331069946,
+        "roundTripMs": 32.99999976158142,
+        "maxRoundTripMs": 27.299999952316284,
+        "dropped": 0,
+        "failures": 0
+      },
+      "roundsBefore": {
+        "replays": 1,
+        "unheard": 0,
+        "requested": 1,
+        "patchesSent": 1,
+        "current": 1,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0.19999998807907104,
+          "p95": 0.19999998807907104,
+          "p99": 0.19999998807907104,
+          "max": 0.19999998807907104
+        },
+        "play": {
+          "p50": 3.5,
+          "p95": 3.5,
+          "p99": 3.5,
+          "max": 3.5
+        },
+        "wait": {
+          "p50": 33,
+          "p95": 33,
+          "p99": 33,
+          "max": 33
+        },
+        "latency": {
+          "p50": 36.69999998807907,
+          "p95": 36.69999998807907,
+          "p99": 36.69999998807907,
+          "max": 36.69999998807907
+        }
+      },
+      "workerAtEnd": {
+        "backend": "wasm",
+        "initializationMs": 15.800000011920929,
+        "batches": 111,
+        "workerMs": 11,
+        "roundTripMs": 273.799999833107,
+        "maxRoundTripMs": 27.299999952316284,
+        "dropped": 0,
+        "failures": 0
+      },
+      "whileEditing": {
+        "atMs": 2241.400000035763,
+        "edits": 256,
+        "workerBatches": 89,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 89,
+          "p50": 0.3999999761581421,
+          "p95": 13.800000011920929,
+          "p99": 16.19999998807907,
+          "max": 16.19999998807907,
+          "maxGap": 40.09999996423721,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 2,
+            "p95": 2,
+            "p99": 2,
+            "max": 2
+          },
+          "wait": {
+            "p50": 0.19999998807907104,
+            "p95": 0.19999998807907104,
+            "p99": 0.19999998807907104,
+            "max": 0.19999998807907104
+          },
+          "latency": {
+            "p50": 2.199999988079071,
+            "p95": 2.199999988079071,
+            "p99": 2.199999988079071,
+            "max": 2.199999988079071
+          }
+        },
+        "staleReplies": 25,
+        "supersededRenders": 25,
+        "revisionLagHighWater": 5
+      },
+      "afterDrain": {
+        "atMs": 2492.300000011921,
+        "edits": 256,
+        "workerBatches": 99,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 99,
+          "p50": 0.30000001192092896,
+          "p95": 13.800000011920929,
+          "p99": 16.19999998807907,
+          "max": 16.19999998807907,
+          "maxGap": 40.09999996423721,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 2,
+            "p95": 2,
+            "p99": 2,
+            "max": 2
+          },
+          "wait": {
+            "p50": 0.19999998807907104,
+            "p95": 0.19999998807907104,
+            "p99": 0.19999998807907104,
+            "max": 0.19999998807907104
+          },
+          "latency": {
+            "p50": 2.199999988079071,
+            "p95": 2.199999988079071,
+            "p99": 2.199999988079071,
+            "max": 2.199999988079071
+          }
+        },
+        "staleReplies": 25,
+        "supersededRenders": 25,
+        "revisionLagHighWater": 5
+      },
+      "progress": [
+        {
+          "atMs": 280.80000001192093,
+          "edits": 32,
+          "workerBatches": 11,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 11,
+            "p50": 0.3999999761581421,
+            "p95": 6.5,
+            "p99": 6.5,
+            "max": 6.5,
+            "maxGap": 34.40000003576279,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 32,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 4,
+          "supersededRenders": 4,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 545.1000000238419,
+          "edits": 64,
+          "workerBatches": 21,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 21,
+            "p50": 0.40000003576278687,
+            "p95": 4.399999976158142,
+            "p99": 6.5,
+            "max": 6.5,
+            "maxGap": 34.40000003576279,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 64,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 8,
+          "supersededRenders": 8,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 830.2000000476837,
+          "edits": 96,
+          "workerBatches": 32,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 32,
+            "p50": 0.40000003576278687,
+            "p95": 4.399999976158142,
+            "p99": 6.5,
+            "max": 6.5,
+            "maxGap": 34.40000003576279,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 96,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 11,
+          "supersededRenders": 12,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1097.1000000238419,
+          "edits": 128,
+          "workerBatches": 44,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 44,
+            "p50": 0.3999999761581421,
+            "p95": 4.399999976158142,
+            "p99": 11.900000035762787,
+            "max": 11.900000035762787,
+            "maxGap": 34.40000003576279,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 128,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 13,
+          "supersededRenders": 13,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1361.6000000238419,
+          "edits": 160,
+          "workerBatches": 54,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 54,
+            "p50": 0.3999999761581421,
+            "p95": 12.899999976158142,
+            "p99": 13.800000011920929,
+            "max": 13.800000011920929,
+            "maxGap": 34.40000003576279,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 160,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 18,
+          "supersededRenders": 18,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1704.6000000238419,
+          "edits": 192,
+          "workerBatches": 68,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 68,
+            "p50": 0.40000003576278687,
+            "p95": 13.800000011920929,
+            "p99": 16.19999998807907,
+            "max": 16.19999998807907,
+            "maxGap": 40.09999996423721,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 192,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 2,
+              "p95": 2,
+              "p99": 2,
+              "max": 2
+            },
+            "wait": {
+              "p50": 0.19999998807907104,
+              "p95": 0.19999998807907104,
+              "p99": 0.19999998807907104,
+              "max": 0.19999998807907104
+            },
+            "latency": {
+              "p50": 2.199999988079071,
+              "p95": 2.199999988079071,
+              "p99": 2.199999988079071,
+              "max": 2.199999988079071
+            }
+          },
+          "staleReplies": 24,
+          "supersededRenders": 24,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1970.4000000357628,
+          "edits": 224,
+          "workerBatches": 78,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 78,
+            "p50": 0.40000003576278687,
+            "p95": 15,
+            "p99": 16.19999998807907,
+            "max": 16.19999998807907,
+            "maxGap": 40.09999996423721,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 224,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 2,
+              "p95": 2,
+              "p99": 2,
+              "max": 2
+            },
+            "wait": {
+              "p50": 0.19999998807907104,
+              "p95": 0.19999998807907104,
+              "p99": 0.19999998807907104,
+              "max": 0.19999998807907104
+            },
+            "latency": {
+              "p50": 2.199999988079071,
+              "p95": 2.199999988079071,
+              "p99": 2.199999988079071,
+              "max": 2.199999988079071
+            }
+          },
+          "staleReplies": 25,
+          "supersededRenders": 25,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 2241.2000000476837,
+          "edits": 256,
+          "workerBatches": 89,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 89,
+            "p50": 0.3999999761581421,
+            "p95": 13.800000011920929,
+            "p99": 16.19999998807907,
+            "max": 16.19999998807907,
+            "maxGap": 40.09999996423721,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 256,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 2,
+              "p95": 2,
+              "p99": 2,
+              "max": 2
+            },
+            "wait": {
+              "p50": 0.19999998807907104,
+              "p95": 0.19999998807907104,
+              "p99": 0.19999998807907104,
+              "max": 0.19999998807907104
+            },
+            "latency": {
+              "p50": 2.199999988079071,
+              "p95": 2.199999988079071,
+              "p99": 2.199999988079071,
+              "max": 2.199999988079071
+            }
+          },
+          "staleReplies": 25,
+          "supersededRenders": 25,
+          "revisionLagHighWater": 5
+        }
+      ],
+      "traffic": {
+        "playbackMessages": 345,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 345,
+          "binaryPackets": 0,
+          "commandRecords": 345,
+          "patchCommands": 256,
+          "renderCommands": 89,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 89,
+          "binaryReplies": 0,
+          "replyRecords": 89,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "patch": 256,
+            "render": 89
+          },
+          "replyTags": {
+            "batch": 89
+          },
+          "inspectionMs": {
+            "count": 434,
+            "p50": 0,
+            "p95": 0.10000002384185791,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "lastObjectPatchPacketJSONShapeBytes": 23576
+        },
+        "observedWorkerReplies": 179,
+        "pendingRenderHighWater": 1,
+        "revisionLagHighWater": 5,
+        "supersededRenders": 25,
+        "staleReplies": 25,
+        "exactCommandQueueDepth": null
+      },
+      "finalValue": 0,
+      "cdpWholeJob": {
+        "LayoutCount": 65,
+        "RecalcStyleCount": 133,
+        "LayoutDuration": 0.026556,
+        "RecalcStyleDuration": 0.426033,
+        "DevToolsCommandDuration": 0.002602,
+        "ScriptDuration": 0.911529,
+        "V8CompileDuration": 0,
+        "TaskDuration": 1.5189700000000002,
+        "TaskOtherDuration": 0.15225000000000002
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "typescript",
+      "points": 256,
+      "firstBatchMs": 33.60000002384186,
+      "edits": 256,
+      "requestedCadenceMs": 8,
+      "elapsedMs": 2739.899999976158,
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "patchJSONShapeBytes": 479427,
+      "synchronousPatchPostMs": {
+        "count": 256,
+        "p50": 2.599999964237213,
+        "p95": 4.399999976158142,
+        "p99": 4.699999988079071,
+        "max": 4.899999976158142
+      },
+      "totalPatchPostMs": 729.3999999761581,
+      "actualEditIntervalsMs": {
+        "count": 255,
+        "p50": 8.400000035762787,
+        "p95": 23.400000035762787,
+        "p99": 33.19999998807907,
+        "max": 55.30000001192093
+      },
+      "frameIntervalsMs": {
+        "count": 26,
+        "p50": 100.69999999999982,
+        "p95": 101.19999999999982,
+        "p99": null,
+        "max": 101.20000000000005
+      },
+      "workerBefore": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 21,
+        "workerMs": 3.400000035762787,
+        "roundTripMs": 18.59999990463257,
+        "maxRoundTripMs": 13.899999976158142,
+        "dropped": 0,
+        "failures": 0
+      },
+      "roundsBefore": {
+        "replays": 1,
+        "unheard": 0,
+        "requested": 1,
+        "patchesSent": 1,
+        "current": 1,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 2.399999976158142,
+          "p95": 2.399999976158142,
+          "p99": 2.399999976158142,
+          "max": 2.399999976158142
+        },
+        "play": {
+          "p50": 3.699999988079071,
+          "p95": 3.699999988079071,
+          "p99": 3.699999988079071,
+          "max": 3.699999988079071
+        },
+        "wait": {
+          "p50": 14.400000035762787,
+          "p95": 14.400000035762787,
+          "p99": 14.400000035762787,
+          "max": 14.400000035762787
+        },
+        "latency": {
+          "p50": 20.5,
+          "p95": 20.5,
+          "p99": 20.5,
+          "max": 20.5
+        }
+      },
+      "workerAtEnd": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 128,
+        "workerMs": 8.400000214576721,
+        "roundTripMs": 989.4999997019768,
+        "maxRoundTripMs": 33.5,
+        "dropped": 0,
+        "failures": 0
+      },
+      "whileEditing": {
+        "atMs": 2739.899999976158,
+        "edits": 256,
+        "workerBatches": 107,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 107,
+          "p50": 7.399999976158142,
+          "p95": 25,
+          "p99": 31,
+          "max": 33.5,
+          "maxGap": 60.19999998807907,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0.09999996423721313,
+            "p95": 0.09999996423721313,
+            "p99": 0.09999996423721313,
+            "max": 0.09999996423721313
+          },
+          "play": {
+            "p50": 1.199999988079071,
+            "p95": 1.199999988079071,
+            "p99": 1.199999988079071,
+            "max": 1.199999988079071
+          },
+          "wait": {
+            "p50": 18.400000035762787,
+            "p95": 18.400000035762787,
+            "p99": 18.400000035762787,
+            "max": 18.400000035762787
+          },
+          "latency": {
+            "p50": 19.69999998807907,
+            "p95": 19.69999998807907,
+            "p99": 19.69999998807907,
+            "max": 19.69999998807907
+          }
+        },
+        "staleReplies": 92,
+        "supersededRenders": 93,
+        "revisionLagHighWater": 5
+      },
+      "afterDrain": {
+        "atMs": 2990.2999999523163,
+        "edits": 256,
+        "workerBatches": 118,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 118,
+          "p50": 7,
+          "p95": 25,
+          "p99": 31,
+          "max": 33.5,
+          "maxGap": 60.19999998807907,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0.09999996423721313,
+            "p95": 0.09999996423721313,
+            "p99": 0.09999996423721313,
+            "max": 0.09999996423721313
+          },
+          "play": {
+            "p50": 1.199999988079071,
+            "p95": 1.199999988079071,
+            "p99": 1.199999988079071,
+            "max": 1.199999988079071
+          },
+          "wait": {
+            "p50": 18.400000035762787,
+            "p95": 18.400000035762787,
+            "p99": 18.400000035762787,
+            "max": 18.400000035762787
+          },
+          "latency": {
+            "p50": 19.69999998807907,
+            "p95": 19.69999998807907,
+            "p99": 19.69999998807907,
+            "max": 19.69999998807907
+          }
+        },
+        "staleReplies": 92,
+        "supersededRenders": 93,
+        "revisionLagHighWater": 5
+      },
+      "progress": [
+        {
+          "atMs": 491.19999998807907,
+          "edits": 32,
+          "workerBatches": 18,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 18,
+            "p50": 12,
+            "p95": 27.099999964237213,
+            "p99": 27.099999964237213,
+            "max": 27.099999964237213,
+            "maxGap": 45.39999997615814,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 32,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 17,
+          "supersededRenders": 18,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 916.3999999761581,
+          "edits": 64,
+          "workerBatches": 35,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 35,
+            "p50": 10.800000011920929,
+            "p95": 31,
+            "p99": 33.5,
+            "max": 33.5,
+            "maxGap": 45.39999997615814,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 64,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 34,
+          "supersededRenders": 35,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1272.2999999523163,
+          "edits": 96,
+          "workerBatches": 49,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 49,
+            "p50": 10.400000035762787,
+            "p95": 27.099999964237213,
+            "p99": 33.5,
+            "max": 33.5,
+            "maxGap": 45.39999997615814,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 96,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 48,
+          "supersededRenders": 49,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1610.8999999761581,
+          "edits": 128,
+          "workerBatches": 62,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 62,
+            "p50": 8.699999988079071,
+            "p95": 26.899999976158142,
+            "p99": 33.5,
+            "max": 33.5,
+            "maxGap": 45.39999997615814,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 128,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0.09999996423721313,
+              "p95": 0.09999996423721313,
+              "p99": 0.09999996423721313,
+              "max": 0.09999996423721313
+            },
+            "play": {
+              "p50": 1.199999988079071,
+              "p95": 1.199999988079071,
+              "p99": 1.199999988079071,
+              "max": 1.199999988079071
+            },
+            "wait": {
+              "p50": 18.400000035762787,
+              "p95": 18.400000035762787,
+              "p99": 18.400000035762787,
+              "max": 18.400000035762787
+            },
+            "latency": {
+              "p50": 19.69999998807907,
+              "p95": 19.69999998807907,
+              "p99": 19.69999998807907,
+              "max": 19.69999998807907
+            }
+          },
+          "staleReplies": 59,
+          "supersededRenders": 59,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1891.3999999761581,
+          "edits": 160,
+          "workerBatches": 74,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 74,
+            "p50": 8,
+            "p95": 26.899999976158142,
+            "p99": 33.5,
+            "max": 33.5,
+            "maxGap": 60.19999998807907,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 160,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0.09999996423721313,
+              "p95": 0.09999996423721313,
+              "p99": 0.09999996423721313,
+              "max": 0.09999996423721313
+            },
+            "play": {
+              "p50": 1.199999988079071,
+              "p95": 1.199999988079071,
+              "p99": 1.199999988079071,
+              "max": 1.199999988079071
+            },
+            "wait": {
+              "p50": 18.400000035762787,
+              "p95": 18.400000035762787,
+              "p99": 18.400000035762787,
+              "max": 18.400000035762787
+            },
+            "latency": {
+              "p50": 19.69999998807907,
+              "p95": 19.69999998807907,
+              "p99": 19.69999998807907,
+              "max": 19.69999998807907
+            }
+          },
+          "staleReplies": 67,
+          "supersededRenders": 67,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 2164.199999988079,
+          "edits": 192,
+          "workerBatches": 84,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 84,
+            "p50": 7.699999988079071,
+            "p95": 26.69999998807907,
+            "p99": 33.5,
+            "max": 33.5,
+            "maxGap": 60.19999998807907,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 192,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0.09999996423721313,
+              "p95": 0.09999996423721313,
+              "p99": 0.09999996423721313,
+              "max": 0.09999996423721313
+            },
+            "play": {
+              "p50": 1.199999988079071,
+              "p95": 1.199999988079071,
+              "p99": 1.199999988079071,
+              "max": 1.199999988079071
+            },
+            "wait": {
+              "p50": 18.400000035762787,
+              "p95": 18.400000035762787,
+              "p99": 18.400000035762787,
+              "max": 18.400000035762787
+            },
+            "latency": {
+              "p50": 19.69999998807907,
+              "p95": 19.69999998807907,
+              "p99": 19.69999998807907,
+              "max": 19.69999998807907
+            }
+          },
+          "staleReplies": 73,
+          "supersededRenders": 74,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 2443.099999964237,
+          "edits": 224,
+          "workerBatches": 96,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 96,
+            "p50": 7.399999976158142,
+            "p95": 26.69999998807907,
+            "p99": 33.5,
+            "max": 33.5,
+            "maxGap": 60.19999998807907,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 224,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0.09999996423721313,
+              "p95": 0.09999996423721313,
+              "p99": 0.09999996423721313,
+              "max": 0.09999996423721313
+            },
+            "play": {
+              "p50": 1.199999988079071,
+              "p95": 1.199999988079071,
+              "p99": 1.199999988079071,
+              "max": 1.199999988079071
+            },
+            "wait": {
+              "p50": 18.400000035762787,
+              "p95": 18.400000035762787,
+              "p99": 18.400000035762787,
+              "max": 18.400000035762787
+            },
+            "latency": {
+              "p50": 19.69999998807907,
+              "p95": 19.69999998807907,
+              "p99": 19.69999998807907,
+              "max": 19.69999998807907
+            }
+          },
+          "staleReplies": 82,
+          "supersededRenders": 82,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 2739.7999999523163,
+          "edits": 256,
+          "workerBatches": 107,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 107,
+            "p50": 7.399999976158142,
+            "p95": 25,
+            "p99": 31,
+            "max": 33.5,
+            "maxGap": 60.19999998807907,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 256,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0.09999996423721313,
+              "p95": 0.09999996423721313,
+              "p99": 0.09999996423721313,
+              "max": 0.09999996423721313
+            },
+            "play": {
+              "p50": 1.199999988079071,
+              "p95": 1.199999988079071,
+              "p99": 1.199999988079071,
+              "max": 1.199999988079071
+            },
+            "wait": {
+              "p50": 18.400000035762787,
+              "p95": 18.400000035762787,
+              "p99": 18.400000035762787,
+              "max": 18.400000035762787
+            },
+            "latency": {
+              "p50": 19.69999998807907,
+              "p95": 19.69999998807907,
+              "p99": 19.69999998807907,
+              "max": 19.69999998807907
+            }
+          },
+          "staleReplies": 92,
+          "supersededRenders": 93,
+          "revisionLagHighWater": 5
+        }
+      ],
+      "traffic": {
+        "playbackMessages": 364,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 364,
+          "binaryPackets": 0,
+          "commandRecords": 364,
+          "patchCommands": 256,
+          "renderCommands": 108,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 107,
+          "binaryReplies": 0,
+          "replyRecords": 107,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "render": 108,
+            "patch": 256
+          },
+          "replyTags": {
+            "batch": 107
+          },
+          "inspectionMs": {
+            "count": 471,
+            "p50": 0,
+            "p95": 0.09999996423721313,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "lastObjectPatchPacketJSONShapeBytes": 479514
+        },
+        "observedWorkerReplies": 218,
+        "pendingRenderHighWater": 1,
+        "revisionLagHighWater": 5,
+        "supersededRenders": 93,
+        "staleReplies": 92,
+        "exactCommandQueueDepth": null
+      },
+      "finalValue": 0,
+      "cdpWholeJob": {
+        "LayoutCount": 72,
+        "RecalcStyleCount": 156,
+        "LayoutDuration": 0.040802000000000005,
+        "RecalcStyleDuration": 0.614172,
+        "DevToolsCommandDuration": 0.0027900000000000004,
+        "ScriptDuration": 1.6098729999999999,
+        "V8CompileDuration": 0,
+        "TaskDuration": 2.4507090000000002,
+        "TaskOtherDuration": 0.183072
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "wasm",
+      "points": 256,
+      "firstBatchMs": 44.39999997615814,
+      "edits": 256,
+      "requestedCadenceMs": 8,
+      "elapsedMs": 2298.5,
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "patchJSONShapeBytes": 479427,
+      "synchronousPatchPostMs": {
+        "count": 256,
+        "p50": 2.400000035762787,
+        "p95": 3.5,
+        "p99": 4.599999964237213,
+        "max": 4.600000023841858
+      },
+      "totalPatchPostMs": 642.6000002026558,
+      "actualEditIntervalsMs": {
+        "count": 255,
+        "p50": 8.100000023841858,
+        "p95": 16.80000001192093,
+        "p99": 19.599999964237213,
+        "max": 20.80000001192093
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.60000000000025,
+        "p95": 101.09999999999991,
+        "p99": null,
+        "max": 101.20000000000005
+      },
+      "workerBefore": {
+        "backend": "wasm",
+        "initializationMs": 9.5,
+        "batches": 21,
+        "workerMs": 1.899999976158142,
+        "roundTripMs": 36.400000154972076,
+        "maxRoundTripMs": 28.5,
+        "dropped": 0,
+        "failures": 0
+      },
+      "roundsBefore": {
+        "replays": 1,
+        "unheard": 0,
+        "requested": 1,
+        "patchesSent": 1,
+        "current": 1,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 2.100000023841858,
+          "p95": 2.100000023841858,
+          "p99": 2.100000023841858,
+          "max": 2.100000023841858
+        },
+        "play": {
+          "p50": 11.099999964237213,
+          "p95": 11.099999964237213,
+          "p99": 11.099999964237213,
+          "max": 11.099999964237213
+        },
+        "wait": {
+          "p50": 19.200000047683716,
+          "p95": 19.200000047683716,
+          "p99": 19.200000047683716,
+          "max": 19.200000047683716
+        },
+        "latency": {
+          "p50": 32.40000003576279,
+          "p95": 32.40000003576279,
+          "p99": 32.40000003576279,
+          "max": 32.40000003576279
+        }
+      },
+      "workerAtEnd": {
+        "backend": "wasm",
+        "initializationMs": 9.5,
+        "batches": 29,
+        "workerMs": 2.300000011920929,
+        "roundTripMs": 1905.7000000476837,
+        "maxRoundTripMs": 895.8000000119209,
+        "dropped": 0,
+        "failures": 0
+      },
+      "whileEditing": {
+        "atMs": 2298.399999976158,
+        "edits": 256,
+        "workerBatches": 8,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 8,
+          "p50": 136.69999998807907,
+          "p95": 896,
+          "p99": 896,
+          "max": 896,
+          "maxGap": 494.5999999642372,
+          "late": 1,
+          "maxLate": 2.666666666666515,
+          "stalls": 4,
+          "stalled": 1571.300000011921,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 0,
+          "patchesSent": 0,
+          "current": 0,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "wait": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "latency": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          }
+        },
+        "staleReplies": 8,
+        "supersededRenders": 9,
+        "revisionLagHighWater": 159
+      },
+      "afterDrain": {
+        "atMs": 2549.399999976158,
+        "edits": 256,
+        "workerBatches": 8,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 8,
+          "p50": 136.69999998807907,
+          "p95": 896,
+          "p99": 896,
+          "max": 896,
+          "maxGap": 494.5999999642372,
+          "late": 1,
+          "maxLate": 2.666666666666515,
+          "stalls": 4,
+          "stalled": 1571.300000011921,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 0,
+          "patchesSent": 0,
+          "current": 0,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "wait": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "latency": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          }
+        },
+        "staleReplies": 8,
+        "supersededRenders": 9,
+        "revisionLagHighWater": 159
+      },
+      "progress": [
+        {
+          "atMs": 309.0999999642372,
+          "edits": 32,
+          "workerBatches": 4,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 4,
+            "p50": 29.799999952316284,
+            "p95": 71.19999998807907,
+            "p99": 71.19999998807907,
+            "max": 71.19999998807907,
+            "maxGap": 40.39999997615814,
+            "late": 1,
+            "maxLate": 2.666666666666515,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 32,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 4,
+          "supersededRenders": 5,
+          "revisionLagHighWater": 21
+        },
+        {
+          "atMs": 602.7999999523163,
+          "edits": 64,
+          "workerBatches": 6,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 6,
+            "p50": 71.19999998807907,
+            "p95": 236.70000004768372,
+            "p99": 236.70000004768372,
+            "max": 236.70000004768372,
+            "maxGap": 144.19999998807907,
+            "late": 1,
+            "maxLate": 2.666666666666515,
+            "stalls": 2,
+            "stalled": 280.80000001192093,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 64,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 6,
+          "supersededRenders": 7,
+          "revisionLagHighWater": 42
+        },
+        {
+          "atMs": 895.5999999642372,
+          "edits": 96,
+          "workerBatches": 6,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 6,
+            "p50": 71.19999998807907,
+            "p95": 236.70000004768372,
+            "p99": 236.70000004768372,
+            "max": 236.70000004768372,
+            "maxGap": 144.19999998807907,
+            "late": 1,
+            "maxLate": 2.666666666666515,
+            "stalls": 2,
+            "stalled": 280.80000001192093,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 96,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 6,
+          "supersededRenders": 7,
+          "revisionLagHighWater": 61
+        },
+        {
+          "atMs": 1171,
+          "edits": 128,
+          "workerBatches": 7,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 7,
+            "p50": 71.19999998807907,
+            "p95": 471,
+            "p99": 471,
+            "max": 471,
+            "maxGap": 256.4000000357628,
+            "late": 1,
+            "maxLate": 2.666666666666515,
+            "stalls": 3,
+            "stalled": 741.3000000119209,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 128,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 7,
+          "supersededRenders": 8,
+          "revisionLagHighWater": 81
+        },
+        {
+          "atMs": 1452.2999999523163,
+          "edits": 160,
+          "workerBatches": 7,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 7,
+            "p50": 71.19999998807907,
+            "p95": 471,
+            "p99": 471,
+            "max": 471,
+            "maxGap": 256.4000000357628,
+            "late": 1,
+            "maxLate": 2.666666666666515,
+            "stalls": 3,
+            "stalled": 741.3000000119209,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 160,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 7,
+          "supersededRenders": 8,
+          "revisionLagHighWater": 97
+        },
+        {
+          "atMs": 1723.0999999642372,
+          "edits": 192,
+          "workerBatches": 7,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 7,
+            "p50": 71.19999998807907,
+            "p95": 471,
+            "p99": 471,
+            "max": 471,
+            "maxGap": 256.4000000357628,
+            "late": 1,
+            "maxLate": 2.666666666666515,
+            "stalls": 3,
+            "stalled": 741.3000000119209,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 192,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 7,
+          "supersededRenders": 8,
+          "revisionLagHighWater": 129
+        },
+        {
+          "atMs": 2003.8999999761581,
+          "edits": 224,
+          "workerBatches": 8,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 8,
+            "p50": 136.69999998807907,
+            "p95": 896,
+            "p99": 896,
+            "max": 896,
+            "maxGap": 494.5999999642372,
+            "late": 1,
+            "maxLate": 2.666666666666515,
+            "stalls": 4,
+            "stalled": 1571.300000011921,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 224,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 8,
+          "supersededRenders": 9,
+          "revisionLagHighWater": 159
+        },
+        {
+          "atMs": 2295.2999999523163,
+          "edits": 256,
+          "workerBatches": 8,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 8,
+            "p50": 136.69999998807907,
+            "p95": 896,
+            "p99": 896,
+            "max": 896,
+            "maxGap": 494.5999999642372,
+            "late": 1,
+            "maxLate": 2.666666666666515,
+            "stalls": 4,
+            "stalled": 1571.300000011921,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 256,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 8,
+          "supersededRenders": 9,
+          "revisionLagHighWater": 159
+        }
+      ],
+      "traffic": {
+        "playbackMessages": 265,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 265,
+          "binaryPackets": 0,
+          "commandRecords": 265,
+          "patchCommands": 256,
+          "renderCommands": 9,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 8,
+          "binaryReplies": 0,
+          "replyRecords": 8,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "patch": 256,
+            "render": 9
+          },
+          "replyTags": {
+            "batch": 8
+          },
+          "inspectionMs": {
+            "count": 273,
+            "p50": 0,
+            "p95": 0.09999996423721313,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "lastObjectPatchPacketJSONShapeBytes": 479514
+        },
+        "observedWorkerReplies": 99,
+        "pendingRenderHighWater": 1,
+        "revisionLagHighWater": 159,
+        "supersededRenders": 9,
+        "staleReplies": 8,
+        "exactCommandQueueDepth": null
+      },
+      "finalValue": 0,
+      "cdpWholeJob": {
+        "LayoutCount": 62,
+        "RecalcStyleCount": 96,
+        "LayoutDuration": 0.017930999999999996,
+        "RecalcStyleDuration": 0.387285,
+        "DevToolsCommandDuration": 0.00267,
+        "ScriptDuration": 1.7039360000000001,
+        "V8CompileDuration": 0,
+        "TaskDuration": 2.253803,
+        "TaskOtherDuration": 0.141981
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "wasm",
+      "points": 2,
+      "firstBatchMs": 37.60000002384186,
+      "edits": 256,
+      "requestedCadenceMs": 8,
+      "elapsedMs": 2139.099999964237,
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "patchJSONShapeBytes": 23489,
+      "synchronousPatchPostMs": {
+        "count": 256,
+        "p50": 0.10000002384185791,
+        "p95": 0.20000004768371582,
+        "p99": 0.5,
+        "max": 0.699999988079071
+      },
+      "totalPatchPostMs": 37.29999965429306,
+      "actualEditIntervalsMs": {
+        "count": 255,
+        "p50": 8,
+        "p95": 12.399999976158142,
+        "p99": 17.19999998807907,
+        "max": 26.900000035762787
+      },
+      "frameIntervalsMs": {
+        "count": 20,
+        "p50": 100.59999999999991,
+        "p95": 101.30000000000018,
+        "p99": null,
+        "max": 101.40000000000009
+      },
+      "workerBefore": {
+        "backend": "wasm",
+        "initializationMs": 5,
+        "batches": 20,
+        "workerMs": 2.5000001192092896,
+        "roundTripMs": 45.999999701976776,
+        "maxRoundTripMs": 26.400000035762787,
+        "dropped": 0,
+        "failures": 0
+      },
+      "roundsBefore": {
+        "replays": 1,
+        "unheard": 0,
+        "requested": 1,
+        "patchesSent": 1,
+        "current": 1,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "play": {
+          "p50": 2,
+          "p95": 2,
+          "p99": 2,
+          "max": 2
+        },
+        "wait": {
+          "p50": 14,
+          "p95": 14,
+          "p99": 14,
+          "max": 14
+        },
+        "latency": {
+          "p50": 16,
+          "p95": 16,
+          "p99": 16,
+          "max": 16
+        }
+      },
+      "workerAtEnd": {
+        "backend": "wasm",
+        "initializationMs": 5,
+        "batches": 106,
+        "workerMs": 8.100000262260437,
+        "roundTripMs": 141.10000014305115,
+        "maxRoundTripMs": 26.400000035762787,
+        "dropped": 0,
+        "failures": 0
+      },
+      "whileEditing": {
+        "atMs": 2139.099999964237,
+        "edits": 256,
+        "workerBatches": 86,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 86,
+          "p50": 0.30000001192092896,
+          "p95": 4.100000023841858,
+          "p99": 11.699999988079071,
+          "max": 11.699999988079071,
+          "maxGap": 37.5,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 0.6000000238418579,
+            "p95": 0.6000000238418579,
+            "p99": 0.6000000238418579,
+            "max": 0.6000000238418579
+          },
+          "wait": {
+            "p50": 0.09999996423721313,
+            "p95": 0.09999996423721313,
+            "p99": 0.09999996423721313,
+            "max": 0.09999996423721313
+          },
+          "latency": {
+            "p50": 0.699999988079071,
+            "p95": 0.699999988079071,
+            "p99": 0.699999988079071,
+            "max": 0.699999988079071
+          }
+        },
+        "staleReplies": 18,
+        "supersededRenders": 18,
+        "revisionLagHighWater": 4
+      },
+      "afterDrain": {
+        "atMs": 2390.2999999523163,
+        "edits": 256,
+        "workerBatches": 96,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 96,
+          "p50": 0.30000001192092896,
+          "p95": 4.100000023841858,
+          "p99": 11.699999988079071,
+          "max": 11.699999988079071,
+          "maxGap": 37.5,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 0.6000000238418579,
+            "p95": 0.6000000238418579,
+            "p99": 0.6000000238418579,
+            "max": 0.6000000238418579
+          },
+          "wait": {
+            "p50": 0.09999996423721313,
+            "p95": 0.09999996423721313,
+            "p99": 0.09999996423721313,
+            "max": 0.09999996423721313
+          },
+          "latency": {
+            "p50": 0.699999988079071,
+            "p95": 0.699999988079071,
+            "p99": 0.699999988079071,
+            "max": 0.699999988079071
+          }
+        },
+        "staleReplies": 18,
+        "supersededRenders": 18,
+        "revisionLagHighWater": 4
+      },
+      "progress": [
+        {
+          "atMs": 272.69999998807907,
+          "edits": 32,
+          "workerBatches": 11,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 11,
+            "p50": 0.30000001192092896,
+            "p95": 4.5,
+            "p99": 4.5,
+            "max": 4.5,
+            "maxGap": 29.899999976158142,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 32,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 4,
+          "supersededRenders": 4,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 530.1999999880791,
+          "edits": 64,
+          "workerBatches": 22,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 22,
+            "p50": 0.30000001192092896,
+            "p95": 4.100000023841858,
+            "p99": 4.5,
+            "max": 4.5,
+            "maxGap": 33.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 64,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 7,
+          "supersededRenders": 7,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 793.6999999880791,
+          "edits": 96,
+          "workerBatches": 32,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 32,
+            "p50": 0.30000001192092896,
+            "p95": 4.100000023841858,
+            "p99": 4.5,
+            "max": 4.5,
+            "maxGap": 33.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 96,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 10,
+          "supersededRenders": 10,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1049.3999999761581,
+          "edits": 128,
+          "workerBatches": 42,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 42,
+            "p50": 0.30000001192092896,
+            "p95": 3.799999952316284,
+            "p99": 4.5,
+            "max": 4.5,
+            "maxGap": 33.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 128,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 11,
+          "supersededRenders": 11,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1311.3999999761581,
+          "edits": 160,
+          "workerBatches": 53,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 53,
+            "p50": 0.30000001192092896,
+            "p95": 4.100000023841858,
+            "p99": 11.300000011920929,
+            "max": 11.300000011920929,
+            "maxGap": 33.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 160,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 13,
+          "supersededRenders": 13,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1584.8999999761581,
+          "edits": 192,
+          "workerBatches": 64,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 64,
+            "p50": 0.30000001192092896,
+            "p95": 3.799999952316284,
+            "p99": 11.300000011920929,
+            "max": 11.300000011920929,
+            "maxGap": 33.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 192,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0.6000000238418579,
+              "p95": 0.6000000238418579,
+              "p99": 0.6000000238418579,
+              "max": 0.6000000238418579
+            },
+            "wait": {
+              "p50": 0.09999996423721313,
+              "p95": 0.09999996423721313,
+              "p99": 0.09999996423721313,
+              "max": 0.09999996423721313
+            },
+            "latency": {
+              "p50": 0.699999988079071,
+              "p95": 0.699999988079071,
+              "p99": 0.699999988079071,
+              "max": 0.699999988079071
+            }
+          },
+          "staleReplies": 13,
+          "supersededRenders": 13,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1864.5,
+          "edits": 224,
+          "workerBatches": 75,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 75,
+            "p50": 0.30000001192092896,
+            "p95": 4.100000023841858,
+            "p99": 11.300000011920929,
+            "max": 11.300000011920929,
+            "maxGap": 37.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 224,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0.6000000238418579,
+              "p95": 0.6000000238418579,
+              "p99": 0.6000000238418579,
+              "max": 0.6000000238418579
+            },
+            "wait": {
+              "p50": 0.09999996423721313,
+              "p95": 0.09999996423721313,
+              "p99": 0.09999996423721313,
+              "max": 0.09999996423721313
+            },
+            "latency": {
+              "p50": 0.699999988079071,
+              "p95": 0.699999988079071,
+              "p99": 0.699999988079071,
+              "max": 0.699999988079071
+            }
+          },
+          "staleReplies": 16,
+          "supersededRenders": 16,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 2138.899999976158,
+          "edits": 256,
+          "workerBatches": 86,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 86,
+            "p50": 0.30000001192092896,
+            "p95": 4.100000023841858,
+            "p99": 11.699999988079071,
+            "max": 11.699999988079071,
+            "maxGap": 37.5,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 256,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0.6000000238418579,
+              "p95": 0.6000000238418579,
+              "p99": 0.6000000238418579,
+              "max": 0.6000000238418579
+            },
+            "wait": {
+              "p50": 0.09999996423721313,
+              "p95": 0.09999996423721313,
+              "p99": 0.09999996423721313,
+              "max": 0.09999996423721313
+            },
+            "latency": {
+              "p50": 0.699999988079071,
+              "p95": 0.699999988079071,
+              "p99": 0.699999988079071,
+              "max": 0.699999988079071
+            }
+          },
+          "staleReplies": 18,
+          "supersededRenders": 18,
+          "revisionLagHighWater": 4
+        }
+      ],
+      "traffic": {
+        "playbackMessages": 342,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 342,
+          "binaryPackets": 0,
+          "commandRecords": 342,
+          "patchCommands": 256,
+          "renderCommands": 86,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 86,
+          "binaryReplies": 0,
+          "replyRecords": 86,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "render": 86,
+            "patch": 256
+          },
+          "replyTags": {
+            "batch": 86
+          },
+          "inspectionMs": {
+            "count": 428,
+            "p50": 0,
+            "p95": 0.09999996423721313,
+            "p99": 0.10000002384185791,
+            "max": 0.19999998807907104
+          },
+          "lastObjectPatchPacketJSONShapeBytes": 23576
+        },
+        "observedWorkerReplies": 173,
+        "pendingRenderHighWater": 1,
+        "revisionLagHighWater": 4,
+        "supersededRenders": 18,
+        "staleReplies": 18,
+        "exactCommandQueueDepth": null
+      },
+      "finalValue": 0,
+      "cdpWholeJob": {
+        "LayoutCount": 64,
+        "RecalcStyleCount": 133,
+        "LayoutDuration": 0.030435999999999998,
+        "RecalcStyleDuration": 0.448931,
+        "DevToolsCommandDuration": 0.001365,
+        "ScriptDuration": 0.812518,
+        "V8CompileDuration": 0,
+        "TaskDuration": 1.45473,
+        "TaskOtherDuration": 0.16148
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "typescript",
+      "points": 2,
+      "firstBatchMs": 26.200000047683716,
+      "edits": 256,
+      "requestedCadenceMs": 8,
+      "elapsedMs": 2249.399999976158,
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "patchJSONShapeBytes": 23489,
+      "synchronousPatchPostMs": {
+        "count": 256,
+        "p50": 0.19999998807907104,
+        "p95": 0.30000001192092896,
+        "p99": 0.3999999761581421,
+        "max": 0.40000003576278687
+      },
+      "totalPatchPostMs": 40.8999999165535,
+      "actualEditIntervalsMs": {
+        "count": 255,
+        "p50": 8,
+        "p95": 15.400000035762787,
+        "p99": 27.69999998807907,
+        "max": 41.80000001192093
+      },
+      "frameIntervalsMs": {
+        "count": 21,
+        "p50": 100.69999999999982,
+        "p95": 101.09999999999991,
+        "p99": null,
+        "max": 101.30000000000018
+      },
+      "workerBefore": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 21,
+        "workerMs": 2.899999976158142,
+        "roundTripMs": 18,
+        "maxRoundTripMs": 12.399999976158142,
+        "dropped": 0,
+        "failures": 0
+      },
+      "roundsBefore": {
+        "replays": 1,
+        "unheard": 0,
+        "requested": 1,
+        "patchesSent": 1,
+        "current": 1,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0.10000002384185791,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "play": {
+          "p50": 3.099999964237213,
+          "p95": 3.099999964237213,
+          "p99": 3.099999964237213,
+          "max": 3.099999964237213
+        },
+        "wait": {
+          "p50": 9.300000011920929,
+          "p95": 9.300000011920929,
+          "p99": 9.300000011920929,
+          "max": 9.300000011920929
+        },
+        "latency": {
+          "p50": 12.5,
+          "p95": 12.5,
+          "p99": 12.5,
+          "max": 12.5
+        }
+      },
+      "workerAtEnd": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 111,
+        "workerMs": 6.499999940395355,
+        "roundTripMs": 214.29999959468842,
+        "maxRoundTripMs": 27.200000047683716,
+        "dropped": 0,
+        "failures": 0
+      },
+      "whileEditing": {
+        "atMs": 2249.399999976158,
+        "edits": 256,
+        "workerBatches": 90,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 90,
+          "p50": 0.30000001192092896,
+          "p95": 7.599999964237213,
+          "p99": 27.200000047683716,
+          "max": 27.200000047683716,
+          "maxGap": 37.30000001192093,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 1.100000023841858,
+            "p95": 1.100000023841858,
+            "p99": 1.100000023841858,
+            "max": 1.100000023841858
+          },
+          "wait": {
+            "p50": 5.399999976158142,
+            "p95": 5.399999976158142,
+            "p99": 5.399999976158142,
+            "max": 5.399999976158142
+          },
+          "latency": {
+            "p50": 6.5,
+            "p95": 6.5,
+            "p99": 6.5,
+            "max": 6.5
+          }
+        },
+        "staleReplies": 21,
+        "supersededRenders": 21,
+        "revisionLagHighWater": 5
+      },
+      "afterDrain": {
+        "atMs": 2500,
+        "edits": 256,
+        "workerBatches": 100,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 100,
+          "p50": 0.30000001192092896,
+          "p95": 7.599999964237213,
+          "p99": 27.200000047683716,
+          "max": 27.200000047683716,
+          "maxGap": 37.30000001192093,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 1.100000023841858,
+            "p95": 1.100000023841858,
+            "p99": 1.100000023841858,
+            "max": 1.100000023841858
+          },
+          "wait": {
+            "p50": 5.399999976158142,
+            "p95": 5.399999976158142,
+            "p99": 5.399999976158142,
+            "max": 5.399999976158142
+          },
+          "latency": {
+            "p50": 6.5,
+            "p95": 6.5,
+            "p99": 6.5,
+            "max": 6.5
+          }
+        },
+        "staleReplies": 21,
+        "supersededRenders": 21,
+        "revisionLagHighWater": 5
+      },
+      "progress": [
+        {
+          "atMs": 264.80000001192093,
+          "edits": 32,
+          "workerBatches": 11,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 11,
+            "p50": 3.299999952316284,
+            "p95": 6,
+            "p99": 6,
+            "max": 6,
+            "maxGap": 33.40000003576279,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 32,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 6,
+          "supersededRenders": 6,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 521.3000000119209,
+          "edits": 64,
+          "workerBatches": 21,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 21,
+            "p50": 0.30000001192092896,
+            "p95": 4.199999988079071,
+            "p99": 6,
+            "max": 6,
+            "maxGap": 33.40000003576279,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 64,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 8,
+          "supersededRenders": 8,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 777.1000000238419,
+          "edits": 96,
+          "workerBatches": 31,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 31,
+            "p50": 0.2999999523162842,
+            "p95": 4.199999988079071,
+            "p99": 6,
+            "max": 6,
+            "maxGap": 33.80000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 96,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 10,
+          "supersededRenders": 10,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1033.8999999761581,
+          "edits": 128,
+          "workerBatches": 41,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 41,
+            "p50": 0.2999999523162842,
+            "p95": 3.800000011920929,
+            "p99": 6,
+            "max": 6,
+            "maxGap": 33.80000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 128,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 10,
+          "supersededRenders": 10,
+          "revisionLagHighWater": 4
+        },
+        {
+          "atMs": 1384.199999988079,
+          "edits": 160,
+          "workerBatches": 55,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 55,
+            "p50": 0.30000001192092896,
+            "p95": 25.80000001192093,
+            "p99": 27.200000047683716,
+            "max": 27.200000047683716,
+            "maxGap": 33.80000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 160,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 18,
+          "supersededRenders": 18,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1705.199999988079,
+          "edits": 192,
+          "workerBatches": 68,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 68,
+            "p50": 0.30000001192092896,
+            "p95": 21.80000001192093,
+            "p99": 27.200000047683716,
+            "max": 27.200000047683716,
+            "maxGap": 37.30000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 192,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 1.100000023841858,
+              "p95": 1.100000023841858,
+              "p99": 1.100000023841858,
+              "max": 1.100000023841858
+            },
+            "wait": {
+              "p50": 5.399999976158142,
+              "p95": 5.399999976158142,
+              "p99": 5.399999976158142,
+              "max": 5.399999976158142
+            },
+            "latency": {
+              "p50": 6.5,
+              "p95": 6.5,
+              "p99": 6.5,
+              "max": 6.5
+            }
+          },
+          "staleReplies": 20,
+          "supersededRenders": 20,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1985.5,
+          "edits": 224,
+          "workerBatches": 79,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 79,
+            "p50": 0.30000001192092896,
+            "p95": 21.80000001192093,
+            "p99": 27.200000047683716,
+            "max": 27.200000047683716,
+            "maxGap": 37.30000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 224,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 1.100000023841858,
+              "p95": 1.100000023841858,
+              "p99": 1.100000023841858,
+              "max": 1.100000023841858
+            },
+            "wait": {
+              "p50": 5.399999976158142,
+              "p95": 5.399999976158142,
+              "p99": 5.399999976158142,
+              "max": 5.399999976158142
+            },
+            "latency": {
+              "p50": 6.5,
+              "p95": 6.5,
+              "p99": 6.5,
+              "max": 6.5
+            }
+          },
+          "staleReplies": 21,
+          "supersededRenders": 21,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 2249.300000011921,
+          "edits": 256,
+          "workerBatches": 90,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 90,
+            "p50": 0.30000001192092896,
+            "p95": 7.599999964237213,
+            "p99": 27.200000047683716,
+            "max": 27.200000047683716,
+            "maxGap": 37.30000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 256,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 1.100000023841858,
+              "p95": 1.100000023841858,
+              "p99": 1.100000023841858,
+              "max": 1.100000023841858
+            },
+            "wait": {
+              "p50": 5.399999976158142,
+              "p95": 5.399999976158142,
+              "p99": 5.399999976158142,
+              "max": 5.399999976158142
+            },
+            "latency": {
+              "p50": 6.5,
+              "p95": 6.5,
+              "p99": 6.5,
+              "max": 6.5
+            }
+          },
+          "staleReplies": 21,
+          "supersededRenders": 21,
+          "revisionLagHighWater": 5
+        }
+      ],
+      "traffic": {
+        "playbackMessages": 346,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 346,
+          "binaryPackets": 0,
+          "commandRecords": 346,
+          "patchCommands": 256,
+          "renderCommands": 90,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 90,
+          "binaryReplies": 0,
+          "replyRecords": 90,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "patch": 256,
+            "render": 90
+          },
+          "replyTags": {
+            "batch": 90
+          },
+          "inspectionMs": {
+            "count": 436,
+            "p50": 0,
+            "p95": 0.09999996423721313,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "lastObjectPatchPacketJSONShapeBytes": 23576
+        },
+        "observedWorkerReplies": 181,
+        "pendingRenderHighWater": 1,
+        "revisionLagHighWater": 5,
+        "supersededRenders": 21,
+        "staleReplies": 21,
+        "exactCommandQueueDepth": null
+      },
+      "finalValue": 0,
+      "cdpWholeJob": {
+        "LayoutCount": 65,
+        "RecalcStyleCount": 137,
+        "LayoutDuration": 0.032827,
+        "RecalcStyleDuration": 0.48673399999999994,
+        "DevToolsCommandDuration": 0.001534,
+        "ScriptDuration": 0.869983,
+        "V8CompileDuration": 0,
+        "TaskDuration": 1.573582,
+        "TaskOtherDuration": 0.182504
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "wasm",
+      "points": 256,
+      "firstBatchMs": 56.700000047683716,
+      "edits": 256,
+      "requestedCadenceMs": 8,
+      "elapsedMs": 2254.600000023842,
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "patchJSONShapeBytes": 479427,
+      "synchronousPatchPostMs": {
+        "count": 256,
+        "p50": 2.600000023841858,
+        "p95": 3.5,
+        "p99": 4.399999976158142,
+        "max": 4.800000011920929
+      },
+      "totalPatchPostMs": 687.1000000238419,
+      "actualEditIntervalsMs": {
+        "count": 255,
+        "p50": 8,
+        "p95": 16.600000023841858,
+        "p99": 19.30000001192093,
+        "max": 23.399999976158142
+      },
+      "frameIntervalsMs": {
+        "count": 21,
+        "p50": 100.59999999999991,
+        "p95": 101,
+        "p99": null,
+        "max": 101
+      },
+      "workerBefore": {
+        "backend": "wasm",
+        "initializationMs": 15.100000023841858,
+        "batches": 21,
+        "workerMs": 2.1999999284744263,
+        "roundTripMs": 56.69999986886978,
+        "maxRoundTripMs": 42,
+        "dropped": 0,
+        "failures": 0
+      },
+      "roundsBefore": {
+        "replays": 1,
+        "unheard": 0,
+        "requested": 1,
+        "patchesSent": 1,
+        "current": 1,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 2.300000011920929,
+          "p95": 2.300000011920929,
+          "p99": 2.300000011920929,
+          "max": 2.300000011920929
+        },
+        "play": {
+          "p50": 9.800000011920929,
+          "p95": 9.800000011920929,
+          "p99": 9.800000011920929,
+          "max": 9.800000011920929
+        },
+        "wait": {
+          "p50": 17.099999964237213,
+          "p95": 17.099999964237213,
+          "p99": 17.099999964237213,
+          "max": 17.099999964237213
+        },
+        "latency": {
+          "p50": 29.19999998807907,
+          "p95": 29.19999998807907,
+          "p99": 29.19999998807907,
+          "max": 29.19999998807907
+        }
+      },
+      "workerAtEnd": {
+        "backend": "wasm",
+        "initializationMs": 15.100000023841858,
+        "batches": 28,
+        "workerMs": 2.599999964237213,
+        "roundTripMs": 1851.599999845028,
+        "maxRoundTripMs": 867.6999999880791,
+        "dropped": 0,
+        "failures": 0
+      },
+      "whileEditing": {
+        "atMs": 2254.600000023842,
+        "edits": 256,
+        "workerBatches": 7,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 7,
+          "p50": 140.4000000357628,
+          "p95": 867.8000000119209,
+          "p99": 867.8000000119209,
+          "max": 867.8000000119209,
+          "maxGap": 470.89999997615814,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 4,
+          "stalled": 1529.7999999523163,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 0,
+          "patchesSent": 0,
+          "current": 0,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "wait": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "latency": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          }
+        },
+        "staleReplies": 6,
+        "supersededRenders": 7,
+        "revisionLagHighWater": 152
+      },
+      "afterDrain": {
+        "atMs": 2507.600000023842,
+        "edits": 256,
+        "workerBatches": 7,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 7,
+          "p50": 140.4000000357628,
+          "p95": 867.8000000119209,
+          "p99": 867.8000000119209,
+          "max": 867.8000000119209,
+          "maxGap": 470.89999997615814,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 4,
+          "stalled": 1529.7999999523163,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 0,
+          "patchesSent": 0,
+          "current": 0,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "wait": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "latency": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          }
+        },
+        "staleReplies": 6,
+        "supersededRenders": 7,
+        "revisionLagHighWater": 152
+      },
+      "progress": [
+        {
+          "atMs": 303.80000001192093,
+          "edits": 32,
+          "workerBatches": 4,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 4,
+            "p50": 53.19999998807907,
+            "p95": 140.4000000357628,
+            "p99": 140.4000000357628,
+            "max": 140.4000000357628,
+            "maxGap": 77.89999997615814,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 1,
+            "stalled": 118.30000001192093,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 32,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 3,
+          "supersededRenders": 3,
+          "revisionLagHighWater": 23
+        },
+        {
+          "atMs": 563.2000000476837,
+          "edits": 64,
+          "workerBatches": 5,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 5,
+            "p50": 53.19999998807907,
+            "p95": 244,
+            "p99": 244,
+            "max": 244,
+            "maxGap": 147.19999998807907,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 2,
+            "stalled": 291.19999998807907,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 64,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 4,
+          "supersededRenders": 5,
+          "revisionLagHighWater": 45
+        },
+        {
+          "atMs": 835.7000000476837,
+          "edits": 96,
+          "workerBatches": 5,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 5,
+            "p50": 53.19999998807907,
+            "p95": 244,
+            "p99": 244,
+            "max": 244,
+            "maxGap": 147.19999998807907,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 2,
+            "stalled": 291.19999998807907,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 96,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 4,
+          "supersededRenders": 5,
+          "revisionLagHighWater": 64
+        },
+        {
+          "atMs": 1131.800000011921,
+          "edits": 128,
+          "workerBatches": 6,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 6,
+            "p50": 140.4000000357628,
+            "p95": 464.0999999642372,
+            "p99": 464.0999999642372,
+            "max": 464.0999999642372,
+            "maxGap": 251.9000000357628,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 3,
+            "stalled": 734.2000000476837,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 128,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 5,
+          "supersededRenders": 6,
+          "revisionLagHighWater": 85
+        },
+        {
+          "atMs": 1422.800000011921,
+          "edits": 160,
+          "workerBatches": 6,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 6,
+            "p50": 140.4000000357628,
+            "p95": 464.0999999642372,
+            "p99": 464.0999999642372,
+            "max": 464.0999999642372,
+            "maxGap": 251.9000000357628,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 3,
+            "stalled": 734.2000000476837,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 160,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 5,
+          "supersededRenders": 6,
+          "revisionLagHighWater": 97
+        },
+        {
+          "atMs": 1693.4000000357628,
+          "edits": 192,
+          "workerBatches": 6,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 6,
+            "p50": 140.4000000357628,
+            "p95": 464.0999999642372,
+            "p99": 464.0999999642372,
+            "max": 464.0999999642372,
+            "maxGap": 251.9000000357628,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 3,
+            "stalled": 734.2000000476837,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 192,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 5,
+          "supersededRenders": 6,
+          "revisionLagHighWater": 129
+        },
+        {
+          "atMs": 1973.300000011921,
+          "edits": 224,
+          "workerBatches": 7,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 7,
+            "p50": 140.4000000357628,
+            "p95": 867.8000000119209,
+            "p99": 867.8000000119209,
+            "max": 867.8000000119209,
+            "maxGap": 470.89999997615814,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 4,
+            "stalled": 1529.7999999523163,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 224,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 6,
+          "supersededRenders": 7,
+          "revisionLagHighWater": 152
+        },
+        {
+          "atMs": 2251.2000000476837,
+          "edits": 256,
+          "workerBatches": 7,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 7,
+            "p50": 140.4000000357628,
+            "p95": 867.8000000119209,
+            "p99": 867.8000000119209,
+            "max": 867.8000000119209,
+            "maxGap": 470.89999997615814,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 4,
+            "stalled": 1529.7999999523163,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 256,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 6,
+          "supersededRenders": 7,
+          "revisionLagHighWater": 152
+        }
+      ],
+      "traffic": {
+        "playbackMessages": 264,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 264,
+          "binaryPackets": 0,
+          "commandRecords": 264,
+          "patchCommands": 256,
+          "renderCommands": 8,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 7,
+          "binaryReplies": 0,
+          "replyRecords": 7,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "render": 8,
+            "patch": 256
+          },
+          "replyTags": {
+            "batch": 7
+          },
+          "inspectionMs": {
+            "count": 271,
+            "p50": 0,
+            "p95": 0.09999996423721313,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "lastObjectPatchPacketJSONShapeBytes": 479514
+        },
+        "observedWorkerReplies": 97,
+        "pendingRenderHighWater": 1,
+        "revisionLagHighWater": 152,
+        "supersededRenders": 7,
+        "staleReplies": 6,
+        "exactCommandQueueDepth": null
+      },
+      "finalValue": 0,
+      "cdpWholeJob": {
+        "LayoutCount": 59,
+        "RecalcStyleCount": 90,
+        "LayoutDuration": 0.017318,
+        "RecalcStyleDuration": 0.34286300000000003,
+        "DevToolsCommandDuration": 0.0021910000000000002,
+        "ScriptDuration": 1.747214,
+        "V8CompileDuration": 0,
+        "TaskDuration": 2.252415,
+        "TaskOtherDuration": 0.142829
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "typescript",
+      "points": 256,
+      "firstBatchMs": 32,
+      "edits": 256,
+      "requestedCadenceMs": 8,
+      "elapsedMs": 2309.300000011921,
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "patchJSONShapeBytes": 479427,
+      "synchronousPatchPostMs": {
+        "count": 256,
+        "p50": 2,
+        "p95": 3.300000011920929,
+        "p99": 6.399999976158142,
+        "max": 6.5
+      },
+      "totalPatchPostMs": 570.6000006198883,
+      "actualEditIntervalsMs": {
+        "count": 255,
+        "p50": 8,
+        "p95": 16.899999976158142,
+        "p99": 21.400000035762787,
+        "max": 36.09999996423721
+      },
+      "frameIntervalsMs": {
+        "count": 19,
+        "p50": 100.70000000000027,
+        "p95": null,
+        "p99": null,
+        "max": 101.09999999999991
+      },
+      "workerBefore": {
+        "backend": "typescript",
+        "initializationMs": 0.10000002384185791,
+        "batches": 20,
+        "workerMs": 2.800000011920929,
+        "roundTripMs": 24.399999916553497,
+        "maxRoundTripMs": 14,
+        "dropped": 0,
+        "failures": 0
+      },
+      "roundsBefore": {
+        "replays": 1,
+        "unheard": 0,
+        "requested": 1,
+        "patchesSent": 1,
+        "current": 1,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 2.800000011920929,
+          "p95": 2.800000011920929,
+          "p99": 2.800000011920929,
+          "max": 2.800000011920929
+        },
+        "play": {
+          "p50": 4.700000047683716,
+          "p95": 4.700000047683716,
+          "p99": 4.700000047683716,
+          "max": 4.700000047683716
+        },
+        "wait": {
+          "p50": 12.999999940395355,
+          "p95": 12.999999940395355,
+          "p99": 12.999999940395355,
+          "max": 12.999999940395355
+        },
+        "latency": {
+          "p50": 20.5,
+          "p95": 20.5,
+          "p99": 20.5,
+          "max": 20.5
+        }
+      },
+      "workerAtEnd": {
+        "backend": "typescript",
+        "initializationMs": 0.10000002384185791,
+        "batches": 112,
+        "workerMs": 5.800000071525574,
+        "roundTripMs": 498.6000003218651,
+        "maxRoundTripMs": 22.100000023841858,
+        "dropped": 0,
+        "failures": 0
+      },
+      "whileEditing": {
+        "atMs": 2309.300000011921,
+        "edits": 256,
+        "workerBatches": 92,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 92,
+          "p50": 5,
+          "p95": 16.599999964237213,
+          "p99": 22.100000023841858,
+          "max": 22.100000023841858,
+          "maxGap": 40.30000001192093,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 0.8999999761581421,
+            "p95": 0.8999999761581421,
+            "p99": 0.8999999761581421,
+            "max": 0.8999999761581421
+          },
+          "wait": {
+            "p50": 4.300000071525574,
+            "p95": 4.300000071525574,
+            "p99": 4.300000071525574,
+            "max": 4.300000071525574
+          },
+          "latency": {
+            "p50": 5.200000047683716,
+            "p95": 5.200000047683716,
+            "p99": 5.200000047683716,
+            "max": 5.200000047683716
+          }
+        },
+        "staleReplies": 49,
+        "supersededRenders": 49,
+        "revisionLagHighWater": 5
+      },
+      "afterDrain": {
+        "atMs": 2562.399999976158,
+        "edits": 256,
+        "workerBatches": 102,
+        "workerDropped": 0,
+        "scheduler": {
+          "ticks": 102,
+          "p50": 4.700000047683716,
+          "p95": 16.19999998807907,
+          "p99": 18.399999976158142,
+          "max": 22.100000023841858,
+          "maxGap": 40.30000001192093,
+          "late": 0,
+          "maxLate": 0,
+          "stalls": 0,
+          "stalled": 0,
+          "behind": 0
+        },
+        "rounds": {
+          "replays": 0,
+          "unheard": 256,
+          "requested": 1,
+          "patchesSent": 0,
+          "current": 1,
+          "stale": 0,
+          "dropped": 0,
+          "lost": 0,
+          "failures": 0,
+          "workers": 0,
+          "post": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "play": {
+            "p50": 0.8999999761581421,
+            "p95": 0.8999999761581421,
+            "p99": 0.8999999761581421,
+            "max": 0.8999999761581421
+          },
+          "wait": {
+            "p50": 4.300000071525574,
+            "p95": 4.300000071525574,
+            "p99": 4.300000071525574,
+            "max": 4.300000071525574
+          },
+          "latency": {
+            "p50": 5.200000047683716,
+            "p95": 5.200000047683716,
+            "p99": 5.200000047683716,
+            "max": 5.200000047683716
+          }
+        },
+        "staleReplies": 49,
+        "supersededRenders": 49,
+        "revisionLagHighWater": 5
+      },
+      "progress": [
+        {
+          "atMs": 290.60000002384186,
+          "edits": 32,
+          "workerBatches": 12,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 12,
+            "p50": 2.600000023841858,
+            "p95": 16.599999964237213,
+            "p99": 16.599999964237213,
+            "max": 16.599999964237213,
+            "maxGap": 31.80000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 32,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 5,
+          "supersededRenders": 5,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 578.3000000119209,
+          "edits": 64,
+          "workerBatches": 23,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 23,
+            "p50": 2.600000023841858,
+            "p95": 15.5,
+            "p99": 16.599999964237213,
+            "max": 16.599999964237213,
+            "maxGap": 31.80000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 64,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 9,
+          "supersededRenders": 9,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 878.3999999761581,
+          "edits": 96,
+          "workerBatches": 35,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 35,
+            "p50": 5.100000023841858,
+            "p95": 17.600000023841858,
+            "p99": 22.100000023841858,
+            "max": 22.100000023841858,
+            "maxGap": 31.80000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 96,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 18,
+          "supersededRenders": 18,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1163.8999999761581,
+          "edits": 128,
+          "workerBatches": 46,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 46,
+            "p50": 5.100000023841858,
+            "p95": 17.600000023841858,
+            "p99": 22.100000023841858,
+            "max": 22.100000023841858,
+            "maxGap": 34.69999998807907,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 128,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 24,
+          "supersededRenders": 25,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1456.6000000238419,
+          "edits": 160,
+          "workerBatches": 58,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 58,
+            "p50": 5.100000023841858,
+            "p95": 17.600000023841858,
+            "p99": 22.100000023841858,
+            "max": 22.100000023841858,
+            "maxGap": 34.80000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 160,
+            "requested": 0,
+            "patchesSent": 0,
+            "current": 0,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "wait": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "latency": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "staleReplies": 31,
+          "supersededRenders": 31,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 1779.6000000238419,
+          "edits": 192,
+          "workerBatches": 71,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 71,
+            "p50": 5.100000023841858,
+            "p95": 17.599999964237213,
+            "p99": 22.100000023841858,
+            "max": 22.100000023841858,
+            "maxGap": 40.30000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 192,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0.8999999761581421,
+              "p95": 0.8999999761581421,
+              "p99": 0.8999999761581421,
+              "max": 0.8999999761581421
+            },
+            "wait": {
+              "p50": 4.300000071525574,
+              "p95": 4.300000071525574,
+              "p99": 4.300000071525574,
+              "max": 4.300000071525574
+            },
+            "latency": {
+              "p50": 5.200000047683716,
+              "p95": 5.200000047683716,
+              "p99": 5.200000047683716,
+              "max": 5.200000047683716
+            }
+          },
+          "staleReplies": 41,
+          "supersededRenders": 41,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 2051.800000011921,
+          "edits": 224,
+          "workerBatches": 82,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 82,
+            "p50": 5,
+            "p95": 16.599999964237213,
+            "p99": 22.100000023841858,
+            "max": 22.100000023841858,
+            "maxGap": 40.30000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 224,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0.8999999761581421,
+              "p95": 0.8999999761581421,
+              "p99": 0.8999999761581421,
+              "max": 0.8999999761581421
+            },
+            "wait": {
+              "p50": 4.300000071525574,
+              "p95": 4.300000071525574,
+              "p99": 4.300000071525574,
+              "max": 4.300000071525574
+            },
+            "latency": {
+              "p50": 5.200000047683716,
+              "p95": 5.200000047683716,
+              "p99": 5.200000047683716,
+              "max": 5.200000047683716
+            }
+          },
+          "staleReplies": 46,
+          "supersededRenders": 46,
+          "revisionLagHighWater": 5
+        },
+        {
+          "atMs": 2309.300000011921,
+          "edits": 256,
+          "workerBatches": 92,
+          "workerDropped": 0,
+          "scheduler": {
+            "ticks": 92,
+            "p50": 5,
+            "p95": 16.599999964237213,
+            "p99": 22.100000023841858,
+            "max": 22.100000023841858,
+            "maxGap": 40.30000001192093,
+            "late": 0,
+            "maxLate": 0,
+            "stalls": 0,
+            "stalled": 0,
+            "behind": 0
+          },
+          "rounds": {
+            "replays": 0,
+            "unheard": 256,
+            "requested": 1,
+            "patchesSent": 0,
+            "current": 1,
+            "stale": 0,
+            "dropped": 0,
+            "lost": 0,
+            "failures": 0,
+            "workers": 0,
+            "post": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "play": {
+              "p50": 0.8999999761581421,
+              "p95": 0.8999999761581421,
+              "p99": 0.8999999761581421,
+              "max": 0.8999999761581421
+            },
+            "wait": {
+              "p50": 4.300000071525574,
+              "p95": 4.300000071525574,
+              "p99": 4.300000071525574,
+              "max": 4.300000071525574
+            },
+            "latency": {
+              "p50": 5.200000047683716,
+              "p95": 5.200000047683716,
+              "p99": 5.200000047683716,
+              "max": 5.200000047683716
+            }
+          },
+          "staleReplies": 49,
+          "supersededRenders": 49,
+          "revisionLagHighWater": 5
+        }
+      ],
+      "traffic": {
+        "playbackMessages": 348,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 348,
+          "binaryPackets": 0,
+          "commandRecords": 348,
+          "patchCommands": 256,
+          "renderCommands": 92,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 92,
+          "binaryReplies": 0,
+          "replyRecords": 92,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "render": 92,
+            "patch": 256
+          },
+          "replyTags": {
+            "batch": 92
+          },
+          "inspectionMs": {
+            "count": 440,
+            "p50": 0,
+            "p95": 0.09999996423721313,
+            "p99": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "lastObjectPatchPacketJSONShapeBytes": 479514
+        },
+        "observedWorkerReplies": 185,
+        "pendingRenderHighWater": 1,
+        "revisionLagHighWater": 5,
+        "supersededRenders": 49,
+        "staleReplies": 49,
+        "exactCommandQueueDepth": null
+      },
+      "finalValue": 0,
+      "cdpWholeJob": {
+        "LayoutCount": 65,
+        "RecalcStyleCount": 131,
+        "LayoutDuration": 0.028538999999999995,
+        "RecalcStyleDuration": 0.451877,
+        "DevToolsCommandDuration": 0.002559,
+        "ScriptDuration": 1.330486,
+        "V8CompileDuration": 0,
+        "TaskDuration": 1.9615230000000001,
+        "TaskOtherDuration": 0.148062
+      }
+    }
+  ],
+  "errors": [],
+  "info": {
+    "production": true,
+    "backend": "typescript",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+    "plan": {
+      "schema": 2,
+      "transportSchema": 2,
+      "points": [
+        2,
+        256
+      ],
+      "edits": 256,
+      "cadenceMs": 8,
+      "warmupMs": 500,
+      "drainMs": 250,
+      "seed": 17,
+      "viewport": [
+        1440,
+        900,
+        1
+      ]
+    }
+  },
+  "appStressPlan": {
+    "schema": 2,
+    "transportSchema": 2,
+    "points": [
+      2,
+      256
+    ],
+    "edits": 256,
+    "cadenceMs": 8,
+    "warmupMs": 500,
+    "drainMs": 250,
+    "seed": 17,
+    "viewport": [
+      1440,
+      900,
+      1
+    ]
+  },
+  "finishedAt": "2026-10-15T09:13:14.367Z",
+  "complete": true
+}

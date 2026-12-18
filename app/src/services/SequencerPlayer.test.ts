@@ -19,8 +19,11 @@ import {
   ManualTicker,
 } from "../test/fakes"
 import { OutputRouter } from "./OutputRouter"
+import type { PlaybackBatch } from "./playbackProtocol"
+import { PlaybackRunner } from "./playbackRunner"
 import { playJob, RoundJob } from "./RoundPreviewer"
 import { SequencerPlayer } from "./SequencerPlayer"
+import { SoundFontSynth } from "./SoundFontSynth"
 
 // 120 BPM: one beat every 500 ms, one quarter-note voice at half gate
 const makePatch = (): PatchJSON => {
@@ -49,7 +52,7 @@ describe("SequencerPlayer", () => {
     )
   })
 
-  it("keeps external clock phase when the local ticker stalls", () => {
+  it("keeps external clock phase when the local ticker stalls", async () => {
     player.setExternalSync(true)
     player.startSynced(0, clock.time, 0)
     clock.time += 2000
@@ -62,6 +65,14 @@ describe("SequencerPlayer", () => {
     expect(
       all.ofType(0x90).filter(({ time }) => time === clock.time),
     ).toHaveLength(0)
+    const buffered = await bufferedPlayback()
+    buffered.player.setExternalSync(true)
+    buffered.player.startSynced(0, 1000, 0)
+    buffered.clock.time = 1500
+    buffered.flush()
+    expect(buffered.synth.noteOn).not.toHaveBeenCalled()
+    expect(buffered.player.transportBeat()).toBeCloseTo(0.65)
+    buffered.player.dispose()
   })
   let clock: FakeClock
   let ticker: ManualTicker
@@ -1449,4 +1460,364 @@ describe("SequencerPlayer", () => {
       expect(ccsSent()).toEqual([74])
     })
   })
+})
+
+const bufferedPlayback = async (renderBudget?: number) => {
+  let latencyMs = 150
+  const clock = new FakeClock()
+  clock.time = 1000
+  const context = {
+    get currentTime() {
+      return 10 + (clock.time - 1000) / 1000
+    },
+    destination: {} as AudioNode,
+    getOutputTimestamp() {
+      return {
+        contextTime: 10 + (clock.time - 1000) / 1000 - latencyMs / 1000,
+        performanceTime: clock.time,
+      }
+    },
+  }
+  const synth = {
+    connect: vi.fn(),
+    noteOn: vi.fn(),
+    noteOff: vi.fn(),
+    controllerChange: vi.fn(),
+    programChange: vi.fn(),
+    isReady: Promise.resolve(),
+    soundBankManager: { addSoundBank: vi.fn() },
+  }
+  const sound = new SoundFontSynth(context as unknown as AudioContext, {
+    createSynth: async () => synth,
+    now: clock.now,
+  })
+  await sound.loadSoundFont(new ArrayBuffer(8))
+  const nominalAttacks: number[] = []
+  const originalSend = sound.send.bind(sound)
+  sound.send = (data, timestamp) => {
+    if ((data[0] & 0xf0) === 0x90 && data[2] > 0)
+      nominalAttacks.push(timestamp ?? clock.time)
+    originalSend(data, timestamp)
+  }
+  const router = new OutputRouter()
+  router.setAssignment(
+    { all: [sound], voices: [null, null, null, null] },
+    clock.time,
+  )
+  const ticker = new ManualTicker()
+  const previewer = new ManualRoundPreviewer()
+  let reply: (() => void) | undefined
+  let waitingBatch: PlaybackBatch | undefined
+  const flush = () => {
+    const next = reply
+    reply = undefined
+    next?.()
+  }
+  const player = new SequencerPlayer(makePatch(), router, {
+    now: clock.now,
+    renderBudget,
+    ticker,
+    roundPreviewer: previewer.create,
+    seed: 1,
+    playbackWorker: (patch, seed) => {
+      const runner = new PlaybackRunner()
+      runner.command({ kind: "init", patch, seed })
+      return {
+        command: (command) => runner.command(command),
+        render: (window, received) => {
+          const batch = runner.window(window)
+          waitingBatch = batch
+          reply = () => {
+            waitingBatch = undefined
+            received(batch)
+          }
+        },
+        cancel: () => {
+          reply = undefined
+          return false
+        },
+        dispose: () => runner.dispose(),
+      }
+    },
+  })
+  return {
+    clock,
+    context,
+    synth,
+    sound,
+    ticker,
+    player,
+    flush,
+    waiting: () => waitingBatch,
+    nominalAttacks,
+    setLatency: (ms: number) => {
+      latencyMs = ms
+    },
+  }
+}
+
+it("keeps a late worker reply's step playhead behind the buffered synth's audible deadline", async () => {
+  const { clock, context, synth, ticker, player, flush } =
+    await bufferedPlayback()
+  player.play()
+  flush()
+  for (clock.time = 1025; clock.time <= 1450; clock.time += 25) {
+    ticker.tick()
+    flush()
+  }
+  clock.time = 1475
+  ticker.tick()
+  // This reply arrives at the previous dispatched horizon, so the old
+  // wall-clock stall check passes although its attack is inside audio latency.
+  clock.time = 1650
+  flush()
+  const nextNote = synth.noteOn.mock.calls.find((call) => call[1] === 62)
+  expect(nextNote).toBeDefined()
+  const stamp = context.getOutputTimestamp()
+  const audibleAt =
+    stamp.performanceTime + (nextNote?.[3].time - stamp.contextTime) * 1000
+  clock.time = audibleAt - 1
+  expect(player.playhead(1)).toBeNull()
+  clock.time = audibleAt
+  expect(player.playhead(1)).not.toBeNull()
+  expect(player.playhead(1)).toBeCloseTo(0)
+  player.dispose()
+})
+
+const lateBufferedPlayback = async (deliveredAt = 1650) => {
+  const setup = await bufferedPlayback()
+  const { clock, ticker, player, flush } = setup
+  player.play()
+  flush()
+  for (clock.time = 1025; clock.time <= 1450; clock.time += 25) {
+    ticker.tick()
+    flush()
+  }
+  clock.time = 1475
+  ticker.tick()
+  clock.time = deliveredAt
+  return setup
+}
+
+it("holds buffered transport at the dispatched horizon instead of running ahead while a reply waits", async () => {
+  const { clock, context, synth, player, flush } =
+    await lateBufferedPlayback(1700)
+  expect(player.transportBeat()).toBeCloseTo(0.95)
+  flush()
+  expect(player.transportBeat()).toBeCloseTo(0.95)
+  clock.time = 1849
+  expect(player.transportBeat()).toBeCloseTo(0.95)
+  clock.time = 1850
+  expect(player.transportBeat()).toBeCloseTo(0.95)
+  const stamp = context.getOutputTimestamp()
+  const audioTime = synth.noteOn.mock.calls.find((call) => call[1] === 62)?.[3]
+    .time
+  clock.time = stamp.performanceTime + (audioTime - stamp.contextTime) * 1000
+  expect(clock.time).toBeCloseTo(1875)
+  expect(player.playhead(1)).not.toBeNull()
+  expect(player.playhead(1)).toBeCloseTo(0)
+  player.dispose()
+})
+
+for (const gate of [0.9, 0.95]) {
+  it(`keeps a queued release at gate ${gate} fixed across a buffered hold's tempo edit`, async () => {
+    const { clock, ticker, player, synth, context, flush } =
+      await bufferedPlayback()
+    const patch = makePatch()
+    patch.voices[0].gate = gate
+    player.setPatch(patch)
+    player.play()
+    flush()
+    for (clock.time = 1025; clock.time <= 1450; clock.time += 25) {
+      ticker.tick()
+      flush()
+    }
+    const release = synth.noteOff.mock.calls.find((call) => call[1] === 60)?.[2]
+      .time
+    expect(release).toBeCloseTo(10.025 + gate / 2)
+    clock.time = 1475
+    ticker.tick()
+    clock.time = 1550
+    flush()
+    patch.tempo = 240
+    player.setPatch({ ...patch })
+    clock.time = 1600
+    ticker.tick()
+    flush()
+    expect(
+      synth.noteOff.mock.calls.find((call) => call[1] === 60)?.[2].time,
+    ).toBe(release)
+    const attack = synth.noteOn.mock.calls.find((call) => call[1] === 62)?.[3]
+      .time
+    const stamp = context.getOutputTimestamp()
+    const audibleAt =
+      stamp.performanceTime + (attack - stamp.contextTime) * 1000
+    expect(audibleAt).toBeCloseTo(1725)
+    clock.time = audibleAt
+    expect(player.playhead(1)).not.toBeNull()
+    expect(player.playhead(1)).toBeCloseTo(0)
+    clock.time += 25
+    expect(player.playhead(1)).toBeCloseTo(0.1)
+    player.dispose()
+  })
+}
+
+for (const pausedAt of [1700, 1800]) {
+  it(`resumes the still-unheard attack after pausing a buffered hold at ${pausedAt}ms`, async () => {
+    const { clock, context, player, synth, flush } =
+      await lateBufferedPlayback()
+    flush()
+    clock.time = pausedAt
+    player.pause()
+    flush()
+    clock.time = 2000
+    player.play()
+    flush()
+    const attacks = synth.noteOn.mock.calls.filter((call) => call[1] === 62)
+    expect(attacks).toHaveLength(2)
+    const audioTime = attacks[1][3].time
+    expect(audioTime).toBeCloseTo(11.05)
+    const stamp = context.getOutputTimestamp()
+    clock.time = stamp.performanceTime + (audioTime - stamp.contextTime) * 1000
+    expect(clock.time).toBeCloseTo(2200)
+    expect(player.playhead(1)).not.toBeNull()
+    expect(player.playhead(1)).toBeCloseTo(0)
+    player.dispose()
+  })
+}
+
+it("keeps actual audible deadlines and monotonic transport through repeated late worker replies", async () => {
+  const { clock, context, synth, player, ticker, flush, waiting } =
+    await bufferedPlayback()
+  player.play()
+  flush()
+  let delayed = 0
+  let previous = player.transportBeat()
+  const monotonic = () => {
+    const beat = player.transportBeat()
+    expect(beat).toBeGreaterThanOrEqual(previous - 1e-9)
+    previous = beat
+  }
+  for (let ticks = 0; delayed < 8 && ticks < 1000; ticks++) {
+    clock.time += 25
+    ticker.tick()
+    monotonic()
+    const attack = waiting()?.events.find((event) => event.type === "noteOn")
+    if (attack !== undefined) {
+      for (let wait = 0; wait < 7; wait++) {
+        clock.time += 25
+        ticker.tick()
+        monotonic()
+      }
+      flush()
+      monotonic()
+      const options = synth.noteOn.mock.calls.at(-1)?.[3]
+      const stamp = context.getOutputTimestamp()
+      const audibleAt =
+        stamp.performanceTime + (options.time - stamp.contextTime) * 1000
+      clock.time = audibleAt - 1
+      ticker.tick()
+      monotonic()
+      expect(player.transportBeat()).toBeLessThan(attack.beat)
+      clock.time = audibleAt
+      monotonic()
+      flush()
+      monotonic()
+      expect(
+        (player as unknown as { clockHistory: unknown[] }).clockHistory.length,
+      ).toBeLessThanOrEqual(3)
+      delayed++
+    } else {
+      flush()
+      monotonic()
+    }
+  }
+  expect(delayed).toBe(8)
+  player.dispose()
+})
+
+it("keeps already settled music moving after an empty reply during an increased-output-latency hold", async () => {
+  const { clock, context, synth, ticker, player, flush, setLatency, waiting } =
+    await bufferedPlayback()
+  player.play()
+  flush()
+  setLatency(250)
+  clock.time = 1500
+  ticker.tick()
+  flush()
+  const state = player as unknown as { scheduledUntil: number }
+  const settled = state.scheduledUntil
+  clock.time = 1525
+  ticker.tick()
+  expect(waiting()?.events).toHaveLength(0)
+  flush()
+  const release = synth.noteOff.mock.calls.find((call) => call[1] === 60)?.[2]
+    .time
+  expect(release).toBeDefined()
+  const stamp = context.getOutputTimestamp()
+  const releaseAt = stamp.performanceTime + (release - stamp.contextTime) * 1000
+  clock.time = releaseAt + 65
+  // Gate 0.5 released at transport beat 0.5; the settled continuation
+  // remains valid even though the newer request covers a smaller horizon.
+  expect(player.transportBeat()).toBeCloseTo(0.63)
+  expect(player.stepProgress()?.time).toBeCloseTo(0.63)
+  expect(state.scheduledUntil).toBeGreaterThanOrEqual(settled)
+  player.dispose()
+})
+
+it("keeps queued step progress available when output lead declines during a future tempo pivot", async () => {
+  const { clock, ticker, player, setLatency, waiting, flush } =
+    await bufferedPlayback()
+  player.play()
+  flush()
+  setLatency(50)
+  const patch = makePatch()
+  patch.tempo = 240
+  player.setPatch(patch)
+  clock.time = 1025
+  ticker.tick()
+  expect(waiting()?.events).toHaveLength(0)
+  flush()
+  clock.time = 1180
+  expect(player.playhead(0)).not.toBeNull()
+  expect(player.playhead(0)).toBeCloseTo(0.01)
+  expect(player.transportBeat()).toBeCloseTo(0.01)
+  player.dispose()
+})
+
+it("keeps partial-budget buffered attacks aligned with the actual output clock", async () => {
+  const {
+    clock,
+    context,
+    ticker,
+    player,
+    synth,
+    nominalAttacks,
+    waiting,
+    flush,
+  } = await bufferedPlayback(1)
+  let partialReplies = 0
+  let inspected = 0
+  let previousBeat = 0
+  player.play()
+  for (let tick = 0; tick < 200; tick++) {
+    if (waiting()?.done === false) partialReplies++
+    flush()
+    const beat = player.transportBeat()
+    expect(beat).toBeGreaterThanOrEqual(previousBeat - 1e-9)
+    previousBeat = beat
+    const stamp = context.getOutputTimestamp()
+    while (inspected < synth.noteOn.mock.calls.length) {
+      const audioTime = synth.noteOn.mock.calls[inspected][3].time
+      const audibleAt =
+        stamp.performanceTime + (audioTime - stamp.contextTime) * 1000
+      expect(audibleAt).toBeCloseTo(nominalAttacks[inspected])
+      inspected++
+    }
+    clock.time += 25
+    ticker.tick()
+  }
+  expect(partialReplies).toBeGreaterThan(0)
+  expect(inspected).toBeGreaterThan(2)
+  player.dispose()
 })
