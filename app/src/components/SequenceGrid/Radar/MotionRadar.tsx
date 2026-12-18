@@ -306,7 +306,11 @@ export const MotionRadar = ({
             )
           })}
         {points.map((_, i) => {
-          const [x, y] = position(i, count, 254)
+          // Let diagonal pads use the corners so wide chord labels clear
+          // their neighbours. Keep each centre on its spoke and 8% inset.
+          const [dx, dy] = position(i, count, 1)
+          const extent = Math.max(Math.abs(dx - 300), Math.abs(dy - 300))
+          const [x, y] = position(i, count, Math.min(302, 252 / extent))
           return (
             <div
               key={start + i}

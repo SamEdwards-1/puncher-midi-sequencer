@@ -305,9 +305,8 @@ const START_SHARE = 0.6
 // The four views (Grid, Pitch classes, Intervals, Voice leading) share one
 // height, so a change of tab never moves the editors under them. Voice
 // leading's wheel needs the most, so it sets the least that height can be;
-// the grid sets it where its own pads need more. In rem, and the share of the
-// window between them.
-const WHEEL = { min: 23, max: 25, share: 0.43 }
+// the grid sets it where its own pads need more. Match motion.css in rem.
+const WHEEL = 28
 // The narrowest column, in rem, where a chart still sits beside its details
 // (radar.css stacks them under 44rem, inside the panel's insets). Stacked
 // charts are two or three times the grid's height, so there each view keeps
@@ -836,13 +835,7 @@ export const SequenceGrid: FC<{
   const [editorsHeight, setEditorsHeight] = useState(0)
   const rem = rootFontSize()
   const sharedHeight = frameWidth >= SHARED_HEIGHT_WIDTH * rem
-  const wheelLayer =
-    Math.min(
-      WHEEL.max * rem,
-      Math.max(WHEEL.min * rem, window.innerHeight * WHEEL.share),
-    ) +
-    GRID_BREATHING +
-    GRID_BREATHING_BELOW
+  const wheelLayer = WHEEL * rem + GRID_BREATHING + GRID_BREATHING_BELOW
   const fullLayer = Math.max(
     smallestLayer,
     sharedHeight ? wheelLayer : 0,

@@ -162,17 +162,15 @@
   right: 13%;
 }
 .radar-orbit { min-width: 0; }
-.radar-orbit .radar-name { max-width: 90%; font-size: 0.75rem; }
+.radar-orbit .radar-name { left: 4%; width: 92%; max-width: none; font-size: 0.75rem; }
+.radar-orbit .ds-step-jump-destinations { bottom: auto; top: 15%; }
+.radar-orbit .ds-step-jump-source + .ds-step-jump-destinations { top: 42%; }
 @container (max-width: 24rem) {
-  .radar-orbit .motion-pad {
-    width: clamp(1.8rem, 10.5cqw, 2.6rem);
-  }
   .midiseq .radar-orbit .motion-pad .ds-step {
-    min-height: clamp(1.8rem, 10.5cqw, 2.6rem);
+    min-height: min(13cqw, 2.75rem);
   }
-  .radar-orbit .radar-name { display: none; }
-  .radar-orbit .ds-step-label { --step-number-size: 0.7rem; top: 20%; left: 12%; }
-  .radar-orbit .ds-step-jump-source { top: auto; bottom: 8%; }
+  .radar-orbit .ds-step-label { --step-number-size: 0.8rem; top: 15%; left: 10%; }
+  .radar-orbit .radar-name { left: 1%; width: 98%; font-size: 0.6875rem; letter-spacing: -0.02em; }
 }
 @container (width < 61rem) {
   .radar-layout {

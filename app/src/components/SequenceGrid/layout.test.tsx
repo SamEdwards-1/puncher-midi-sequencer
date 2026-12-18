@@ -43,19 +43,20 @@ const layerAtWidth = (width: number, columns: number, rows: number) =>
   16 +
   16
 const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
-// Voice leading's wheel at its smallest, 23rem, and the room round it: the
+// Voice leading's wheel at its smallest, 28rem, and the room round it: the
 // least the four views' shared height can be
-const SHARED = 23 * 16 + 42 + 16 + 16
+const SHARED = 28 * 16 + 42 + 16 + 16
 // the view under the sequence row, which jsdom gives no height
 const VIEW = COLUMN.height
 
 const show = (
   patch: PatchJSON = { ...createDefaultPatch(), size: 16 },
   width = 0,
+  height = COLUMN.height,
 ) => {
   vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(
     function (this: Element) {
-      return this.hasAttribute("data-grid-scroller") ? COLUMN.height : 0
+      return this.hasAttribute("data-grid-scroller") ? height : 0
     },
   )
   // as wide inside as out: a scrollbar drawn over the content takes no room
@@ -249,19 +250,19 @@ describe("the room round the grid", () => {
     }
 
     it("starts the grid no taller than leaves them all in view", () => {
-      // as wide as gives it 60% of the column, 480
-      show({ ...createDefaultPatch(), size: 4 }, 1200)
-      measure(340)
+      // as wide as gives it 60% of the column, 540
+      show({ ...createDefaultPatch(), size: 4 }, 1400, 900)
+      measure(370)
       expect(frame().style.getPropertyValue("--grid-height")).toBe(
-        `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 460px - var(--grid-scroll))`,
+        `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 530px - var(--grid-scroll))`,
       )
     })
 
     it("leaves the grid as tall as it would be where they fit", () => {
-      show({ ...createDefaultPatch(), size: 4 }, 1200)
+      show({ ...createDefaultPatch(), size: 4 }, 1400, 900)
       measure(200)
       expect(frame().style.getPropertyValue("--grid-height")).toContain(
-        "480px - var(--grid-scroll)",
+        "540px - var(--grid-scroll)",
       )
     })
 
