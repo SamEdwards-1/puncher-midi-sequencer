@@ -81,6 +81,11 @@ const ko: Translation = {
   "sequencer-interval-title": "음정 개수",
   "sequencer-interval-matches": "일치하는 스텝 {count}개",
   "sequencer-interval-axis-count": "{interval}: {count}쌍",
+  "sequencer-interval-minor-second": "단2도 또는 장7도",
+  "sequencer-interval-major-second": "장2도 또는 단7도",
+  "sequencer-interval-minor-third": "단3도 또는 장6도",
+  "sequencer-interval-major-third": "장3도 또는 단6도",
+  "sequencer-interval-fourth": "완전4도 또는 완전5도",
   "sequencer-interval-tritone": "증4도 / 감5도",
   "sequencer-interval-no-pairs": "해당 쌍 없음",
   "sequencer-interval-rule":

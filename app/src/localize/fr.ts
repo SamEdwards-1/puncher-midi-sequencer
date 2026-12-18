@@ -87,6 +87,11 @@ const fr: Translation = {
   "sequencer-interval-title": "Nombre d’intervalles",
   "sequencer-interval-matches": "{count} étapes correspondantes",
   "sequencer-interval-axis-count": "{interval} : {count} paires",
+  "sequencer-interval-minor-second": "Seconde mineure ou septième majeure",
+  "sequencer-interval-major-second": "Seconde majeure ou septième mineure",
+  "sequencer-interval-minor-third": "Tierce mineure ou sixte majeure",
+  "sequencer-interval-major-third": "Tierce majeure ou sixte mineure",
+  "sequencer-interval-fourth": "Quarte juste ou quinte juste",
   "sequencer-interval-tritone": "Triton",
   "sequencer-interval-no-pairs": "Aucune paire",
   "sequencer-interval-rule":

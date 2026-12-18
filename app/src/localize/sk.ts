@@ -84,6 +84,11 @@ const sk: Translation = {
   "sequencer-interval-title": "Počty intervalov",
   "sequencer-interval-matches": "{count} zhodných krokov",
   "sequencer-interval-axis-count": "{interval}: {count} dvojíc",
+  "sequencer-interval-minor-second": "Malá sekunda alebo veľká septima",
+  "sequencer-interval-major-second": "Veľká sekunda alebo malá septima",
+  "sequencer-interval-minor-third": "Malá tercia alebo veľká sexta",
+  "sequencer-interval-major-third": "Veľká tercia alebo malá sexta",
+  "sequencer-interval-fourth": "Čistá kvarta alebo čistá kvinta",
   "sequencer-interval-tritone": "Tritón",
   "sequencer-interval-no-pairs": "Žiadne dvojice",
   "sequencer-interval-rule":

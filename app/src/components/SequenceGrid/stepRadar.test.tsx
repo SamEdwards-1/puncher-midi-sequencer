@@ -41,6 +41,16 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("keeps Hear change beside the chord in both Radar headings", () => {
+    setup()
+    fireEvent.click(pad(1))
+    for (const view of ["Intervals", "Voice leading"]) {
+      showView(view)
+      expect(button("Hear change").closest(".radar-heading")).toHaveTextContent(
+        "Am7",
+      )
+    }
+  })
   it("keeps the step editor notes in sync with Voice leading selection and uncommitted voicings", () => {
     const root = setup()
     const before = root.sequencerStore.patch

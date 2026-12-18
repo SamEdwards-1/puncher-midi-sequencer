@@ -2,6 +2,7 @@ import { pitchClassName } from "@midiseq/core"
 import { useState } from "react"
 import { useFormat } from "../../../localize/useLocalization"
 import { Button } from "../../ui/Button"
+import { Tooltip } from "../../ui/Tooltip"
 import {
   intervalCounts,
   intervalPairs,
@@ -13,6 +14,14 @@ export { sameIntervals } from "./intervals"
 
 const axisNames = ["m2 / M7", "M2 / m7", "m3 / M6", "M3 / m6", "P4 / P5"]
 const shortNames = ["m2", "M2", "m3", "M3", "P4", "TT"]
+const intervalKeys = [
+  "sequencer-interval-minor-second",
+  "sequencer-interval-major-second",
+  "sequencer-interval-minor-third",
+  "sequencer-interval-major-third",
+  "sequencer-interval-fourth",
+  "sequencer-interval-tritone",
+] as const
 const point = (axis: number, radius: number) => {
   const angle = (axis * Math.PI) / 3 - Math.PI / 2
   return [160 + Math.cos(angle) * radius, 160 + Math.sin(angle) * radius]
@@ -162,20 +171,27 @@ export const IntervalDetail = ({
           className="m-0 grid min-w-0 grid-cols-3 gap-group border-0 p-0"
         >
           {counts.map((count, axis) => (
-            <Button
+            <Tooltip
               key={shortNames[axis]}
-              size="pill"
-              className="justify-center"
-              active={axis === focus}
-              aria-pressed={axis === focus}
-              aria-label={say("sequencer-interval-axis-count", {
-                interval: names[axis],
+              content={say("sequencer-interval-axis-count", {
+                interval: say(intervalKeys[axis]),
                 count,
               })}
-              onClick={() => setChosenAxis(axis)}
             >
-              {shortNames[axis]} <b>{count}</b>
-            </Button>
+              <Button
+                size="pill"
+                className="w-full justify-center"
+                active={axis === focus}
+                aria-pressed={axis === focus}
+                aria-label={say("sequencer-interval-axis-count", {
+                  interval: names[axis],
+                  count,
+                })}
+                onClick={() => setChosenAxis(axis)}
+              >
+                {shortNames[axis]} <b>{count}</b>
+              </Button>
+            </Tooltip>
           ))}
         </fieldset>
         <p className="m-0" aria-live="polite">

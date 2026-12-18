@@ -89,6 +89,11 @@ const en = {
   "sequencer-interval-matches": "Matching steps: {count}",
   "sequencer-interval-axis-count":
     "{interval}: {count, plural, one {# pair} other {# pairs}}",
+  "sequencer-interval-minor-second": "Minor second or major seventh",
+  "sequencer-interval-major-second": "Major second or minor seventh",
+  "sequencer-interval-minor-third": "Minor third or major sixth",
+  "sequencer-interval-major-third": "Major third or minor sixth",
+  "sequencer-interval-fourth": "Perfect fourth or perfect fifth",
   "sequencer-interval-tritone": "Tritone",
   "sequencer-interval-no-pairs": "No pairs",
   "sequencer-interval-rule":

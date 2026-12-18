@@ -82,6 +82,11 @@ const fa: Translation = {
   "sequencer-interval-title": "تعداد فاصله‌ها",
   "sequencer-interval-matches": "{count} گام همسان",
   "sequencer-interval-axis-count": "{interval}: {count} جفت",
+  "sequencer-interval-minor-second": "دوم کوچک یا هفتم بزرگ",
+  "sequencer-interval-major-second": "دوم بزرگ یا هفتم کوچک",
+  "sequencer-interval-minor-third": "سوم کوچک یا ششم بزرگ",
+  "sequencer-interval-major-third": "سوم بزرگ یا ششم کوچک",
+  "sequencer-interval-fourth": "چهارم درست یا پنجم درست",
   "sequencer-interval-tritone": "تریتون",
   "sequencer-interval-no-pairs": "بدون جفت",
   "sequencer-interval-rule":

@@ -32,8 +32,8 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
   const label = movement ? text["morph-movement"] : text["morph-tension"]
   return (
     <section className="morph-panel grid gap-2 text-small">
-      <div className="flex flex-wrap items-center gap-2 text-fg-secondary">
-        <span>
+      <div className="radar-heading flex min-w-0 flex-wrap items-center gap-strip">
+        <span className="text-small text-fg-secondary">
           {format("sequencer-step-number", {
             step: String(selected + 1).padStart(2, "0"),
           })}
@@ -44,6 +44,17 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
           )}
           {name(notes) ?? "—"}
         </strong>
+        <ToolbarButton
+          className="ms-auto"
+          type="button"
+          disabled={!onHear || !notes.length}
+          onClick={() => onHear?.(!motion)}
+        >
+          <PlayIcon size={16} />
+          {!motion
+            ? format("sequencer-preview-step", { step: selected + 1 })
+            : text["motion-hear"]}
+        </ToolbarButton>
       </div>
       <div
         className="morph-pitches font-mono text-body"
@@ -97,16 +108,6 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
             : text["morph-none"]}
       </p>
       <div className="flex flex-wrap items-center gap-1">
-        <ToolbarButton
-          type="button"
-          disabled={!onHear || !notes.length}
-          onClick={() => onHear?.(!motion)}
-        >
-          <PlayIcon size={16} />
-          {!motion
-            ? format("sequencer-preview-step", { step: selected + 1 })
-            : text["motion-hear"]}
-        </ToolbarButton>
         {changed && (
           <Button size="sm" onClick={editor.cancel}>
             {text["sequencer-export-cancel"]}
