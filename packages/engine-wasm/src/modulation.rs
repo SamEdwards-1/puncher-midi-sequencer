@@ -1,5 +1,6 @@
 use crate::{model::*, rules::*};
 use serde_json::{json, Value};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 pub const VOICE_RULES: [&str; 18] = [
@@ -254,31 +255,34 @@ impl Index {
         clippy::indexing_slicing,
         reason = "voice < 4 = voices.len() (validation::patch); i indexes modulations"
     )]
-    pub fn voice(&self, voice: usize, step: Option<usize>, time: f64) -> Voice {
-        let mut v = self.patch.voices[voice].clone();
+    pub fn voice(&self, voice: usize, step: Option<usize>, time: f64) -> Cow<'_, Voice> {
+        // A voice owns its whole pattern. Borrow it until a modulation
+        // actually changes a setting on this tick.
+        let mut v = Cow::Borrowed(&self.patch.voices[voice]);
         let Some(step) = step else {
             return v;
         };
         // its Euclidean rhythm first, so a step driving its pattern length as
         // well has the last word; a Preset changes dots only (dot below)
         if let Some(r) = self.rhythm(voice, step) {
-            v.pattern = r.pattern.clone();
-            v.pattern_length = r.pattern_length;
+            let changed = v.to_mut();
+            changed.pattern.clone_from(&r.pattern);
+            changed.pattern_length = r.pattern_length;
         }
         for i in &self.voices[voice] {
             let Some(value) = self.value(*i, step, time) else {
                 continue;
             };
             match self.patch.modulations[*i].target.setting.as_str() {
-                "enabled" => v.enabled = as_bool(value),
-                "pace" => v.pace = as_str(value).into(),
-                "gate" => v.gate = as_f64(value),
-                "rule" => v.rule = as_str(value).into(),
-                "transposeAmt" => v.transpose_amt = as_f64(value),
-                "transposeFit" => v.transpose_fit = as_str(value).into(),
-                "patternLength" => v.pattern_length = as_usize(value),
-                "channel" => v.channel = as_usize(value),
-                "program" => v.program = as_usize(value),
+                "enabled" => v.to_mut().enabled = as_bool(value),
+                "pace" => v.to_mut().pace = as_str(value).into(),
+                "gate" => v.to_mut().gate = as_f64(value),
+                "rule" => v.to_mut().rule = as_str(value).into(),
+                "transposeAmt" => v.to_mut().transpose_amt = as_f64(value),
+                "transposeFit" => v.to_mut().transpose_fit = as_str(value).into(),
+                "patternLength" => v.to_mut().pattern_length = as_usize(value),
+                "channel" => v.to_mut().channel = as_usize(value),
+                "program" => v.to_mut().program = as_usize(value),
                 // preset, euclidHits, euclidLength, euclidRotate: already
                 // drawn into Patch::rhythms, read above
                 _ => (),
@@ -290,15 +294,15 @@ impl Index {
         clippy::indexing_slicing,
         reason = "voice < 4 and dot < 16 index the patch's fixed pattern arrays (validation::patch); i indexes modulations"
     )]
-    pub fn dot(&self, voice: usize, dot: usize, step: Option<usize>, time: f64) -> Dot {
-        let mut d = self.patch.voices[voice].pattern[dot].clone();
+    pub fn dot(&self, voice: usize, dot: usize, step: Option<usize>, time: f64) -> Cow<'_, Dot> {
+        let mut d = Cow::Borrowed(&self.patch.voices[voice].pattern[dot]);
         let Some(step) = step else {
             return d;
         };
         if let Some(p) = self.preset_dot(voice, dot, step, time) {
-            d = p.clone();
+            d = Cow::Borrowed(p);
         } else if let Some(r) = self.rhythm(voice, step) {
-            d = r.pattern[dot].clone();
+            d = Cow::Borrowed(&r.pattern[dot]);
         }
         if let Some(mods) = self.dots.get(&(voice, dot)) {
             for i in mods {
@@ -306,10 +310,10 @@ impl Index {
                     continue;
                 };
                 match self.patch.modulations[*i].target.setting.as_str() {
-                    "articulation" => d.articulation = as_str(value).into(),
-                    "condition" => d.condition = as_str(value).into(),
-                    "ratchet" => d.ratchet = as_usize(value),
-                    "probability" => d.probability = as_f64(value),
+                    "articulation" => d.to_mut().articulation = as_str(value).into(),
+                    "condition" => d.to_mut().condition = as_str(value).into(),
+                    "ratchet" => d.to_mut().ratchet = as_usize(value),
+                    "probability" => d.to_mut().probability = as_f64(value),
                     _ => (),
                 }
             }

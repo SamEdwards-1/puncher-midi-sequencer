@@ -23,6 +23,16 @@ export const emptyAssignment = (): OutputAssignment => ({
 
 const MIDI_CHANNELS = Array.from({ length: 16 }, (_, index) => index + 1)
 
+type SoundingNote = NoteOffEvent & { start: number; until: number }
+
+// Clearing a port would also cancel other voices and its clock. A note-on
+// already queued for later needs a release after it starts as well.
+const release = (sink: MIDISink, off: SoundingNote, now: number) => {
+  const bytes = noteOffBytes(off.channel, off.note)
+  sink.send(bytes, now)
+  if (off.start > now) sink.send(bytes, off.start + 1)
+}
+
 const sinksOf = (assignment: OutputAssignment): MIDISink[] => [
   ...new Set(
     [...assignment.all, ...assignment.voices].filter(
@@ -30,9 +40,6 @@ const sinksOf = (assignment: OutputAssignment): MIDISink[] => [
     ),
   ),
 ]
-
-const sameSinks = (a: MIDISink[], b: MIDISink[]) =>
-  a.length === b.length && a.every((sink, index) => sink === b[index])
 
 // Sends engine events to the chosen outputs: every note goes to its voice's
 // port and, de-duplicated, to each port taking the whole sequence. A port
@@ -60,10 +67,7 @@ export class OutputRouter {
     this.clockOutputs = next
   }
   private readonly dedupe = new AllOutDedupe()
-  private readonly sounding = new Map<
-    string,
-    NoteOffEvent & { until: number }
-  >()
+  private readonly sounding = new Map<string, SoundingNote>()
 
   minimumLeadMs(now: number): number {
     return Math.max(
@@ -80,26 +84,31 @@ export class OutputRouter {
         this.silence(sink, now)
       }
     }
-    for (const off of this.sounding.values()) {
+    const removed = previous.all.filter((sink) => !next.all.includes(sink))
+    const shared = new Map<number, SoundingNote>()
+    for (const [key, off] of this.sounding) {
+      if (off.until <= now) {
+        this.sounding.delete(key)
+        continue
+      }
       const sink = previous.voices[off.voice]
       if (
-        off.until > now &&
         sink !== null &&
-        sink !== next.voices[off.voice] &&
-        !next.all.includes(sink)
+        !previous.all.includes(sink) &&
+        (sink !== next.voices[off.voice] || next.all.includes(sink))
       )
-        sink.send(noteOffBytes(off.channel, off.note), now)
-    }
-    if (!sameSinks(previous.all, next.all)) {
-      for (const sink of previous.all) {
-        if (!next.all.includes(sink)) {
-          for (const { channel, note } of this.dedupe.heldNotes()) {
-            sink.send(noteOffBytes(channel, note), now)
-          }
-        }
+        release(sink, off, now)
+      if (removed.length > 0) {
+        const pitch = off.channel * 128 + off.note
+        const held = shared.get(pitch)
+        if (!held || held.start < off.start) shared.set(pitch, off)
       }
-      this.dedupe.reset()
     }
+    for (const output of removed) {
+      for (const off of shared.values()) release(output, off, now)
+    }
+    // Any retained All port still needs the final release of shared notes.
+    if (removed.length === previous.all.length) this.dedupe.reset()
     this.assignment = next
   }
 
@@ -107,7 +116,12 @@ export class OutputRouter {
     if (event.type === "noteOn" || event.type === "noteOff") {
       const key = `${event.voice}:${event.channel}:${event.note}`
       if (event.type === "noteOn")
-        this.sounding.set(key, { ...event, type: "noteOff", until: Infinity })
+        this.sounding.set(key, {
+          ...event,
+          type: "noteOff",
+          start: timestamp,
+          until: Infinity,
+        })
       else {
         const held = this.sounding.get(key)
         if (held !== undefined) held.until = timestamp

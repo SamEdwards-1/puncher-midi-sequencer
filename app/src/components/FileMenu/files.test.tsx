@@ -330,6 +330,37 @@ const recordingPickers = (opened = "") => {
   }
 }
 
+it("a delayed first write cannot overwrite a newer Save to the same file", async () => {
+  let release!: () => void
+  const firstClose = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let contents = ""
+  const handle = {
+    name: "song.json",
+    createWritable: async () => {
+      let draft = ""
+      return {
+        write: async (text: string) => {
+          draft = text
+        },
+        close: async () => {
+          if (draft === "older") await firstClose
+          contents = draft
+        },
+      }
+    },
+  } as unknown as FileSystemFileHandle
+  const service = new FileService({ showSaveFilePicker: async () => handle })
+  await service.saveAs("original", handle.name)
+  const first = service.save("older", handle.name)
+  const second = service.save("newer", handle.name)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  release()
+  await Promise.all([first, second])
+  expect(contents).toBe("newer")
+})
+
 it("shares the remembered folder across Open and Import without Save as redirecting it", async () => {
   const cancel = async (_options?: unknown): Promise<never> => {
     throw new DOMException("Cancelled", "AbortError")

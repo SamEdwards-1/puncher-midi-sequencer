@@ -41,8 +41,24 @@ it("cancelled_discard_prompt_keeps_playing", () => {
 })
 
 const patchText = (root: RootStore) => ({
+  handle: null,
   name: "a.midiseq.json",
   text: serializeFile(createFile(root.sequencerStore.patch)),
+})
+
+it("a late Open cannot discard edits made since the picker was shown", async () => {
+  const { root, result, unmount } = setup()
+  const opened = patchText(root)
+  vi.spyOn(window, "confirm").mockReturnValue(false)
+  vi.spyOn(root.fileService, "open").mockImplementation(async () => {
+    root.sequencerStore.patch = { ...root.sequencerStore.patch, tempo: 157 }
+    return opened
+  })
+  await act(() => result.current.open())
+  expect(root.sequencerStore.patch.tempo).toBe(157)
+  expect(root.player.isPlaying).toBe(true)
+  unmount()
+  root.dispose()
 })
 
 it("open_stops_playback_once_a_file_is_picked", async () => {

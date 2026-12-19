@@ -66,7 +66,11 @@ describe("MIDI import worker boundary", () => {
     t.finish()
     const preview = await opening
     expect(Array.from(preview.starts)).toEqual(Array.from(prepared.starts))
-    expect("notes" in preview.midi).toBe(false)
+    expect(preview.midi).toEqual({
+      bpm: read.midi.bpm,
+      timeSignature: read.midi.timeSignature,
+      lengthBeats: read.midi.lengthBeats,
+    })
     const patch = createDefaultPatch()
     for (const changes of [
       {},

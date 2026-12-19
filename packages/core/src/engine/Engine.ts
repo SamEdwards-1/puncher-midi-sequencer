@@ -760,14 +760,11 @@ export class Engine {
 
     const patternStep = this.dotAt(index, patternIndex, beat)
     const step = this.currentStep()
-    // a step keeps its notes in the order they were entered; the rules read
-    // them lowest first
-    const notes = [...step.notes]
-      .sort((a, b) => a - b)
-      .slice(0, this.sequencerAt(beat).maxNotesPerStep)
-    if (!patternStep.on || step.state === "rest" || notes.length === 0) {
+    if (!patternStep.on || step.state === "rest" || step.notes.length === 0) {
       return
     }
+    const { scale, transposeAmt, maxNotesPerStep } = this.sequencerAt(beat)
+    if (maxNotesPerStep === 0) return
 
     // A dot's tie reaches the dot after it, so this dot is tied into by the
     // one before, coming round from the pattern's last.
@@ -784,6 +781,16 @@ export class Engine {
       return
     }
 
+    // Rules read lowest first. Reuse an already ordered chord without
+    // copying it on every dot, and preserve the patch's entry order.
+    let notes = step.notes
+    for (let i = 1; i < notes.length; i++) {
+      if (notes[i] < notes[i - 1]) {
+        notes = [...notes].sort((a, b) => a - b)
+        break
+      }
+    }
+    if (notes.length > maxNotesPerStep) notes = notes.slice(0, maxNotesPerStep)
     if (runtime.cursor === null) {
       runtime.cursor = initialCursor(voice.rule, notes.length)
     }
@@ -796,7 +803,6 @@ export class Engine {
     // moved by the voice's transpose, and Transpose's while it is on, then
     // fitted to the scale as the voice says, moved or not; the sequencer's
     // own fit is for recording
-    const { scale, transposeAmt } = this.sequencerAt(beat)
     const transposing = this.actionAt(
       { kind: "action", setting: "transpose" },
       beat,

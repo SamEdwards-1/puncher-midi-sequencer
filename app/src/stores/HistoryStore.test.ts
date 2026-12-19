@@ -48,6 +48,63 @@ describe("HistoryStore", () => {
     expect(history.canUndo).toBe(false)
   })
 
+  const replace = (value: number, length = 2) => {
+    const patch = createDefaultPatch()
+    patch.steps[0].envelopes = [
+      {
+        id: 1,
+        cc: 1,
+        channel: 1,
+        points: Array.from({ length }, (_, time) => ({ time, value })),
+      },
+    ]
+    store.patch = patch
+    return patch
+  }
+
+  it("evicts old imports without charging shared envelope points for every tempo edit", () => {
+    history = new HistoryStore(store, () => clock, 4)
+    replace(1)
+    history.push()
+    replace(2)
+    setTempo(90)
+    setTempo(100)
+    history.push()
+    replace(3)
+    setTempo(110)
+
+    for (const tempo of [120, 100, 90, 120]) {
+      history.undo()
+      expect(store.patch.tempo).toBe(tempo)
+    }
+    expect(history.canUndo).toBe(false)
+    history.redo()
+    expect(store.patch.tempo).toBe(90)
+    setTempo(80)
+    expect(history.canRedo).toBe(false)
+    history.undo()
+    history.undo()
+    expect(store.patch.tempo).toBe(120)
+  })
+
+  it("keeps the immediate redo when undoing an import larger than the point budget", () => {
+    history = new HistoryStore(store, () => clock, 1)
+    setTempo(80)
+    history.push()
+    const small = replace(5, 1)
+    history.push()
+    const large = replace(6)
+    history.undo()
+    history.redo()
+    expect(store.patch).toBe(large)
+    history.undo()
+    history.undo()
+    expect(store.patch.tempo).toBe(80)
+    history.redo()
+    expect(store.patch).toBe(small)
+    expect(history.canRedo).toBe(false)
+  })
+
   it("counts one gesture as a single entry", () => {
     setTempo(121, "tempo")
     clock += 100

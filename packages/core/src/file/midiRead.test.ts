@@ -18,6 +18,25 @@ const file = (...parts: number[][]) => new Uint8Array(parts.flat())
 
 // Byte fixtures keep malformed framing independent of the MIDI writer.
 describe("MIDI file framing", () => {
+  it("rejects a zero-length bar before the preview divides by its length", () => {
+    const track = [0, 0xff, 0x58, 4, 0, 2, 24, 8, ...ended]
+    expect(readMidiFile(file(header(), chunk("MTrk", track))).ok).toBe(false)
+  })
+
+  it("rejects a zero tempo instead of offering infinite BPM", () => {
+    const track = [0, 0xff, 0x51, 3, 0, 0, 0, ...ended]
+    expect(readMidiFile(file(header(), chunk("MTrk", track))).ok).toBe(false)
+  })
+
+  it.each([
+    [0x90, 128, 100],
+    [0x90, 60, 255],
+    [0xb0, 74, 128],
+  ])("rejects status bytes in channel data (%i %i %i)", (...message) => {
+    const track = [0, ...message, ...ended]
+    expect(readMidiFile(file(header(), chunk("MTrk", track))).ok).toBe(false)
+  })
+
   it("rejects zero PPQ instead of returning nonfinite note beats", () => {
     const track = [0, 0x90, 60, 100, 96, 0x80, 60, 0, ...ended]
     expect(readMidiFile(file(header(0), chunk("MTrk", track))).ok).toBe(false)

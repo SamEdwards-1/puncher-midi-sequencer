@@ -121,6 +121,18 @@ describe("SynthStore", () => {
     store.dispose()
     store.dispose()
     expect(context.close).toHaveBeenCalledTimes(1)
+    expect(store.synth).toBeNull()
+    expect(store.fontId).toBeNull()
+    expect(store.state).toBe("off")
+  })
+
+  it("hands the SoundFont to the worklet without allocating another full bank", async () => {
+    const { store, synth } = setup()
+    const data = new ArrayBuffer(16)
+    await store.use(1, async () => data)
+    expect(
+      vi.mocked(synth.soundBankManager.addSoundBank).mock.calls[0][0],
+    ).toBe(data)
   })
 
   it("drops a font still loading when disposed, and loads none after", async () => {

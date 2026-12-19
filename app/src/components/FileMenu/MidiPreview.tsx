@@ -197,8 +197,13 @@ export const MidiPreview: FC<{
       let low = 60
       let high = 71
       if (spanned.length > 0) {
-        low = Math.min(...spanned.map((source) => source.low))
-        high = Math.max(...spanned.map((source) => source.high), low + 11)
+        low = 127
+        high = 0
+        for (const source of spanned) {
+          low = Math.min(low, source.low)
+          high = Math.max(high, source.high)
+        }
+        high = Math.max(high, low + 11)
       }
       return Array.from({ length: high - low + 1 }, (_, index) => high - index)
     }, [prepared, chosen])

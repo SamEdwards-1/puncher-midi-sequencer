@@ -69,9 +69,9 @@ class Reader {
   }
 
   text(count: number): string {
-    const slice = this.bytes.slice(this.at, this.at + count)
+    const start = this.at
     this.skip(count)
-    return new TextDecoder().decode(slice)
+    return new TextDecoder().decode(this.bytes.subarray(start, this.at))
   }
 
   skip(count: number) {
@@ -99,50 +99,42 @@ class Reader {
 const dataLength = (status: number) =>
   (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 1 : 2
 
-interface RawTrack {
-  name: string
-  // as ImportedNote, but timed in ticks
-  notes: ImportedNote[]
-  ccs: (Omit<ImportedCC, "beat"> & { tick: number })[]
-  tempo: number | null
-  timeSignature: [number, number] | null
-  lastTick: number
+interface PendingNote {
+  start: number
+  velocity: number
+  next?: PendingNote
 }
 
-const readTrack = (reader: Reader): RawTrack => {
-  const track: RawTrack = {
+const readTrack = (reader: Reader, ppq: number, midi: ImportedMidi) => {
+  const track: ImportedTrack = {
+    index: midi.tracks.length,
     name: "",
     notes: [],
     ccs: [],
-    tempo: null,
-    timeSignature: null,
-    lastTick: 0,
   }
-  // notes still sounding, by channel and key, oldest first: a slot for each
-  // of the 16 × 128, found by number rather than by a key built per note
-  const open: ({ velocity: number; start: number }[] | undefined)[] = []
+  // Overlapping strikes of one key release oldest first. Unlinking the
+  // first strike stays constant time even for a track full of overlaps.
+  const open: ({ first: PendingNote; last: PendingNote } | undefined)[] = []
   let tick = 0
   let running = 0
 
-  const release = (channel: number, note: number, at: number) => {
-    const started = open[(channel - 1) * 128 + note]?.shift()
-    if (started !== undefined) {
-      track.notes.push({
-        channel,
-        note,
-        velocity: started.velocity,
-        start: started.start,
-        end: Math.max(at, started.start),
-      })
-    }
+  const release = (channel: number, note: number) => {
+    const slot = (channel - 1) * 128 + note
+    const queue = open[slot]
+    if (!queue) return
+    const { start, velocity, next } = queue.first
+    if (next) queue.first = next
+    else open[slot] = undefined
+    const end = tick / ppq
+    track.notes.push({ channel, note, velocity, start, end })
+    midi.lengthBeats = Math.max(midi.lengthBeats, end)
   }
 
   while (!reader.done) {
     tick += reader.variable()
-    let status = reader.bytes[reader.at]
-    if (status >= 0x80) {
-      reader.at++
-    } else {
+    let status = reader.byte()
+    if (status < 0x80) {
+      reader.at--
       // running status: the last channel message's status carries on
       if (running === 0) {
         throw new Error("A track starts without a status.")
@@ -155,12 +147,16 @@ const readTrack = (reader: Reader): RawTrack => {
       const length = reader.variable()
       if (type === 0x03 && track.name === "") {
         track.name = reader.text(length).trim()
-      } else if (type === 0x51 && length === 3 && track.tempo === null) {
-        track.tempo = 60_000_000 / reader.word(3)
-      } else if (type === 0x58 && length >= 2 && track.timeSignature === null) {
+      } else if (type === 0x51 && length === 3 && midi.bpm === null) {
+        const micros = reader.word(3)
+        if (micros === 0) throw new Error("The MIDI tempo cannot be zero.")
+        midi.bpm = 60_000_000 / micros
+      } else if (type === 0x58 && length >= 2 && midi.timeSignature === null) {
         const numerator = reader.byte()
         const power = reader.byte()
-        track.timeSignature = [numerator, 2 ** power]
+        if (numerator === 0)
+          throw new Error("The MIDI bar cannot have zero beats.")
+        midi.timeSignature = [numerator, 2 ** power]
         reader.skip(length - 2)
       } else if (type === 0x2f) {
         reader.skip(length)
@@ -184,54 +180,38 @@ const readTrack = (reader: Reader): RawTrack => {
     const kind = status & 0xf0
     const first = reader.byte()
     const second = dataLength(status) === 2 ? reader.byte() : 0
-    track.lastTick = Math.max(track.lastTick, tick)
+    if (first >= 128 || second >= 128) {
+      throw new Error("Invalid MIDI channel message data.")
+    }
 
     if (kind === 0x90 && second > 0) {
       const slot = (channel - 1) * 128 + first
-      const started = open[slot]
-      if (started === undefined) {
-        open[slot] = [{ velocity: second, start: tick }]
+      const queue = open[slot]
+      const strike = { velocity: second, start: tick / ppq }
+      if (queue === undefined) {
+        open[slot] = { first: strike, last: strike }
       } else {
-        started.push({ velocity: second, start: tick })
+        queue.last.next = strike
+        queue.last = strike
       }
     } else if (kind === 0x80 || (kind === 0x90 && second === 0)) {
-      release(channel, first, tick)
+      release(channel, first)
     } else if (kind === 0xb0) {
-      track.ccs.push({ channel, cc: first, value: second, tick })
+      const beat = tick / ppq
+      track.ccs.push({ channel, cc: first, value: second, beat })
+      midi.lengthBeats = Math.max(midi.lengthBeats, beat)
     }
   }
 
   // a note never released ends with its track
-  open.forEach((started, slot) => {
+  open.forEach((_, slot) => {
     const channel = Math.floor(slot / 128) + 1
     const note = slot % 128
-    for (const each of started ?? []) {
-      track.notes.push({
-        channel,
-        note,
-        velocity: each.velocity,
-        start: each.start,
-        end: Math.max(tick, each.start),
-      })
-    }
+    while (open[slot]) release(channel, note)
   })
-  track.lastTick = Math.max(track.lastTick, tick)
-  return track
-}
-
-// Where the file's last note ends or last CC changes. A loop rather than
-// Math.max(...all), which runs out of stack on a big enough file.
-const lastBeat = (tracks: ImportedTrack[]) => {
-  let last = 0
-  for (const track of tracks) {
-    for (const note of track.notes) {
-      last = Math.max(last, note.end)
-    }
-    for (const cc of track.ccs) {
-      last = Math.max(last, cc.beat)
-    }
-  }
-  return last
+  // CCs are already in tick order. Notes were appended in release order.
+  track.notes.sort((a, b) => a.start - b.start || a.note - b.note)
+  midi.tracks.push(track)
 }
 
 /**
@@ -273,8 +253,13 @@ export const readMidiFile = (bytes: Uint8Array): MidiReadResult => {
     }
     const ppq = division
 
-    const raw: RawTrack[] = []
-    while (raw.length < count) {
+    const midi: ImportedMidi = {
+      tracks: [],
+      bpm: null,
+      timeSignature: null,
+      lengthBeats: 0,
+    }
+    while (midi.tracks.length < count) {
       const id = reader.text(4)
       const length = reader.word(4)
       const start = reader.at
@@ -284,36 +269,11 @@ export const readMidiFile = (bytes: Uint8Array): MidiReadResult => {
         // a reader of its own, so a track can't read into the next
         const track = new Reader(bytes, reader.at)
         track.at = start
-        raw.push(readTrack(track))
+        readTrack(track, ppq, midi)
       }
     }
 
-    const beats = (tick: number) => tick / ppq
-    const tracks: ImportedTrack[] = raw.map((track, index) => ({
-      index,
-      name: track.name,
-      notes: track.notes
-        .map((note) => ({
-          ...note,
-          start: beats(note.start),
-          end: beats(note.end),
-        }))
-        .sort((a, b) => a.start - b.start || a.note - b.note),
-      ccs: track.ccs
-        .map(({ tick, ...cc }) => ({ ...cc, beat: beats(tick) }))
-        .sort((a, b) => a.beat - b.beat),
-    }))
-    return {
-      ok: true,
-      midi: {
-        bpm: raw.find((track) => track.tempo !== null)?.tempo ?? null,
-        timeSignature:
-          raw.find((track) => track.timeSignature !== null)?.timeSignature ??
-          null,
-        tracks,
-        lengthBeats: lastBeat(tracks),
-      },
-    }
+    return { ok: true, midi }
   } catch (error) {
     return {
       ok: false,
