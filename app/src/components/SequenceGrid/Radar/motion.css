@@ -97,7 +97,9 @@
 .window-track [data-edge="start"]::before {left:100%}
 .window-track [data-edge="end"]::before {left:0}
 .window-track [data-edge]:focus-visible,.wheel-dots button:focus-visible {outline:2px solid var(--midiseq-step-ring);outline-offset:-2px}
-.wheel-pages {display:grid;grid-template-columns:2.1rem minmax(0,1fr) 2.1rem;align-items:center;column-gap:.5rem;width:100%}
+.wheel-pages {display:grid;grid-template-columns:2.1rem minmax(0,1fr) 2.1rem;align-items:center;column-gap:.5rem;width:100%;padding-top:.375rem}
+/* Bring the marks together while keeping separate 24px hit areas. */
+.wheel-stack:has(.wheel-dots) {--range-center:1rem}
 .wheel-stack {grid-column:2;display:flex;flex-direction:column;align-items:center;min-width:0}
 .midiseq .wheel-pages .ds-icon-button {
   border-radius:50%; width:2.1rem; height:2.1rem;
@@ -108,7 +110,7 @@
 .wheel-dots button {width:1.5rem;height:1.5rem;flex:none;display:grid;place-items:center;cursor:pointer}
 .wheel-dots button::before {
   content:"";display:block;width:.38rem;height:.38rem;border-radius:50%;
-  background:var(--midiseq-divider);
+  background:var(--midiseq-divider); translate:0 -.25rem;
 }
 .wheel-dots button:hover::before {background:var(--midiseq-fg)}
 .wheel-dots button[aria-current]::before {width:.55rem;height:.55rem;background:var(--radar-ink)}
@@ -117,15 +119,15 @@
   padding:0 1.75rem; display:flex; align-items:center;
 }
 .polar-navigation .window-range::before,.polar-navigation .window-range::after {
-  position:absolute; top:.75rem; translate:0 -50%; width:1.4rem; text-align:center;
+  position:absolute; top:var(--range-center,.75rem); translate:0 -50%; width:1.4rem; text-align:center;
   color:var(--midiseq-fg); font:600 .72rem var(--midiseq-mono-font);
   pointer-events:none;
 }
 .polar-navigation .window-range::before {content:attr(data-start); left:0}
 .polar-navigation .window-range::after {content:attr(data-end); right:0}
-.polar-navigation .window-track {position:absolute;inset-inline:1.75rem;top:.75rem;translate:0 -50%;height:.375rem}
-.polar-navigation .window-track [data-edge] {top:50%;margin-top:-.75rem;height:1.5rem;width:1.5rem}
-.polar-navigation .window-track [data-edge]::before {top:.34rem;height:.82rem;width:3px}
+.polar-navigation .window-track {position:absolute;inset-inline:1.75rem;top:var(--range-center,.75rem);translate:0 -50%;height:.375rem}
+.polar-navigation .window-track [data-edge] {top:50%;margin-top:calc(-1 * var(--range-center,.75rem));height:1.5rem;width:1.5rem}
+.polar-navigation .window-track [data-edge]::before {top:var(--range-center,.75rem);translate:0 -50%;height:.82rem;width:3px}
 .polar-navigation [data-edge]:is(:hover,:focus-visible)::before {background:var(--midiseq-fg)}
 @container (width < 25rem){
   .midiseq .radar-orbit .motion-pad .ds-step {--pad-inset:3px}
