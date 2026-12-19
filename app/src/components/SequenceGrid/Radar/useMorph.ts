@@ -118,7 +118,7 @@ export function useMorph(
   ) => {
     if (!canEdit()) return false
     const reason =
-      blocked(original[index], notes, locks) ??
+      blocked(original[index], notes, locks, patch.maxNotesPerStep) ??
       metric.blocked?.(contextFor(baseline, index, patch), notes, locks) ??
       null
     setMessage(reason)
@@ -139,7 +139,12 @@ export function useMorph(
     setMessage,
     toggleJump: () => setCompare(!compare),
     changeLocks: (next: Locks) => {
-      const reason = blocked(original[selected], steps[selected], next)
+      const reason = blocked(
+        original[selected],
+        steps[selected],
+        next,
+        patch.maxNotesPerStep,
+      )
       setMessage(reason)
       if (reason) return
       if (valid) setDraft({ ...draft, anchor: draft.notes })

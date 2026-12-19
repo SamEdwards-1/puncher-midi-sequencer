@@ -1,4 +1,4 @@
-import { NOTES_PER_STEP, type PatchJSON } from "@midiseq/core"
+import type { PatchJSON } from "@midiseq/core"
 import type { ComponentType } from "react"
 import type { LocalizationKey } from "../../../../localize/useLocalization"
 
@@ -80,11 +80,13 @@ export function blocked(
   original: Notes,
   notes: Notes,
   locks: Locks,
+  maxNotesPerStep: number,
 ): LocalizationKey | null {
   if (notes.some((n) => !Number.isInteger(n) || n < 0 || n > 127))
     return "wheel-bounds"
   if (new Set(notes).size !== notes.length) return "wheel-duplicate"
-  if (notes.length > Math.max(NOTES_PER_STEP, original.length))
+  // A lower playback limit must not truncate existing imported voicings.
+  if (notes.length > Math.max(maxNotesPerStep, original.length))
     return "wheel-limit"
   if (locks.bass && Math.min(...notes) !== Math.min(...original))
     return "wheel-bass-block"
@@ -143,7 +145,7 @@ export function buildModel(
       metric.candidates?.(ctx, locks) ?? [],
       (notes) => {
         if (
-          blocked(original[i], notes, locks) ||
+          blocked(original[i], notes, locks, patch.maxNotesPerStep) ||
           metric.blocked?.(ctx, notes, locks)
         )
           return null

@@ -29,3 +29,38 @@ it("ranks equal scores after filtering locked choices and distinguishes zero fro
     [60, 66],
   ])
 })
+
+it("rejects wheel candidates above the configured note limit without truncating imported notes", () => {
+  const metric: MetricDefinition = {
+    id: "fixture",
+    label: "morph-movement",
+    unit: "morph-movement",
+    explanation: "motion-gaps",
+    hint: "morph-voice",
+    score: ({ notes }) => Math.max(...notes),
+    candidates: ({ notes }) => [
+      [...notes, 72],
+      [...notes.slice(0, -1), 71],
+    ],
+    Detail: () => null,
+  }
+  const model = buildModel(
+    metric,
+    [
+      [60, 64],
+      [60, 64, 67],
+    ],
+    { ...createDefaultPatch(), maxNotesPerStep: 2 },
+    { bass: false, pitches: false },
+  )
+  expect(model.options.map((options) => options.map((o) => o.notes))).toEqual([
+    [
+      [60, 64],
+      [60, 71],
+    ],
+    [
+      [60, 64, 67],
+      [60, 64, 71],
+    ],
+  ])
+})

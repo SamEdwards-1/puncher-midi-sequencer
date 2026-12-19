@@ -48,6 +48,24 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("blocks roll additions at the configured note limit but lets imported extra notes move", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = {
+        ...setStepNotes(root.sequencerStore.patch, 0, [60, 64]),
+        maxNotesPerStep: 2,
+      }
+    })
+    showView("Voice leading")
+    key(67, " ")
+    expect(button("Apply to step")).toBeDisabled()
+    expect(screen.getByText("Move or remove a note first.")).toBeInTheDocument()
+    fireEvent.click(pad(1))
+    key(60, "ArrowUp")
+    choose("Apply to step")
+    expect(root.sequencerStore.patch.steps[1].notes).toEqual([45, 52, 55, 61])
+    expect(root.sequencerStore.patch.steps[0].notes).toEqual([60, 64])
+  })
   it("retains the custom stride through both partial pages, rewind and view changes", () => {
     const root = setup()
     act(() => {
