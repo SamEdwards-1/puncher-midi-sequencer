@@ -1,5 +1,13 @@
 # AGENTS.md
 
+## Screenshot theme
+
+Always render screenshots in a dark theme when available. Use
+`pnpm verify:shot --theme dark` or set the capture browser to dark mode.
+Verify the rendered theme before sharing. Use another theme when explicitly
+requested or needed for theme-specific checks. Keep dark as the primary
+image when showing multiple themes.
+
 ## Ending a task
 
 For a stable release, review changes since the last stable tag and set
