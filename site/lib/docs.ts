@@ -88,19 +88,28 @@ export const docs: Doc[] = readdirSync(contentDir)
   .sort((a, b) => a.order - b.order)
   .map(({ doc }) => doc)
 
+// Static builds read the same guides for metadata, navigation and content.
+// In development Markdown edits must be visible without restarting Next.
+const translations =
+  process.env.NODE_ENV === "production" ? new Map<string, Doc[]>() : null
+
 /**
  * The guides as a language has them (content/i18n/<language>/<slug>.md):
  * the English ones' slugs, order and section IDs, with any guide not yet
  * translated in English.
  */
 export const docsFor = (language: string): Doc[] => {
+  const cached = translations?.get(language)
+  if (cached) return cached
   const dir = join(translationsDir, language)
   if (language === "en" || !existsSync(dir)) return docs
-  return docs.map((doc) =>
+  const guides = docs.map((doc) =>
     existsSync(join(dir, `${doc.slug}.md`))
       ? parseDoc(`${doc.slug}.md`, dir).doc
       : doc,
   )
+  translations?.set(language, guides)
+  return guides
 }
 
 /** The languages with guides of their own, by their folders' names. */

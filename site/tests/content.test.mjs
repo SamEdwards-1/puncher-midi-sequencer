@@ -1,12 +1,11 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { runInNewContext } from "node:vm"
-import ts from "typescript"
-import { docs, docsFor, translatedLanguages } from "./load-docs.mjs"
+import { docs, docsFor, loadModule, translatedLanguages } from "./load-docs.mjs"
 
 test("a guide saved with Windows line endings keeps its screenshot, caption and body", (t) => {
   const root = mkdtempSync(join(tmpdir(), "puncher-guide-"))
@@ -64,28 +63,53 @@ test("guide references and screenshot files resolve", () => {
 // still lead somewhere.
 const LANGUAGES = ["fr", "ja", "sk", "zh-Hans", "ko", "th", "fa"]
 
-test("French, Japanese, Slovak and Simplified Chinese browser tags open their own guides", () => {
-  const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8")
-  const bootstrap = layout.match(/function setLanguage[\s\S]*?(?=\nconst languageScript)/)?.[0]
-  assert.ok(bootstrap, "language bootstrap exists")
-  const { outputText } = ts.transpileModule(bootstrap, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022 },
-  })
+test("production reuses translated guides while development picks up edits", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "puncher-translations-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const english = join(root, "content", "docs")
+  const french = join(root, "content", "i18n", "fr")
+  mkdirSync(english, { recursive: true })
+  mkdirSync(french, { recursive: true })
+  const guide = "---\ntitle: Steps\ndescription: Edit a step\ngroup: Sequencer\norder: 1\n---\n## Steps {#steps}\n"
+  writeFileSync(join(english, "steps.md"), guide + "English")
+  const loader = new URL("./load-docs.mjs", import.meta.url)
+  const script = `
+    import { writeFileSync } from "node:fs"
+    import { docsFor } from ${JSON.stringify(loader.href)}
+    const body = () => docsFor("fr")[0].sections[0].body
+    const before = body()
+    writeFileSync("content/i18n/fr/steps.md", ${JSON.stringify(guide)} + "Updated")
+    console.log(JSON.stringify([before, body()]))
+  `
+  for (const mode of ["development", "production"]) {
+    writeFileSync(join(french, "steps.md"), guide + "Original")
+    const result = execFileSync(process.execPath, ["--input-type=module", "--eval", script], {
+      cwd: root, encoding: "utf8", env: { ...process.env, NODE_ENV: mode },
+    })
+    assert.deepEqual(JSON.parse(result), ["Original", mode === "production" ? "Original" : "Updated"], mode)
+  }
+})
+
+test("the inline language script redirects to known translations and sets direction before paint", async () => {
+  const { languageScript } = await loadModule(new URL("../lib/languageScript.ts", import.meta.url))
+  const script = languageScript(
+    Object.fromEntries(LANGUAGES.map((language) => [language, language])),
+    docs.map(({ slug }) => slug),
+  )
   const run = (tag, chosen = null, path = "/docs/voices") => {
     const root = {}
     let redirect
-    runInNewContext(`${outputText}\nsetLanguage(segments, slugs)`, {
+    runInNewContext(script, {
       document: { documentElement: root },
       navigator: { language: tag },
       localStorage: { getItem: (key) => key === "puncher-docs-language" ? chosen : null },
       location: { pathname: path, search: "?from=help", hash: "#pattern-dots", replace: (url) => { redirect = url } },
-      segments: Object.fromEntries(LANGUAGES.map((language) => [language, language])),
-      slugs: docs.map(({ slug }) => slug),
     })
     return { root, redirect }
   }
   for (const [tag, language] of [
     ["fr-CA", "fr"], ["ja-JP", "ja"], ["sk-SK", "sk"],
+    ["fa-IR", "fa"], ["th-TH", "th"], ["ko-KR", "ko"],
     ["zh", "zh-Hans"], ["zh-CN", "zh-Hans"], ["zh-Hans-HK", "zh-Hans"],
   ]) {
     assert.equal(run(tag).redirect, `/${language}/docs/voices?from=help#pattern-dots`, tag)
@@ -93,17 +117,12 @@ test("French, Japanese, Slovak and Simplified Chinese browser tags open their ow
   for (const tag of ["zh-Hant", "zh-TW", "zh-HK", "zh-MO"]) assert.equal(run(tag).redirect, undefined, tag)
   assert.equal(run("ja-JP", "en").redirect, undefined, "explicit English beats the browser")
   assert.equal(run("en-US", "fr").redirect, "/fr/docs/voices?from=help#pattern-dots")
+  assert.deepEqual(run("en-US", null, "/fa/docs/voices").root, { lang: "fa", dir: "rtl" })
   assert.deepEqual(run("en-US", null, "/zh-Hans/docs/voices").root, { lang: "zh-Hans", dir: "ltr" })
 })
 
 test("every language has every guide, and nothing else", async () => {
-  const locale = async (language) => {
-    const source = readFileSync(new URL(`../locales/${language}.ts`, import.meta.url), "utf8")
-    const { outputText } = ts.transpileModule(source, {
-      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-    })
-    return (await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`)).default
-  }
+  const locale = async (language) => (await loadModule(new URL(`../locales/${language}.ts`, import.meta.url))).default
   const shape = (value) => typeof value === "object"
     ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, shape(value[key])]))
     : typeof value
