@@ -116,7 +116,7 @@ describe("Radar step view", () => {
     })
     const before = root.sequencerStore.patch
     showView("Voice leading")
-    const toggle = screen.getByRole("switch", { name: "Jump chords" })
+    const toggle = screen.getByRole("switch", { name: "Show jumps" })
     const link = () => document.querySelector('[data-jump-link="2-1"]')
     expect(link()).toBeNull()
     fireEvent.click(toggle)
@@ -124,7 +124,7 @@ describe("Radar step view", () => {
     showView("Grid")
     showView("Voice leading")
     expect(link()).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("switch", { name: "Jump chords" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Show jumps" }))
     expect(link()).toBeNull()
     expect(document.querySelector("[data-continuation]")).toBeInTheDocument()
     expect(root.sequencerStore.patch).toBe(before)
