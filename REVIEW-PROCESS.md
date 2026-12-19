@@ -8,13 +8,22 @@ This pilot supplements [AGENTS.md](AGENTS.md). Keep setup, checks, model choices
 and merge authority there. To pause the pilot, remove the single instruction
 linking here from AGENTS.md. Delete this file as well to retire it.
 
+Decide after two epics: keep the pilot if an audit found a defect the PR
+reviews missed, and note what each review cost.
+
+This file is deliberately not named `REVIEW.md`. Claude's code review reads a
+root file of that name as its rules for what to flag, and would take this
+process text as those rules.
+
 ## Before parallel work
 
 The orchestrator records the integration branch, dependencies, one writer per
-shared path and the handoff commit in the epic. Route changes to shared files
-through their owner. Use the Model and effort table in AGENTS.md. Size review
-work by the change being examined, even for a read-only audit. Keep the
-orchestrator's direct diff review for small changes covered by that table.
+shared path and the handoff commit (the commit the lanes branch from) in the
+epic. Route changes to shared files through their owner. Use the Model and
+effort table in AGENTS.md. Size review work by the change being examined,
+even for a read-only audit: an epic audit runs at the highest row among the
+epic's children. Keep the orchestrator's direct diff review for small changes
+covered by that table.
 
 ## Review a PR before integration
 
@@ -23,7 +32,9 @@ orchestrator's direct diff review for small changes covered by that table.
    SHAs. Run `git merge-base <target> <head>` and inspect
    `git diff <merge-base> <head>`, including deletions and tests. Check
    overlapping changes on the target since the fork.
-2. Match requirements to code and evidence. Trace callers and shared contracts.
+2. Match requirements to code and evidence. For feature and Rust rows of the
+   table, trace callers and shared contracts; review a logic bug fix from
+   the diff and the implementer's report.
    Independently exercise the riskiest boundary or failure case. Check for
    regressions, missing tests and changes outside the agreed scope. Record
    decisions on ambiguities.
@@ -37,7 +48,8 @@ orchestrator's direct diff review for small changes covered by that table.
 ## Audit an epic before promotion
 
 1. Use an auditor who did not implement the changes and a clean worktree at
-   the integrated head. Follow Setup in AGENTS.md. Repeat the diff and overlap
+   the integrated head. For an agent, that is a new session that starts from
+   the code and the issues and treats earlier reports as claims to check. Follow Setup in AGENTS.md. Repeat the diff and overlap
    checks against the intended destination, usually `main`.
 2. Reconcile the epic checklist with the code that landed. Trace each child
    through merges, squashes or nested branches. Inspect direct commits,
@@ -66,12 +78,16 @@ and the merge result. Recheck affected paths and workflows, widening to the
 whole audit if scope or shared contracts change. Say which evidence still holds.
 
 A verdict never authorizes a merge. The orchestrator verifies the actual
-candidate, required CI and full-suite checkpoint under AGENTS.md. CI's
+candidate, required CI and full-suite checkpoint under AGENTS.md. The full
+suite runs on the SHA the audit passed; a later commit needs the verdict
+refreshed and the suite rerun. CI's
 `pnpm --dir app test:ci` covers a subset of the app tests.
 
 ## Report templates
 
-Use commit links or unambiguous SHAs. Link evidence and keep summaries short.
+Post a PR review as a comment on the PR and an epic audit as a comment on the
+epic issue. Use commit links or unambiguous SHAs. Link evidence and keep
+summaries short.
 For a rehearsal, label the report as a trial and keep it local.
 
 ### PR review

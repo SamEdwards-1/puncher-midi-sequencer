@@ -21,7 +21,7 @@ Standing rules for every implementer or reviewer agent working in its own
 worktree ("lane"), so a brief only has to say the task, the base branch and
 the issue. The brief wins where it says otherwise.
 
-For parallel work, PR reviews and epic audits, follow [the review pilot](REVIEW.md).
+Reviewers, auditors and the orchestrator follow [the review pilot](REVIEW-PROCESS.md); implementers can skip it.
 
 **Setup**
 - Branch from the base the brief names (often `pattern-presets` for presets
