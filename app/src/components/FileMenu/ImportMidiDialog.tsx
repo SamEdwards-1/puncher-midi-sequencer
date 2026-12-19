@@ -24,6 +24,7 @@ import {
   ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -132,6 +133,88 @@ const parseBar = (text: string) => {
   return Number.isFinite(bar) ? bar : null
 }
 
+const trackViewport = "max-h-44 sm:max-h-[max(11rem,22dvh)] overflow-y-auto"
+const rowRem = 3.25
+const overscan = 4
+
+// Keep the ends and the focused checkbox's neighbours mounted so native
+// Tab and Shift+Tab work even after scrolling the focus out of view.
+const WindowedTracks: FC<{
+  count: number
+  render: (index: number) => ReactNode
+}> = ({ count, render }) => {
+  const viewport = useRef<HTMLDivElement>(null)
+  const [range, setRange] = useState({ start: 0, end: 12 })
+  const [focus, setFocus] = useState(0)
+  const measure = useCallback(() => {
+    const el = viewport.current
+    if (!el?.scrollHeight) return
+    const height = el.scrollHeight / count
+    const start = Math.max(0, Math.floor(el.scrollTop / height) - overscan)
+    const end = Math.min(
+      count,
+      Math.ceil((el.scrollTop + el.clientHeight) / height) + overscan,
+    )
+    setRange((old) =>
+      old.start === start && old.end === end ? old : { start, end },
+    )
+  }, [count])
+
+  useLayoutEffect(() => {
+    const el = viewport.current
+    if (!el) return
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [measure])
+
+  const rows = new Set([0, count - 1, focus])
+  if (focus > 0) rows.add(focus - 1)
+  if (focus + 1 < count) rows.add(focus + 1)
+  for (let i = range.start; i < range.end; i++) rows.add(i)
+
+  return (
+    <div ref={viewport} className={trackViewport} onScroll={measure}>
+      <ol
+        className="relative m-0 list-none p-0"
+        style={{ height: `${count * rowRem}rem` }}
+      >
+        {[...rows]
+          .sort((a, b) => a - b)
+          .map((index) => (
+            <li
+              key={index}
+              aria-posinset={index + 1}
+              aria-setsize={count}
+              className="absolute inset-x-0 [&_label]:grid [&_label]:grid-cols-[1rem_minmax(0,1fr)] [&_label]:gap-y-0 [&_.ds-checkbox]:row-span-2 [&_span[aria-hidden]]:truncate"
+              style={{ top: `${index * rowRem}rem`, height: `${rowRem}rem` }}
+              onFocus={() => setFocus(index)}
+              onKeyDownCapture={(event) => {
+                const next = {
+                  Home: 0,
+                  End: count - 1,
+                  ArrowUp: index - 1,
+                  ArrowDown: index + 1,
+                }[event.key]
+                if (next === undefined || next < 0 || next >= count) return
+                event.preventDefault()
+                viewport.current
+                  ?.querySelector<HTMLInputElement>(
+                    `[aria-posinset="${next + 1}"] input`,
+                  )
+                  ?.focus()
+              }}
+            >
+              {render(index)}
+            </li>
+          ))}
+      </ol>
+    </div>
+  )
+}
+
 // The file's parts to choose from. Kept apart, so dragging the range
 // doesn't draw them again.
 const Parts: FC<{
@@ -143,6 +226,40 @@ const Parts: FC<{
 }> = memo(({ sources, chosen, heard, onToggle, onAll }) => {
   const localized = useLocalization()
   const format = useFormat()
+  const windowed = sources.length > 64
+  const renderTrack = (index: number) => {
+    const source = sources[index]
+    const key = sourceKey(source)
+    const name =
+      source.name ||
+      format("sequencer-import-track", { track: source.track + 1 })
+    const label = `${name} · ${format("sequencer-channel-short", { channel: source.channel })}`
+    const note = [
+      format("sequencer-import-notes", { count: source.notes }),
+      `${noteNumberToName(source.low)}–${noteNumberToName(source.high)}`,
+      ...(source.channel === DRUM_CHANNEL
+        ? [localized["sequencer-import-drums"]]
+        : []),
+      ...(heard(source.channel)
+        ? []
+        : [localized["sequencer-import-filtered"]]),
+    ].join(" · ")
+    return (
+      <div
+        key={key}
+        title={windowed ? `${label} · ${note}` : undefined}
+        className="[&_svg]:text-[var(--source)]"
+        style={{ "--source": sourceColour(index) } as CSSProperties}
+      >
+        <Checkbox
+          label={windowed ? <span className="truncate">{label}</span> : label}
+          checked={chosen.has(key)}
+          note={note}
+          onChange={(on) => onToggle(key, on)}
+        />
+      </div>
+    )
+  }
   return (
     <Section
       label={localized["sequencer-import-parts"]}
@@ -176,31 +293,13 @@ const Parts: FC<{
       ) : (
         <fieldset
           aria-label={localized["sequencer-import-parts"]}
-          className="m-0 flex max-h-44 min-w-0 sm:max-h-[max(11rem,22dvh)] flex-col overflow-y-auto border-0 p-0"
+          className={`m-0 min-w-0 border-0 p-0 ${windowed ? "" : trackViewport}`}
         >
-          {sources.map((source, index) => (
-            <div
-              key={sourceKey(source)}
-              className="[&_svg]:text-[var(--source)]"
-              style={{ "--source": sourceColour(index) } as CSSProperties}
-            >
-              <Checkbox
-                label={`${source.name === "" ? format("sequencer-import-track", { track: source.track + 1 }) : source.name} · ${format("sequencer-channel-short", { channel: source.channel })}`}
-                checked={chosen.has(sourceKey(source))}
-                note={[
-                  format("sequencer-import-notes", { count: source.notes }),
-                  `${noteNumberToName(source.low)}–${noteNumberToName(source.high)}`,
-                  ...(source.channel === DRUM_CHANNEL
-                    ? [localized["sequencer-import-drums"]]
-                    : []),
-                  ...(heard(source.channel)
-                    ? []
-                    : [localized["sequencer-import-filtered"]]),
-                ].join(" · ")}
-                onChange={(on) => onToggle(sourceKey(source), on)}
-              />
-            </div>
-          ))}
+          {windowed ? (
+            <WindowedTracks count={sources.length} render={renderTrack} />
+          ) : (
+            sources.map((_, index) => renderTrack(index))
+          )}
         </fieldset>
       )}
     </Section>
@@ -394,9 +493,13 @@ export const ImportMidiDialog: FC<{
     [filter],
   )
 
+  const selectedSources = useMemo(
+    () => sources.filter((source) => chosen.has(sourceKey(source))),
+    [sources, chosen],
+  )
   const options: MidiImportOptions = useMemo(
     () => ({
-      sources: sources.filter((source) => chosen.has(sourceKey(source))),
+      sources: selectedSources,
       ccs: ccs.filter((each) => chosenCCs.has(ccKey(each)) && allowed(each)),
       filter,
       start: range.start,
@@ -412,9 +515,8 @@ export const ImportMidiDialog: FC<{
     [
       minVelocity,
       scale,
-      sources,
+      selectedSources,
       ccs,
-      chosen,
       chosenCCs,
       allowed,
       filter,

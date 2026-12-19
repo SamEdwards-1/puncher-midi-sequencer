@@ -138,6 +138,31 @@ beforeEach(() => {
 })
 
 describe("importing MIDI", () => {
+  it("can reach and toggle distant tracks without mounting every checkbox", async () => {
+    setup(
+      Array.from({ length: 300 }, (_, index) => ({
+        name: `Part ${index}`,
+        events: note(1, 60, 0, 1),
+      })),
+    )
+    await openImport()
+    const tracks = dialog().getByRole("group", { name: "Tracks" })
+    expect(tracks.querySelectorAll("input").length).toBeLessThan(50)
+    const first = box("Part 0 · ch 1")
+    first.focus()
+    await interact.keyDown(first, { key: "End" })
+    const last = box("Part 299 · ch 1")
+    expect(document.activeElement).toBe(last)
+    await interact.keyDown(last, { key: "ArrowUp" })
+    const previous = box("Part 298 · ch 1")
+    expect(document.activeElement).toBe(previous)
+    await interact.click(previous)
+    await interact.keyDown(previous, { key: "Home" })
+    expect(document.activeElement).toBe(box("Part 0 · ch 1"))
+    await interact.keyDown(box("Part 0 · ch 1"), { key: "End" })
+    expect((box("Part 298 · ch 1") as HTMLInputElement).checked).toBe(false)
+  })
+
   it("keeps planning feedback in the footer so pitch changes cannot add a row above the preview", async () => {
     setup()
     await openImport()
