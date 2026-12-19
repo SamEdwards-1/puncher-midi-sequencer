@@ -1,9 +1,11 @@
 // The English strings: the app's own, and the keys every other language
 // translates. A string may hold {placeholders} and plural choices; see
 // format.ts.
+import { wheelMessages } from "../components/SequenceGrid/Radar/shared/messages"
 import { midiSyncMessages } from "./midiSync"
 
 const en = {
+  ...wheelMessages("en"),
   ...midiSyncMessages("en"),
   "sequencer-dot-more-options": "More dot options and edits",
   "sequencer-voice-mute": "Mute",

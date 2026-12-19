@@ -1,8 +1,10 @@
+import { wheelMessages } from "../components/SequenceGrid/Radar/shared/messages"
 import type { Translation } from "./en"
 import { midiSyncMessages } from "./midiSync"
 
 // Slovak
 const sk: Translation = {
+  ...wheelMessages("sk"),
   ...midiSyncMessages("sk"),
   "sequencer-dot-more-options": "Ďalšie možnosti a úpravy bodu",
   "sequencer-voice-mute": "Stlmiť",

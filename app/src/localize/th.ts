@@ -1,8 +1,10 @@
+import { wheelMessages } from "../components/SequenceGrid/Radar/shared/messages"
 import type { Translation } from "./en"
 import { midiSyncMessages } from "./midiSync"
 
 // Thai
 const th: Translation = {
+  ...wheelMessages("th"),
   ...midiSyncMessages("th"),
   "sequencer-dot-more-options": "ตัวเลือกและการแก้ไขจุดเพิ่มเติม",
   "sequencer-voice-mute": "ปิดเสียง",

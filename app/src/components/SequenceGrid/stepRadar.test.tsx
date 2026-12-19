@@ -2,10 +2,17 @@ import { createDefaultPatch, setStepNotes } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { Provider } from "jotai"
 import { describe, expect, it, vi } from "vitest"
+import en from "../../localize/en"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
+import { tabs } from "./Radar/shared/tabs"
 
+const key = (n: number, key: string, shiftKey = false) =>
+  fireEvent.keyDown(
+    document.querySelector(`[data-roll-pitch="${n}"]`) as HTMLButtonElement,
+    { key, shiftKey },
+  )
 const setup = () => {
   const root = new RootStore({
     requestMIDIAccess: null,
@@ -41,6 +48,118 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("retains the custom stride through both partial pages, rewind and view changes", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = { ...root.sequencerStore.patch, size: 48 }
+    })
+    const patch = root.sequencerStore.patch
+    showView("Voice leading")
+    const edge = (name: string, key: string) =>
+      fireEvent.keyDown(screen.getByRole("slider", { name }), { key })
+    edge("Last displayed step", "PageUp")
+    edge("Last displayed step", "PageUp")
+    edge("Last displayed step", "PageUp")
+    edge("First displayed step", "PageUp")
+    for (let i = 0; i < 3; i++) edge("First displayed step", "ArrowRight")
+    const check = (a: number, b: number) => {
+      expect(pad(a - 1)).toBeInTheDocument()
+      expect(pad(b - 1)).toBeInTheDocument()
+      expect(document.querySelectorAll(".motion-pad")).toHaveLength(b - a + 1)
+    }
+    check(20, 28)
+    choose("Next page")
+    check(29, 37)
+    choose("Previous page")
+    check(20, 28)
+    choose("Steps 47–48")
+    check(47, 48)
+    choose("Rewind to beginning")
+    check(1, 1)
+    expect(pad(0)).toHaveAttribute("aria-pressed", "true")
+    showView("Grid")
+    showView("Voice leading")
+    choose("Next page")
+    check(2, 10)
+    fireEvent.keyDown(pad(1), { key: "ArrowLeft" })
+    expect(pad(0)).toHaveFocus()
+    expect(root.sequencerStore.patch).toBe(patch)
+  })
+  it("previews an off-page jump with a shorter chord and cancels before a single undoable apply", () => {
+    const root = setup()
+    act(() => {
+      const p = setStepNotes(root.sequencerStore.patch, 16, [60, 62, 64])
+      root.sequencerStore.patch = {
+        ...p,
+        steps: p.steps.map((s, i) =>
+          i === 1 ? { ...s, jump: { ...s.jump, dest: 16 } } : s,
+        ),
+      }
+    })
+    const before = root.sequencerStore.patch
+    fireEvent.click(pad(1))
+    showView("Voice leading")
+    fireEvent.click(screen.getByRole("button", { name: /Preview jump to 17/ }))
+    expect(
+      document.querySelector('.mini-ghost [data-ghost-pitch="62"]'),
+    ).toBeInTheDocument()
+    key(60, "Delete")
+    expect(button("Apply to step")).toBeEnabled()
+    expect(document.querySelector(".motion-route")).toHaveTextContent(/02.*17/)
+    const preview = vi.spyOn(root.player, "previewStep")
+    vi.useFakeTimers()
+    try {
+      choose("Play in context")
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(preview.mock.calls.map(([step]) => step)).toEqual([0, 1, 16])
+      expect(preview.mock.calls[1][1]?.steps[1].notes).toEqual([45, 52, 55])
+    } finally {
+      vi.useRealTimers()
+    }
+    showView("Intervals")
+    showView("Voice leading")
+    expect(button("Apply to step")).toBeDisabled()
+    expect(pad(1)).toHaveAttribute("aria-pressed", "true")
+    expect(root.sequencerStore.patch).toBe(before)
+    key(60, "Delete")
+    choose("Apply to step")
+    expect(root.sequencerStore.patch.steps[1].notes).toEqual([45, 52, 55])
+    act(() => root.history.undo())
+    expect(root.sequencerStore.patch).toEqual(before)
+  })
+  it("guards pitch locks, duplicates and the last note while retaining keyboard focus", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = setStepNotes(
+        root.sequencerStore.patch,
+        0,
+        [60, 61],
+      )
+    })
+    showView("Voice leading")
+    fireEvent.click(screen.getByLabelText("Keep bass"))
+    key(60, "ArrowDown")
+    expect(button("Apply to step")).toBeDisabled()
+    fireEvent.click(screen.getByLabelText("Keep bass"))
+    key(60, "ArrowUp")
+    expect(button("Apply to step")).toBeDisabled()
+    fireEvent.click(screen.getByLabelText("Keep pitch classes"))
+    key(61, "ArrowUp")
+    expect(button("Apply to step")).toBeDisabled()
+    key(61, "PageUp")
+    expect(document.querySelector('[data-roll-pitch="73"]')).toHaveFocus()
+    key(73, "ArrowDown", true)
+    expect(document.querySelector('[data-roll-pitch="72"]')).toHaveFocus()
+    key(72, "Escape")
+    expect(button("Apply to step")).toBeDisabled()
+    fireEvent.click(screen.getByLabelText("Keep pitch classes"))
+    key(61, "Delete")
+    key(60, "Delete")
+    choose("Apply to step")
+    expect(root.sequencerStore.patch.steps[0].notes).toEqual([])
+  })
   it("removes the Chords rail and its reserved space outside Grid", () => {
     setup()
     const rail = () => document.querySelector("[data-swatch-toggle]")
@@ -72,13 +191,13 @@ describe("Radar step view", () => {
     })
     showView("Voice leading")
     const panel = document.querySelector(".morph-panel") as HTMLElement
-    for (const selector of [".morph-pitches", ".morph-lattice"]) {
+    for (const selector of [".morph-pitches", ".mini-edit"]) {
       const warnings = within(
         panel.querySelector(selector) as HTMLElement,
       ).getAllByRole("img", { name: "Not in the scale" })
       expect(
         warnings.map((icon) => icon.closest(".text-error")?.textContent),
-      ).toEqual(["C#4", "D#4"])
+      ).toEqual(selector === ".mini-edit" ? ["D#4", "C#4"] : ["C#4", "D#4"])
     }
     expect(panel.querySelector("p.text-error")).toBeNull()
   })
@@ -155,7 +274,13 @@ describe("Radar step view", () => {
       within(row)
         .getAllByRole("tab")
         .map((t) => t.textContent),
-    ).toEqual(["Grid", "Pitch classes", "Intervals", "Voice leading"])
+    ).toEqual([
+      "Grid",
+      "Pitch classes",
+      "Intervals",
+      ...tabs.map((t) => en[t.label]),
+    ])
+    const last = en[tabs[tabs.length - 1].label]
     expect(screen.queryByRole("button", { name: "Radar" })).toBeNull()
     const check = (name: string) => {
       const tab = viewTab(name)
@@ -175,9 +300,9 @@ describe("Radar step view", () => {
     }
     check("Grid")
     for (const [key, name] of [
-      ["ArrowLeft", "Voice leading"],
+      ["ArrowLeft", last],
       ["ArrowRight", "Grid"],
-      ["End", "Voice leading"],
+      ["End", last],
       ["Home", "Grid"],
       ["ArrowRight", "Pitch classes"],
     ]) {
@@ -308,12 +433,12 @@ describe("Radar step view", () => {
     const before = root.sequencerStore.patch
     showView("Voice leading")
     choose("Tension")
-    choose("E4 → D#4 · Cm")
+    key(64, "ArrowDown")
     expect(root.sequencerStore.patch).toBe(before)
     expect(pad(0)).toHaveAccessibleName(/Cm$/)
-    choose("D#4 → E4 · C")
+    key(63, "ArrowUp")
     expect(button("Apply to step")).toBeDisabled()
-    choose("E4 → D#4 · Cm")
+    key(64, "ArrowDown")
     choose("Apply to step")
     expect(root.sequencerStore.patch.steps[0].notes).toEqual([60, 63, 67])
   })

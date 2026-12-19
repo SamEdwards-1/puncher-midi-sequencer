@@ -71,6 +71,7 @@ import {
 import { JumpCuePad } from "./JumpCuePad"
 import { PatchName } from "./PatchName"
 import { RadarContent, RadarView } from "./Radar/RadarView"
+import { wheelTab } from "./Radar/shared/tabs"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepAvatarIcon } from "./StepAvatarIcon"
@@ -388,6 +389,7 @@ export const SequenceGrid: FC<{
   const [preview, setPreview] = usePreviewOnClick()
   const [stepView, setStepView] = useAtom(stepViewAtom)
   const radar = stepView !== "grid"
+  const wheel = wheelTab(stepView)
   const panelId = useId()
   const [fifths, setFifths] = useAtom(fifthsAtom)
   // a step dragged out of the browser lands as its MIDI file
@@ -689,10 +691,13 @@ export const SequenceGrid: FC<{
   useLayoutEffect(() => {
     const to = pendingFocus.current
     if (to === null) return
-    pendingFocus.current = null
-    grid.current
-      ?.querySelector<HTMLElement>(`[data-step-index="${to}"]`)
-      ?.focus()
+    const target = grid.current?.querySelector<HTMLElement>(
+      `[data-step-index="${to}"]`,
+    )
+    if (target) {
+      pendingFocus.current = null
+      target.focus()
+    }
   })
 
   // where a right-click opened the menu of the steps selected
@@ -1008,9 +1013,7 @@ export const SequenceGrid: FC<{
   // which has no row. While the sequence plays it waits.
   const shownStep = Math.min(selected, last)
   const pageStep =
-    stepView === "motion" && rangeEnd !== null && grouped.has(rangeEnd)
-      ? rangeEnd
-      : shownStep
+    wheel && rangeEnd !== null && grouped.has(rangeEnd) ? rangeEnd : shownStep
   // < and > beside it select the step before or after, so the steps can be
   // gone through with the step editor hidden. They select only, as the
   // grid's arrow keys do: nothing sounds, and stopped, the record target
@@ -1303,13 +1306,15 @@ export const SequenceGrid: FC<{
           // stuck under the row
           style={{
             height: radar && !sharedHeight ? undefined : fullLayer,
+            // Long translations and stacked wheel details grow the page above the actions.
+            minHeight: wheel ? "max-content" : undefined,
             top: stuck ? rowHeight : 0,
           }}
         >
           <div
             ref={frame}
             data-grid-frame
-            data-shared-height={sharedHeight}
+            data-shared-height={sharedHeight && !wheel}
             // without Preflight, padding would add to the height it is given
             // it runs on into the actions and the step editor under it, and
             // draws no edge line even once they have gone under it: the
@@ -1320,7 +1325,8 @@ export const SequenceGrid: FC<{
                 marginRight: "var(--swatch-space)",
                 paddingTop: BREATHING,
                 ...(radar
-                  ? sharedHeight && {
+                  ? sharedHeight &&
+                    !wheel && {
                       height: fullLayer,
                       paddingBottom: BREATHING_BELOW,
                       "--view-body": `${fullLayer - GRID_BREATHING - GRID_BREATHING_BELOW}px`,
@@ -1401,6 +1407,8 @@ export const SequenceGrid: FC<{
             )}
             {radar ? (
               <RadarView
+                key={stepView}
+                marks={marks}
                 selected={shownStep}
                 pageStep={pageStep}
                 playing={playing}

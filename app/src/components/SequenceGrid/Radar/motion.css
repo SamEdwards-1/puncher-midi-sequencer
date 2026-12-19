@@ -8,23 +8,20 @@
   align-items: start;
   gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
 }
-.motion-orbit { grid-area: orbit; position: relative; width: min(100%, var(--wheel-size)); aspect-ratio: 1; justify-self: center; }
+.wheel-column { grid-area:orbit; width:min(100%,var(--wheel-size)); justify-self:center; align-self:center; }
+.motion-orbit { position:relative; width:100%; aspect-ratio:1; }
 .motion-detail { grid-area: detail; }
 .motion-detail summary { cursor: pointer; }
 .morph-panel { grid-area: edit; min-width: 0; }
 .morph-panel p { margin: 0; }
 .motion-tools { grid-area: tools; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--midiseq-space-group); }
 @container (width >= 61rem) {
-  .motion-radar {
-    grid-template-columns: var(--radar-columns);
-  }
-  .motion-orbit { max-width: var(--wheel-size); }
   .motion-tools, .morph-panel, .motion-detail { max-width: 27rem; }
   .motion-detail { justify-self: center; width: 100%; align-self: center; }
 }
 @container (width < 61rem) {
   .motion-radar {
-    grid-template-columns: minmax(0, 1fr) var(--wheel-size);
+    grid-template-columns: minmax(0, 1fr) min(55%,var(--wheel-size));
     grid-template-areas: "tools orbit" "edit orbit" "detail orbit";
     grid-template-rows: auto auto 1fr;
   }
@@ -48,10 +45,8 @@
 .motion-gap { stroke: var(--midiseq-fg); stroke-width: 2; }
 .motion-center { fill: var(--midiseq-background); stroke: var(--midiseq-fg); }
 .motion-total { fill: var(--midiseq-fg); font-size: 22px; font-weight: 700; }
-.motion-pad { position: absolute; transform: translate(-50%, -50%); width: min(15.6%, 5.5rem); }
-.motion-pad > * { width: 100%; min-height: 2.75rem; }
-.motion-pages { display: flex; align-items: center; gap: var(--midiseq-space-label); white-space: nowrap; }
-.motion-pages button:disabled { opacity: .4; }
+.motion-pad { position:absolute; width:14.75%; aspect-ratio:1.5; }
+.midiseq .radar-orbit .motion-pad .ds-step {width:100%;height:100%;min-height:0;display:flex;}
 .motion-route { font-size: .8rem; }
 .motion-summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-size: .8rem; }
 .motion-summary strong { font-size: 1rem; }
@@ -60,23 +55,12 @@
 .motion-rise, .motion-fall, .motion-hold { color: var(--midiseq-fg); }
 .motion-unavailable { font-size: .85rem; line-height: 1.6; }
 
-.motion-slope-scroll { max-height: 20rem; overflow-y: auto; }
+
 .morph-hit { position:absolute; transform:translate(-50%, -50%); width:max(4%, 18px); aspect-ratio:1; border-radius:50%; cursor:grab; touch-action:none; user-select:none; }
 .morph-hit:hover, .morph-hit:active { box-shadow:inset 0 0 0 1px var(--radar-ink); }
 .morph-hit:active { cursor: grabbing; }
 .morph-stop { fill: var(--midiseq-background); stroke: var(--radar-ink); stroke-width: 2; }
 .morph-pitches { word-spacing:.4em; min-height:1.3em; }
-.morph-lattice { display:grid; gap:.25rem; margin-top:.4rem; max-height:12rem; overflow:auto; }
-.morph-row { display:grid; grid-template-columns:minmax(0,1fr) 4.5rem minmax(0,1fr); align-items:center; }
-.morph-row > span { text-align:center; }
-.morph-row > span:nth-child(2) { display:flex; gap:.35rem; align-items:center; justify-content:center; font-weight:700; }
-.morph-row > span:nth-child(2)::before, .morph-row > span:nth-child(2)::after { content:""; height:1px; flex:1; background:var(--midiseq-fg); opacity:.45; }
-.morph-row button { justify-content:space-between; flex-wrap:wrap; padding-inline:.4rem; }
-.morph-row b { font-weight:500; }
-.morph-row button:focus-visible { outline-offset:-3px; }
-.morph-row button:first-child { flex-direction:row-reverse; }
-.morph-row button span { white-space:nowrap; }
-
 /* Only the plot enters on a page change. Pad targets and keyboard focus stay put. */
 @media (prefers-reduced-motion: no-preference) {
   .motion-chart {
@@ -98,3 +82,112 @@
   from { transform: scale(.92); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
+
+.wheel-locks .ds-checkbox-label {font-size: .8rem; gap:.4rem}
+.polar-navigation { display:flex; flex-direction:column; align-items:center; }
+.window-range { box-sizing:border-box; user-select:none; touch-action:none; cursor:pointer; }
+.window-track { position:relative; border-radius:999px; background:var(--midiseq-background-dark); box-shadow:0 0 0 1px var(--midiseq-divider); }
+
+.window-fill {position:absolute; inset-block:0; background:var(--midiseq-theme); cursor:grab}
+.window-fill:active {cursor:grabbing}
+.window-track i {position:absolute; inset-block:0; width:1px; background:var(--midiseq-fg); opacity:.24; pointer-events:none}
+.window-track [data-edge] {position:absolute; cursor:ew-resize; border-radius:.25rem}
+.window-track [data-edge="start"] {transform:translateX(-100%)}
+.window-track [data-edge]::before {position:absolute; content:""; background:var(--radar-ink); transform:translateX(-50%); border-radius:1rem}
+.window-track [data-edge="start"]::before {left:100%}
+.window-track [data-edge="end"]::before {left:0}
+.window-track [data-edge]:focus-visible,.wheel-dots button:focus-visible {outline:2px solid var(--midiseq-step-ring);outline-offset:-2px}
+.wheel-pages {display:flex;align-items:center;justify-content:center}
+.midiseq .wheel-pages .ds-icon-button {
+  border-radius:50%; width:2.1rem; height:2.1rem; position:absolute; top:50%; translate:0 -50%;
+  background:var(--midiseq-background-secondary); color:var(--midiseq-fg); pointer-events:auto;
+}
+.midiseq .wheel-pages .ds-icon-button:hover {background:var(--midiseq-theme);color:var(--midiseq-on-surface)}
+.wheel-prev {left:0}
+.wheel-next,.wheel-rewind {right:0}
+.wheel-dots {position:relative;display:flex;max-width:65%;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.wheel-dots button {width:1.5rem;height:1.5rem;flex:none;display:grid;place-items:center;cursor:pointer}
+.wheel-dots button::before {
+  content:"";display:block;width:.38rem;height:.38rem;border-radius:50%;
+  background:var(--midiseq-divider);
+}
+.wheel-dots button:hover::before {background:var(--midiseq-fg)}
+.wheel-dots button[aria-current]::before {width:.55rem;height:.55rem;background:var(--radar-ink)}
+.polar-navigation .window-range {
+  position:relative; width:min(100%,15.5rem); height:1.5rem;
+  padding:0 1.75rem; display:flex; align-items:center;
+}
+.polar-navigation .window-range::before,.polar-navigation .window-range::after {
+  position:absolute; width:1.4rem; text-align:center;
+  color:var(--midiseq-fg); font:600 .72rem var(--midiseq-mono-font);
+  pointer-events:none;
+}
+.polar-navigation .window-range::before {content:attr(data-start); left:0}
+.polar-navigation .window-range::after {content:attr(data-end); right:0}
+.polar-navigation .window-track {width:100%; height:.375rem}
+.polar-navigation .window-track [data-edge] {top:50%;margin-top:-.75rem;height:1.5rem;width:1.5rem}
+.polar-navigation .window-track [data-edge]::before {top:.34rem;height:.82rem;width:3px}
+.polar-navigation [data-edge]:is(:hover,:focus-visible)::before {background:var(--midiseq-fg)}
+.polar-navigation .wheel-pages {position:relative;bottom:auto;width:100%;height:2rem}
+@container (width < 25rem){
+  .midiseq .radar-orbit .motion-pad .ds-step {--pad-inset:3px}
+  .midiseq .radar-orbit .motion-pad .ds-step-label {--step-number-size: .6rem; line-height:1}
+  .midiseq .radar-orbit .motion-pad .radar-name {font-size:clamp(9px,150cqw / var(--name-length),11px)}
+  .midiseq .radar-orbit .motion-pad .ds-step-progress {height:1em; width:1em}
+
+}
+.mini-roll {
+  --columns:var(--key-width) minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr);
+  min-width:0; min-height:0; margin-top:.125rem; user-select:none;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+}
+.mini-ruler,.mini-grid {display:grid;grid-template-columns:var(--columns)}
+.mini-ruler {
+  background:var(--midiseq-ruler-background);color:var(--midiseq-ruler-label);align-items:center;
+  border-radius:4px 4px 0 0;text-align:center;font: .675rem var(--midiseq-mono-font);
+}
+.mini-ruler span,.mini-ruler strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-ruler strong {color:var(--midiseq-fg)}
+.mini-ruler button {font: 1rem var(--midiseq-font); color:var(--midiseq-fg);width:50%;height:24px;cursor:pointer}
+.mini-ruler button:disabled {opacity:.45;cursor:default}
+.mini-ruler button:hover:enabled {background:var(--midiseq-highlight)}
+.mini-scroll {height:210px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--midiseq-editor-background)}
+.mini-scroll::-webkit-scrollbar {display:none}
+.mini-edit .text-error {display:flex; align-items:center; color:inherit;gap:.2rem}
+.mini-pitch {padding-bottom:1px}
+.morph-panel .morph-pitches {display:flex;column-gap:12px;align-items:baseline;flex-wrap:wrap}
+.morph-panel {align-content:start; grid-template-columns:minmax(0,1fr)}
+.mini-grid {position:relative;isolation:isolate}
+.mini-lines {position:absolute;inset:0 0 0 var(--key-width);z-index:-1;pointer-events:none}
+.mini-lines div {height:var(--key-height)}
+.mini-lines div:nth-child(12n+8) {box-shadow:inset 0 -1px var(--midiseq-editor-grid)}
+.mini-ghost {position:relative;background:var(--midiseq-roll-band)}
+.mini-ghost i {position:absolute;left:1px;right:1px;border-radius:2px;opacity:.34}
+.mini-edit {box-shadow:inset 1px 0 var(--midiseq-editor-grid),inset -1px 0 var(--midiseq-editor-grid)}
+.midiseq .mini-edit button {
+  display:block; width:100%;height:var(--key-height);box-sizing:border-box;
+  padding:0 2px 1px; border:none; background:transparent; color:var(--midiseq-fg);
+  text-align:center; touch-action:none; cursor:crosshair;
+  font:500 clamp(9px,calc(var(--key-height) - 2px),12px)/1 var(--midiseq-mono-font);
+}
+.midiseq .mini-edit button[aria-pressed="true"] {cursor:ns-resize}
+.midiseq .mini-edit button:disabled {cursor:default}
+.midiseq .mini-edit button:hover:enabled {background:var(--midiseq-highlight)}
+.midiseq .mini-edit button:focus-visible {outline:1px solid var(--midiseq-step-ring);outline-offset:-1px}
+.mini-edit button > span {display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:2px;font-weight:600;pointer-events:none;color:#101217}
+.mini-roll output {font-size:.7rem;padding-top:.25rem;color:var(--midiseq-fg-secondary)}
+@container (width < 44rem) {
+  .mini-scroll {height:254px}
+  .mini-ruler button {height:32px}
+}
+
+/* Compact multiple arrivals without crowding out the step number. */
+.radar-orbit .ds-step-jump-destinations {min-width:0;overflow:hidden;justify-content:flex-start}
+.radar-orbit .ds-step-label {flex:none}
+.radar-orbit .ds-step-jump-destinations:has(.ds-step-jump-tag:nth-child(2)) svg {display:none}
+@container (width < 25rem){
+  .radar-orbit .ds-step:has(.ds-step-jump-source) .ds-step-jump-destinations svg {display:none}
+  .midiseq .radar-orbit .motion-pad .ds-step {gap:1px}
+}
+.wheel-compare {overflow-wrap:anywhere}
+.wheel-compare button {white-space:normal; height:auto; min-height:1.75rem}

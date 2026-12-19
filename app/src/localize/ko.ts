@@ -1,8 +1,10 @@
+import { wheelMessages } from "../components/SequenceGrid/Radar/shared/messages"
 import type { Translation } from "./en"
 import { midiSyncMessages } from "./midiSync"
 
 // Korean
 const ko: Translation = {
+  ...wheelMessages("ko"),
   ...midiSyncMessages("ko"),
   "sequencer-dot-more-options": "추가 점 옵션 및 편집",
   "sequencer-voice-mute": "뮤트",
