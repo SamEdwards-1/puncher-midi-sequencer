@@ -128,8 +128,8 @@ export const ContextAndMenuBar: Story = {
     const c = within(canvasElement)
     await userEvent.click(c.getByRole("button", { name: "Step actions" }))
     await expect(c.getByRole("menu", { name: "Step actions" })).toBeVisible()
-    await expect(c.getByRole("button", { name: "Paste step" })).toBeDisabled()
-    await userEvent.click(c.getByRole("button", { name: "Copy step" }))
+    await expect(c.getByRole("menuitem", { name: "Paste step" })).toBeDisabled()
+    await userEvent.click(c.getByRole("menuitem", { name: "Copy step" }))
     await expect(c.getByText("Copied step 4")).toBeVisible()
     await expect(c.queryByRole("menu")).not.toBeInTheDocument()
   },

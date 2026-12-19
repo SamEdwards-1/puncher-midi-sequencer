@@ -86,6 +86,7 @@ function ThemeLab({ initialTheme }: { initialTheme: string }) {
   }
   return (
     <StoryLayout
+      as="div"
       title="Make it your own."
       description="Start with Default Dark or Default Light. Tune every color independently, see it in a musical context, and take the result with you as CSS."
     >
