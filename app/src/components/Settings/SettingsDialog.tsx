@@ -34,6 +34,7 @@ import { cn } from "../ui/cn"
 import { Dialog } from "../ui/Dialog"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { LabeledToggle } from "../ui/Toggle"
 import { MIDISettings } from "./MIDISettings"
 import { SoundFontSettings } from "./SoundFontSettings"
 
@@ -169,12 +170,12 @@ const ThemeSettings: FC = () => {
       )}
       {mode !== "light" && picker("dark")}
       {mode !== "dark" && picker("light")}
-      <Checkbox
+      <LabeledToggle
         label={localized["sequencer-step-avatars"]}
         checked={avatars}
         onChange={setAvatars}
       />
-      <Checkbox
+      <LabeledToggle
         label={localized["sequencer-avatar-animate"]}
         checked={animate}
         disabled={!avatars}

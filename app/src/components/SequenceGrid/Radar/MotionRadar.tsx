@@ -1,8 +1,10 @@
 /** biome-ignore-all lint/suspicious/noArrayIndexKey: Grid slots and sorted voice ranks are stable identities, including repeated pitches. */
 
+import { atom, useAtom } from "jotai"
 import { ReactNode, useEffect, useRef } from "react"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
 import { Button } from "../../ui/Button"
+import { LabeledToggle } from "../../ui/Toggle"
 import { type Option } from "./morph"
 import { motionInto } from "./motion"
 import {
@@ -36,6 +38,7 @@ export type MotionRadarProps = {
   onSelect: (index: number) => void
 }
 
+const showJumpChordsAtom = atom(false)
 const stepNumber = (i: number) => String(i + 1).padStart(2, "0")
 export const MotionRadar = ({
   marks = [],
@@ -49,6 +52,7 @@ export const MotionRadar = ({
   onSelect,
 }: MotionRadarProps) => {
   const text = useLocalization()
+  const [showJumpChords, setShowJumpChords] = useAtom(showJumpChordsAtom)
   const format = useFormat()
   const range = useStepWindow(steps.length, pageStep, onSelect)
   const { start, end, index: page } = range
@@ -116,6 +120,12 @@ export const MotionRadar = ({
             ))}
           </fieldset>
         )}
+        <LabeledToggle
+          className="flex-row-reverse text-small"
+          label={text["wheel-jump-chords"]}
+          checked={showJumpChords}
+          onChange={setShowJumpChords}
+        />
       </div>
       <p className="sr-only">
         {text[metric.explanation]} {text["motion-grid-order"]}
@@ -139,7 +149,7 @@ export const MotionRadar = ({
             ))}
             <WheelLinks
               range={range}
-              marks={marks}
+              marks={showJumpChords ? marks : []}
               selected={selected}
               points={points}
               values={values}

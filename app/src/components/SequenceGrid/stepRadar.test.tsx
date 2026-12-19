@@ -103,6 +103,32 @@ describe("Radar step view", () => {
     expect(pad(0)).toHaveFocus()
     expect(root.sequencerStore.patch).toBe(patch)
   })
+  it("hides jump chords until switched on and keeps the continuation and rules intact", () => {
+    const root = setup()
+    act(() => {
+      const p = root.sequencerStore.patch
+      root.sequencerStore.patch = {
+        ...p,
+        steps: p.steps.map((s, i) =>
+          i === 1 ? { ...s, jump: { ...s.jump, dest: 0 } } : s,
+        ),
+      }
+    })
+    const before = root.sequencerStore.patch
+    showView("Voice leading")
+    const toggle = screen.getByRole("switch", { name: "Jump chords" })
+    const link = () => document.querySelector('[data-jump-link="2-1"]')
+    expect(link()).toBeNull()
+    fireEvent.click(toggle)
+    expect(link()).toBeInTheDocument()
+    showView("Grid")
+    showView("Voice leading")
+    expect(link()).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("switch", { name: "Jump chords" }))
+    expect(link()).toBeNull()
+    expect(document.querySelector("[data-continuation]")).toBeInTheDocument()
+    expect(root.sequencerStore.patch).toBe(before)
+  })
   it("previews an off-page jump with a shorter chord and cancels before a single undoable apply", () => {
     const root = setup()
     act(() => {

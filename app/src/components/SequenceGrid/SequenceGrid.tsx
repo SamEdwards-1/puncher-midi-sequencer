@@ -53,12 +53,11 @@ import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary, SUMMARY_ACTION } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
 import { IconButton } from "../ui/Button"
-import { Checkbox } from "../ui/Checkbox"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { ChevronLeftIcon, ChevronRightIcon, MusicNoteIcon } from "../ui/mdi"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
-import { Toggle } from "../ui/Toggle"
+import { LabeledToggle, Toggle } from "../ui/Toggle"
 import { Tooltip } from "../ui/Tooltip"
 import { useLongPress } from "../VoiceLanes/longPress"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
@@ -1487,37 +1486,31 @@ export const SequenceGrid: FC<{
                     }}
                   >
                     <SequenceScale />
-                    <div className="mt-group flex flex-col items-start @container">
+                    <div className="mt-group flex flex-col items-start gap-strip @container">
                       <Tooltip content={localized["sequencer-step-avatars"]}>
-                        <Checkbox
+                        <LabeledToggle
                           checked={avatars}
                           onChange={setAvatars}
-                          label={
-                            <>
-                              <span className="sr-only">
-                                {localized["sequencer-step-avatars"]}
-                              </span>
-                              <StepAvatarIcon />
-                            </>
-                          }
-                        />
+                          label={localized["sequencer-step-avatars"]}
+                        >
+                          <StepAvatarIcon />
+                        </LabeledToggle>
                       </Tooltip>
                       <Tooltip content={localized["sequencer-avatar-animate"]}>
-                        <Checkbox
+                        <LabeledToggle
+                          className="text-small"
                           checked={animate}
                           disabled={!avatars}
                           onChange={setAnimation}
-                          label={
-                            <>
-                              <span className="@[6rem]:hidden">
-                                <MusicNoteIcon size={16} />
-                              </span>
-                              <span className="sr-only @[6rem]:not-sr-only">
-                                {localized["sequencer-avatar-animate"]}
-                              </span>
-                            </>
-                          }
-                        />
+                          label={localized["sequencer-avatar-animate"]}
+                        >
+                          <span className="@[6rem]:hidden">
+                            <MusicNoteIcon size={16} />
+                          </span>
+                          <span className="hidden @[6rem]:inline">
+                            {localized["sequencer-avatar-animate"]}
+                          </span>
+                        </LabeledToggle>
                       </Tooltip>
                     </div>
                   </div>

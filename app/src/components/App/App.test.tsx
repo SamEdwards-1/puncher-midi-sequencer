@@ -56,7 +56,7 @@ describe("App", () => {
     localStorage.setItem("midiseq.tileSwatches", "false")
     render(<App rootStore={createStore()} />)
     const toggle = screen.getByRole("button", { name: "Chords" })
-    const avatars = screen.getByRole("checkbox", { name: "Step avatars" })
+    const avatars = screen.getByRole("switch", { name: "Step avatars" })
     expect(toggle.querySelector("svg")?.innerHTML).toBe(
       avatars.closest("label")?.querySelector("svg")?.innerHTML,
     )
@@ -80,7 +80,7 @@ describe("App", () => {
     if (toggle.getAttribute("aria-expanded") === "false")
       fireEvent.click(toggle)
     const pane = screen.getByRole("complementary", { name: "Chords" })
-    fireEvent.click(screen.getByRole("checkbox", { name: "Step avatars" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Step avatars" }))
     const groups = within(pane).getAllByRole("group")
     expect(groups.length).toBeGreaterThan(1)
     const colors = groups.map((group) => {
