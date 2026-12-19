@@ -1,54 +1,35 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { Accordion } from "../components/ui/Accordion"
+import { ExportMidiDialog } from "../components/FileMenu/ExportMidiDialog"
 import { Button } from "../components/ui/Button"
-import { Checkbox } from "../components/ui/Checkbox"
-import { Dialog } from "../components/ui/Dialog"
+import { patterned } from "./demoPattern"
+import { SequencerStoryScope } from "./SequencerStoryScope"
 import { StoryLayout } from "./StoryLayout"
 
 const meta = { title: "Patterns/Disclosure & dialogs" } satisfies Meta
 export default meta
-export const ExportSettings: StoryObj<typeof meta> = {
-  render: function Settings() {
-    const [dialog, setDialog] = useState(false)
-    const [advanced, setAdvanced] = useState(false)
-    const [clock, setClock] = useState(true)
-    return (
+
+function MidiExport({ step }: { step?: number }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <SequencerStoryScope patch={patterned}>
       <StoryLayout
-        title="Room for the details."
-        description="Disclosure keeps secondary settings nearby. Dialog and accordion colors inherit the surrounding theme scope."
+        title={step === undefined ? "Export sequence" : "Export step"}
+        description="Choose voices and controllers to include. Export downloads a MIDI file from the example patch."
       >
-        <Button primary onClick={() => setDialog(true)}>
+        <Button primary onClick={() => setOpen(true)}>
           Open export settings
         </Button>
-        {dialog && (
-          <Dialog
-            feature="midi_export"
-            title="Export MIDI"
-            closeLabel="Close"
-            onClose={() => setDialog(false)}
-            narrow
-          >
-            <div style={{ width: "100%" }}>
-              <p className="ds-muted">
-                A visual specimen of the app’s export controls.
-              </p>
-              <Accordion
-                label="Advanced settings"
-                summary="MIDI timing"
-                open={advanced}
-                onOpen={setAdvanced}
-              >
-                <Checkbox
-                  label="Include MIDI clock"
-                  checked={clock}
-                  onChange={setClock}
-                />
-              </Accordion>
-            </div>
-          </Dialog>
-        )}
       </StoryLayout>
-    )
-  },
+      {open && <ExportMidiDialog step={step} onClose={() => setOpen(false)} />}
+    </SequencerStoryScope>
+  )
+}
+
+export const ExportSettings: StoryObj<typeof meta> = {
+  render: () => <MidiExport />,
+}
+
+export const ExportStep: StoryObj<typeof meta> = {
+  render: () => <MidiExport step={0} />,
 }

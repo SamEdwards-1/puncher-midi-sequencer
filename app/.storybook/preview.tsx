@@ -3,6 +3,7 @@ import { presetById, themePresets } from "../src/design-system/presets"
 import { ThemeScope } from "../src/design-system/ThemeScope"
 import "../src/styles.css"
 import "../src/design-system/stories.css"
+import "./grid-preview.css"
 
 const preview: Preview = {
   globalTypes: {
@@ -32,7 +33,11 @@ const preview: Preview = {
           tokens={preset.tokens}
           colorScheme={preset.type}
           density={context.globals.density}
-          className="ds-story-root"
+          className={
+            context.parameters.workstation
+              ? "ds-story-root ds-fullscreen"
+              : "ds-story-root"
+          }
           style={
             context.viewMode === "docs" ? { minHeight: "auto" } : undefined
           }
@@ -47,7 +52,13 @@ const preview: Preview = {
     controls: { matchers: { color: /(color|background)$/i } },
     options: {
       storySort: {
-        order: ["Foundations", "Controls", "Sequencer", "Patterns"],
+        order: [
+          "Sequencer",
+          ["Workstation", "Step pad", "Pattern editor"],
+          "Foundations",
+          "Controls",
+          "Patterns",
+        ],
       },
     },
     docs: { toc: true },

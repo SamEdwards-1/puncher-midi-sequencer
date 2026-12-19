@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { patterned } from "./demoPattern"
 import { PianoRollPreview } from "./PianoRollPreview"
+import { SequencerStoryScope } from "./SequencerStoryScope"
 import { StoryLayout } from "./StoryLayout"
 
 const meta = {
@@ -9,14 +11,23 @@ const meta = {
   argTypes: {
     visibleBeats: { control: "select", options: [64, 16, 4, 1, 0.5] },
   },
-  render: (args) => (
-    <StoryLayout
-      title="Time, in readable groups."
-      description="Alternating column tint follows the production sequencer’s zoom rule: bars at a distance, beats and subdivisions up close. Resize the preview or change visible beats to see the grouping adapt. Notes default to 25% opacity; roll-note-opacity can override this independently of voice colors. The app’s roll draws every voice’s notes in full colour."
-    >
-      <PianoRollPreview {...args} />
-    </StoryLayout>
-  ),
+  render: ({ visibleBeats }) => {
+    const pace =
+      visibleBeats === 64 ? "16bar" : visibleBeats === 16 ? "4bar" : "1bar"
+    return (
+      <StoryLayout
+        title="Piano roll"
+        description="Drag the ruler to zoom or scroll. Select a voice to edit its velocities, or switch to a CC lane to draw a curve. Changing the step length resets the example."
+      >
+        <SequencerStoryScope
+          key={pace}
+          patch={(patch) => patterned({ ...patch, pace })}
+        >
+          <PianoRollPreview visibleBeats={visibleBeats} />
+        </SequencerStoryScope>
+      </StoryLayout>
+    )
+  },
 } satisfies Meta<typeof PianoRollPreview>
 export default meta
 type Story = StoryObj<typeof meta>

@@ -4,17 +4,26 @@ Run `pnpm storybook` from the repository root (port 6006). Run
 `pnpm build:storybook` to produce `app/storybook-static`. The app preview
 uses `pnpm --dir app dev` or the `midiseq-app` launch configuration.
 
+## Design reference
+
+Start with [Sequencer / Workstation / Grid](http://localhost:6006/?path=/story/sequencer-workstation--grid).
+It renders the app's `SequencerEditor` with its first-run patch. Switch
+themes in Storybook and resize the canvas to check the phone layout.
+The other Workstation stories open Pitch classes, Intervals, Voice leading
+and the chord progression dialog using the same buttons as the app.
+
+When changing a layout, use the component on the current branch as the
+reference. Keep the story responsible for example data and initial selection.
+Check the result against the running app at the same viewport width.
+Storybook skips startup, hardware MIDI access and patch autosave. The
+transport runs silently. Export buttons can still download files.
+
 ## Pattern editor
 
-The **Sequencer / Pattern editor** stories draw the production pattern
-editor, direction A ("Timeline") from the design canvas at
-<https://claude.ai/artifact/58AhBVY2qgieTgbJ4hXDLw>. One patch, with all
-four voices at four paces and lengths and their dots carrying every option,
-drives the voice lanes, the open voice, the timeline and the phone; each
-story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
-`patch` reworks the story's patch), and selects its dot through
-`useSetSelectedDot()`, as a click or a right-click does. Everything in it is
-spaced by the one scale under [Spacing](#spacing).
+The **Sequencer / Pattern editor** stories use the same four example voices
+as the theme studio. Each story has its own disposable RootStore and Jotai
+scope in `SequencerStoryScope`. The `patch` callback supplies example data
+and `SelectDot` selects a dot through the app's own view state.
 
 - **Dots** (story *Dot language*): every option on its own channel. Fill for
   on, a radial `divider` pip for off, a conic wedge for probability, 1.15× / 0.8× for
@@ -44,106 +53,21 @@ spaced by the one scale under [Spacing](#spacing).
   shows how many times the cycle plays in a step. These are `VoiceLanes` /
   `VoiceLane` (`components/VoiceLanes`), under the step editor and over the
   roll, with the patterns' import and export on the lanes' own header.
-- **Open voice** (*Open voice*): selecting a dot — a click, which switches
-  it too, or a right-click or a long-press, which don't — or a click on a
-  lane's name opens its voice into a bordered card, three rows on the lanes'
-  own columns (184 px name column · dots · 36 px margin). At the top the
-  voice: its name, mute and solo in the name column (mute is its Enable,
-  with Enable's gear), and from the dots' first column the `VoiceOptions`
-  strip: Pace (with its note), Rule, Length (a slider, its value in its
-  name), Transpose with its Scale fit, Velocity, and at the far end Channel
-  and Instrument with the sync-instruments and built-in-synth buttons. Then
-  numbered 36 px dots, the Pattern stepper at their head. Then the dot's options in the `DotOptions` strip, Dot n · of m
-  and its switch leading. Both strips use the production Toggle, ButtonGroup,
-  Stepper, Slider and `ComboBox` (so nothing needs a native select), every
-  setting a CC can drive with its gear (`Strip/Strip`); a voice's velocity and
-  a dot's accent and velocity have none. Each strip's far end goes behind ⋯
-  where the strip itself hasn't the room (measured, not the window): the
-  voice's settings one after another, the least used first (Channel,
-  Instrument, Velocity, Length, Transpose, Rule, Pace; `useStripFolds`),
-  into a panel of the same controls in the strip's order; the dot's copy,
-  paste, shift, swap, insert and reset edits into a menu; narrower still
-  the dot's strip wraps, the name first. A phone's sheet has the
-  edits as a grid. The other voices shrink to pip rows. The second click of
-  a double-click, which opening moved the card under, goes to the dot or to
-  nothing. A bare close × at the card's top-right corner, just inside its
-  ring; Escape closes it, and the arrow keys, Home and End move along its
-  dots. No option needs a right-click. The selected dot is view state,
-  `useSelectedDot()`. The story draws the card at the states board's three
-  widths: 1416 px with everything inline, 1100 px with Channel and
-  Instrument behind ⋯, and 560 px with only Pace and Rule beside ⋯.
-- **Sequence row** (*Sequence row*): the sequencer's settings, as a strip
-  between the top bar and the grid in the grid's column
-  (`SequenceRow/SequenceRow`), built from the dot strip's pieces
-  (`Strip/Strip`): a small name over each control, what is lit in the theme
-  colour. Its steps (Size, Pace with its note, Direction as six glyphs with
-  the chosen one named over them, Loop with a custom loop's end beside it),
-  Sync voices, Notes per step, then its pitch (the scale's tonic and name
-  joined with the detect wand, Transpose joined with Recording fit), with no
-  hairlines.
-  Where the strip itself hasn't the room they go behind ⋯ one after
-  another, the least used first (Sync voices, Notes per step, Transpose with
-  Recording fit, Loop, Direction, Pace, Scale, Size; `useStripFolds`, as the
-  voice strip does), so the row never wraps; ⋯ opens a small panel of the
-  same controls in the row's order, gears and all. While Audition step is
-  on, a copy of the selected step closes the row at its far right, after ⋯
-  (`data-strip-tail`): a press sounds it, as a click on it in the grid does,
-  and it waits while the sequence plays. The
-  scales found in the notes head the scale menu, each with a bar for how
-  well it fits. The story draws it at a wide grid column (1344 px), a 1440
-  px window's (1100 px, its ⋯ panel open) and a narrow one (520 px). In the
-  app it is stuck to the column's top, the grid shrinking under it as the
-  column scrolls; there is no title bar over the grid, and the patch's name
-  and Audition step sit on chips of the pane's ground in its top corners. With the
-  sequencer's settings over the grid and a voice's in its card, the editor
-  is the window's one column at every width (`SequencerEditor/layout.ts`);
-  a phone has the sequencer's settings and a voice's in sheets (see Phone).
-- **Timeline** (*Timeline*): `StepEditor` with its 40 px header (folded or
-  not is remembered), the notes and the jump, then the lanes, the lane tabs,
-  the CC tools and the ruler, and the roll, which takes all the remaining
-  height. The roll is the envelope editor (`StepEditor/EnvelopeEditor`,
-  `EnvelopeGraph`): the collapse-scale toggle in the ruler's corner over the
-  keys, and across the column's full width the keys at their own width, the
-  roll, and the 36 px axis, a modulated setting's longer value names reaching
-  left over the roll. It doesn't line up with the lanes' columns: the roll
-  has the width their header and margin would take. Every voice's notes are
-  in full colour; a selected dot rings the notes of the dots its holds and
-  ties join it to, and names the first
-  ("Dot 4 · E4 · 109"); the playing dot's note glows under the playhead. In
-  the app the grid starts no taller than leaves everything down to the roll,
-  at its 240 px, in view, and no shorter than its smallest; the roll then
-  grows to the window's bottom as the column scrolls. Once the grid is at its
-  smallest it goes up with the editors under the sequence row, so they are
-  never under it, until the lanes' header meets the row and the lanes and
-  the roll fill the view under it. Keys that don't fit at 12 px a row
-  scroll inside the roll while the values stay put.
-- **Phone** (*Phone / Step tab*, *Phone / Options sheet*, *Phone / Voice
-  sheet*, *Phone / Sequence sheet*): the one-column layout below 768 px
-  (`STEP_UNDER_GRID` in `SequencerEditor/layout.ts`) has Grid · Step tabs.
-  The Grid tab is the grid and its actions, under
-  `SequenceRow/SequenceSummary`: one 56 px line, all of it one target,
-  saying what the sequencer's settings are — size, the pace with its note,
-  the direction's glyph, the loop, the scale, the transpose — that opens the
-  Sequence sheet, the sequence row's controls as rows in its order and
-  groups (a custom loop's end in a row under it, the scales found in the
-  notes as chips under the scale, recording fit and notes per step as segmented
-  bars), gears and all. The Step tab is `StepEditor/PhoneStep`: the step editor folded,
-  with its menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`
-  (the open voice as 2 × 8 with 44 px targets, pip rows for the others), the
-  roll down to the window's bottom or, once a dot is selected, to the bar
-  naming it, and the sheet, `DotOptions` with `sheet`. The open voice's
-  head has its summary at a glance, then its settings button (sliders),
-  mute with the Enable's gear, and solo; the button opens the Voice sheet,
-  `VoiceOptions` with `sheet`: Pace, Pattern, Rule, Length (a slider across
-  the row, its value beside it), Transpose with its scale fit, Velocity,
-  Channel and Instrument with the sync and built-in synth buttons, gears
-  and all. All three sheets are `Sheet/Sheet`: rows 44 px tall, each its name
-  beside its control (`STRIP_SHEET` in `Strip/Strip`), a bare close × and
-  Done. A tap switches a dot and opens its voice on it; a press held on one opens its voice without
-  switching it; a finger drawn across a voice's dots paints them, opening
-  nothing; a note tapped in the roll flashes its dot. The
-  top bar keeps the logo's mark, one menu and the transport. The stories
-  frame the tab in a 390 × 780 screen that keeps the sheet inside it.
+- **Open voice** shows the same selected dot at three widths. Mute and solo
+  sit by the voice name. Enable controls whether the voice plays in the
+  patch. The wand opens Presets beside Pattern, Pace, Rule and Velocity.
+  Gate sets note duration. Transpose and its scale fit, Instrument and
+  Channel follow. `VoiceOptions` moves controls into More voice settings
+  according to the space left in the card.
+- **Sequence row** shows `SequenceRow` on its own. In Workstation, the grid
+  adds the chord progression button, step navigation and audition controls.
+- **Timeline** shows `StepEditor`, including note chips, the chord diagram,
+  jumps, voice lanes and the editable piano roll. Use the full workstation
+  to check how the grid, lanes and roll respond to scrolling.
+- **Phone** stories frame the production Step tab and sheets at 390 × 780.
+  Below 768 px the workstation switches to Grid and Step tabs. Use Grid to
+  open sequence settings or insert chords. Step holds the voice, dot and
+  preset sheets.
 
 ## Spacing
 
@@ -237,7 +161,6 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 | `step-selected`, `step-selected-label` | StepPad selection border and bold number; border defaults to `theme`. Unset, the number follows the fill (below), or `fg` on an empty step |
 | `step-playing`, `step-progress`, `step-label` | Playing fill, progress arc (the theme's darkest color, darkened to 3:1 against the accent where needed), and default number. Unset, every number on a fill is near-black or near-white by the fill's lightness, tinted with its hue, so no fill can hide it (`.ds-step` in components.css) |
 | `grid-dot` | The dot pattern behind the sequence grid |
-| `roll-note-opacity` | The Piano roll specimen's background notes; defaults to 0.25. The app's roll draws every note in full colour |
 | `voice-0` … `voice-3`, `voice-on-0` … `voice-on-3` | Each voice's colour (dots, VoiceBadge, piano-roll notes) and the text drawn on it (ratchet counts, note marks, voice numbers, voice-coloured buttons). A theme without `voice-on-N` keeps `on-surface` there. `voice` and `voice-on` are the locally resolved pair, set by `voiceStyle` |
 | `focus`, `radius`, `control-height`, `disabled-opacity` | Focus and supported component dimensions/states |
 | `font`, `mono-font` | Interface and musical-value typography. `font` leads with Geist Sans, the self-hosted variable UI font preloaded from the page's head (`assets/fonts/README.md`), with kerning, standard ligatures, contextual alternates and tabular numbers. `mono-font` keeps its own features |
@@ -250,8 +173,8 @@ component defaults. Default app colors and sizes are preserved.
 
 - **Foundations:** design language, all palette tokens, dark/light comparison,
   an inventory of the actual MDI and custom icons, and a theme lab with live
-  editing, CSS validation, reset and CSS download. Icons use currentColor,
-  with 12/16/20/24 px examples and labeled icon-button states.
+  editing, CSS validation, reset and CSS download. The icon inventory
+  follows the exports of `ui/mdi` and includes the custom step controls.
 - **Controls:** production button variants, steppers, sliders, selects, searchable
   combos, switches and checkboxes, with disabled, selected and invalid examples.
   **Controls / Inputs / Grouped steppers** shows the one stepper form in both
@@ -260,18 +183,9 @@ component defaults. Default app colors and sizes are preserved.
   or down, click to type/filter, or open the separate arrow. Velocity and
   modulation use the same Slider geometry; active modulation retains the
   envelope color. The slider catalog shows both idle and active states.
-- **Sequencer:** reusable StepPad / VoiceBadge and an interactive workstation
-  composition. The app grid uses StepPad in fluid mode, with its audio-clock
-  StepArc supplied through `playbackIndicator`. Grid selection, jumps, MIDI
-  drag, edit animations and responsive sizing stay in SequenceGrid. Voice tabs
-  use the centered VoiceNumber primitive; voice fields and envelope lanes share
-  its voice identity helper. The example transport
-  illustrates states with a silent looping progress arc; it does not sequence
-  notes, send MIDI or play audio.
-  The piano-roll specimen uses the production `bandBeats` and `rulerMarks`
-  helpers, regroups on zoom and resize, and overlays `roll-band` below the
-  notes on both light and dark key lanes. Zoom examples span 16 bars to half
-  a beat; a dedicated Piano roll story exposes the visible span as a control.
+- **Sequencer** includes the live workstation and individual StepPad states.
+  The grid uses fluid pads with the player-driven `StepArc`. The piano roll
+  uses `EnvelopeEditor` with a choice of step lengths and ruler zooms.
 - **Piano roll envelope editor:** the production editor with separate Velocity,
   CC Ramps and CC Steps stories. Real lane tabs, lollipops, point editing,
   drawing, erasing, snapping, ruler zoom, note/value labels and CC context menus.
@@ -281,7 +195,7 @@ component defaults. Default app colors and sizes are preserved.
   with its options strip, the sequence row at three widths, timeline (step editor, lanes, roll) and phone Step
   tab with its options and voice sheets; see [Pattern editor](#pattern-editor). The open
   voice and the sheets check themselves in the Interactions panel.
-- **Patterns:** the production dialog and accordion, context/menu-bar actions,
+- **Patterns:** MIDI export for a sequence or a single step, context/menu-bar actions,
   the working modulation popover, and themed hover/focus tooltips. Menus and
   popovers inherit `background-secondary`, `popup-border`, `fg` and `shadow`.
   Compact app transport controls use Tooltip for their accessible context.
@@ -329,8 +243,8 @@ revolution represents one step duration. The app's `StepArc` reads the audio
 playhead every frame, repeats during Hold, freezes on pause and disappears
 when playback/audition ends. Its clock behavior is unchanged.
 
-The catalog loops the same graphic with `durationMs` (default 2000); the
-workstation uses four beats at the chosen BPM. Pass `progress` from 0 to 1 for
+The standalone pad loops the same graphic with `durationMs` (default 2000).
+The workstation follows the player clock. Pass `progress` from 0 to 1 for
 externally controlled or frozen progress instead. The **Progress** story
 exposes this control. Reduced motion freezes automatic catalog animation.
 
@@ -340,4 +254,17 @@ stories include browser interaction checks in Storybook's Interactions panel.
 
 The app grid breathes the spacing scale's grid step, 42 px, above and below its steps, and the steps are 6 px apart (see [Spacing](#spacing)); the steps stay golden rectangles as the grid shrinks on scroll.
 
-The scrollable app grid stops at 85px-wide steps (about 53px tall). The grid keeps its original rows and columns at every viewport width. Side padding is at least step width divided by phi. The shell is one column at every width from 768px, the sequencer's settings in a row over the grid and a voice's in its card among the lanes; a phone has tabs.
+### Proposed grid layouts
+
+Use **Workstation / Grid · 64 steps** to check all eight columns.
+These two Storybook-only changes live in `.storybook/grid-preview.css`.
+Track the app implementation in [#615](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/615)
+and [#616](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/616).
+Remove the corresponding preview styles when each change ships.
+
+The grid gives up side padding before shrinking below 85 px on desktop or 44 px on
+phones. Scale names stay on one line and can move below the keys. Phones
+keep at least 8 px around the grid for the focus ring and 24 px of row
+height for the numbers. Below 768 px the grid and step editor have separate
+tabs. The Chords swatch panel is desktop only. The phone's sequence summary
+still offers Insert chord progression.

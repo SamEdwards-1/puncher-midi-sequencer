@@ -1,0 +1,71 @@
+/* Storybook-only proposals. Remove each section when its app ticket lands.
+   The editor, grid and pads are the production components. !important only
+   overrides geometry that SequenceGrid currently writes inline. */
+
+/* #615 — give the phone grid the width of the Chords rail. Match the
+   editor's actual phone layout, including the framed phone stories. */
+.ds-story-root [data-grid-scroller]:has(> .step-view-mobile) {
+  --swatch-space: 0px !important;
+
+  & [data-grid-frame] > aside { display: none; }
+
+  & > :has(> [data-grid-frame] > [role="tabpanel"] > .ds-step),
+  & [data-grid-frame]:has(> [role="tabpanel"] > .ds-step) {
+    height: auto !important;
+  }
+
+  & [data-grid-frame]:has(> [role="tabpanel"] > .ds-step) {
+    min-width: 0 !important;
+    padding-inline: 8px !important;
+
+    & > [role="tabpanel"] {
+      max-width: 100%;
+      min-width: 0;
+      height: auto !important;
+      container-type: inline-size;
+    }
+    & .ds-step { min-height: 24px; }
+  }
+}
+
+/* Seven or eight columns on narrow phones need tighter number insets. */
+@container (max-width: 26rem) {
+  .ds-story-root .step-view-mobile ~ * [role="tabpanel"]:has(> [data-step-index="36"]) {
+    & .ds-step { --step-number-size: 0.75rem; }
+    & .ds-step-label { top: calc(50% - 0.5cap); left: 4px; }
+    & .ds-step-jump-source { top: 2px; }
+    & .ds-step-notes { left: auto; right: 2px; bottom: 2px; }
+  }
+}
+
+/* #616 — center the pads when possible. Reserve a column for scales and
+   a focus ring on the opposite side before shrinking the grid. */
+.ds-story-root [data-grid-frame]:has(> .step-view-heading):has(> [role="tabpanel"] > .ds-step) {
+  display: grid;
+  grid-template-columns: minmax(176px, 1fr) minmax(0, max-content) minmax(8px, 1fr);
+  min-width: 0 !important;
+  padding-inline: 0 !important;
+
+  & > [role="tabpanel"] {
+    grid-area: 1 / 2;
+    min-width: 0;
+    max-width: 100%;
+    height: auto !important;
+  }
+
+  & > [role="tabpanel"] + div {
+    position: static;
+    grid-area: 1 / 1;
+    align-self: start;
+    min-width: 0;
+    margin-inline: 26px 8px;
+  }
+
+  & div:has(> [data-scale-guesses]) { flex-wrap: wrap; }
+  & [data-scale-guesses] {
+    flex-basis: min-content;
+    max-width: min(100%, 11.25rem);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}

@@ -146,10 +146,9 @@ export const States: Story = {
         <h2>Progress, focus and annotations</h2>
         <p>
           The preview arc repeats every two seconds without audio. The
-          workstation follows its BPM at four beats per step. In the app, the
-          audio playhead drives the arc; Hold repeats it, pause freezes it, and
-          stop removes it. Reduced motion stops the catalog’s automatic
-          animation.
+          workstation uses the player clock and the current step pace. Hold
+          repeats the arc, pause freezes it, and stop removes it. Reduced motion
+          stops the catalog’s automatic animation.
         </p>
         <p>
           Keyboard focus adds a 3px outline with a 150ms CSS transition. Colored
@@ -187,7 +186,19 @@ export const JumpIndicators: Story = {
         </div>
         <div className="ds-card">
           <StepPad step={4} jumpDestination={[1, 4, 6]} />
-          <h2>Two jumps lead here</h2>
+          <h2>Three jumps lead here</h2>
+        </div>
+        <div className="ds-card">
+          <StepPad step={6} jumpSource={2} jumpSourcePhase="pending" playing />
+          <h2>Jump pending</h2>
+        </div>
+        <div className="ds-card">
+          <StepPad
+            step={7}
+            jumpDestination={2}
+            jumpDestinationPhases={["landed"]}
+          />
+          <h2>Jump landed</h2>
         </div>
         <div className="ds-card">
           <StepPad step={5} state="rest" autoRest hasNotes={false} />
@@ -197,26 +208,19 @@ export const JumpIndicators: Story = {
     </StoryLayout>
   ),
 }
+// Keep the original deep link and transport interaction in the pad catalog.
 export const Workstation: Story = {
-  render: () => (
-    <StoryLayout
-      title="In the sequencer."
-      description="A composition of production controls and new musical primitives. Select steps, change tempo and adjust voice settings to explore the system."
-    >
-      <div className="ds-card">
-        <SequencerDemo />
-      </div>
-    </StoryLayout>
-  ),
+  parameters: { workstation: true, controls: { disable: true } },
+  render: () => <SequencerDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const step = canvas.getByRole("button", { name: /^Step 5,/ })
+    const step = await canvas.findByRole("button", { name: /^Step 05,/ })
     await userEvent.click(step)
     await expect(step).toHaveAttribute("aria-pressed", "true")
     await userEvent.click(canvas.getByRole("button", { name: "Play" }))
-    await expect(canvas.getByRole("button", { name: "Pause" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    )
+    await expect(
+      await canvas.findByRole("button", { name: "Pause" }),
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Stop" }))
   },
 }
