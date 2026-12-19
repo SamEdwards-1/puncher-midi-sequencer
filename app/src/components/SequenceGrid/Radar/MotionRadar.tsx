@@ -11,7 +11,7 @@ import {
   type Mark,
   type VisibleRange,
 } from "./shared/metrics"
-import { StepWindow, useStepWindow, WheelPages } from "./shared/StepWindow"
+import { useStepWindow, WheelPages } from "./shared/StepWindow"
 import {
   position,
   ringSpacing,
@@ -322,7 +322,6 @@ export const MotionRadar = ({
           })}
         </div>
         <div className="polar-navigation">
-          <StepWindow range={range} />
           <WheelPages range={range} />
         </div>
       </div>

@@ -52,12 +52,11 @@ export function useStepWindow(
   return { total, start, end, index, groups, update, go }
 }
 
-export function StepWindow({ range }: { range: Range }) {
+function StepWindow({ range }: { range: Range }) {
   const text = useLocalization()
   const { total, start, end, update } = range
   const track = useRef<HTMLDivElement>(null)
   const grab = useRef<Drag | null>(null)
-  if (total < 2) return null
   const percent = (n: number) => (100 * n) / total + "%"
   const left = percent(start),
     right = percent(end + 1)
@@ -183,7 +182,8 @@ export function WheelPages({ range }: { range: Range }) {
     if (el && dot)
       el.scrollLeft = dot.offsetLeft - (el.clientWidth - dot.offsetWidth) / 2
   }, [index])
-  if (groups.length < 2) return null
+  if (range.total < 2) return null
+  const paged = groups.length > 1
   const label = (g: { start: number; end: number }) =>
     format("wheel-steps", { start: g.start + 1, end: g.end + 1 })
   return (
@@ -198,48 +198,56 @@ export function WheelPages({ range }: { range: Range }) {
           <ChevronLeftIcon size={22} />
         </IconButton>
       )}
-      <div className="wheel-dots" ref={strip}>
-        {groups.map((g, i) => (
-          <button
-            key={i}
-            type="button"
-            title={label(g)}
-            aria-label={label(g)}
-            aria-current={index === i ? "page" : undefined}
-            onClick={() => go(i)}
-          />
-        ))}
+      <div className="wheel-stack">
+        <StepWindow range={range} />
+        {paged && (
+          <div className="wheel-dots" ref={strip}>
+            {groups.map((g, i) => (
+              <button
+                key={i}
+                type="button"
+                title={label(g)}
+                aria-label={label(g)}
+                aria-current={index === i ? "page" : undefined}
+                onClick={() => go(i)}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      {index + 1 < groups.length ? (
-        <IconButton
-          className="wheel-next"
-          aria-label={text["motion-next-page"]}
-          title={label(groups[index + 1])}
-          onClick={() => go(index + 1)}
-        >
-          <ChevronRightIcon size={22} />
-        </IconButton>
-      ) : (
-        <IconButton
-          className="wheel-rewind"
-          aria-label={text["wheel-rewind"]}
-          title={text["wheel-rewind"]}
-          onClick={() => go(0)}
-        >
-          <svg
-            aria-hidden="true"
-            width={22}
-            height={22}
-            viewBox="0 0 24 24"
-            fill="currentColor"
+      {paged &&
+        (index + 1 < groups.length ? (
+          <IconButton
+            className="wheel-next"
+            aria-label={text["motion-next-page"]}
+            title={label(groups[index + 1])}
+            onClick={() => go(index + 1)}
           >
-            <path d="M5 5h2v14H5zm13 0v14L8 12z" />
-          </svg>
-        </IconButton>
+            <ChevronRightIcon size={22} />
+          </IconButton>
+        ) : (
+          <IconButton
+            className="wheel-rewind"
+            aria-label={text["wheel-rewind"]}
+            title={text["wheel-rewind"]}
+            onClick={() => go(0)}
+          >
+            <svg
+              aria-hidden="true"
+              width={22}
+              height={22}
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path d="M5 5h2v14H5zm13 0v14L8 12z" />
+            </svg>
+          </IconButton>
+        ))}
+      {paged && (
+        <span className="sr-only" aria-live="polite">
+          {format("motion-page", { page: index + 1, count: groups.length })}
+        </span>
       )}
-      <span className="sr-only" aria-live="polite">
-        {format("motion-page", { page: index + 1, count: groups.length })}
-      </span>
     </nav>
   )
 }
