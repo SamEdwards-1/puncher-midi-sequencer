@@ -1,0 +1,26 @@
+.harmony-detail { line-height: 1.6; font-size: .82rem; overflow-wrap: anywhere; }
+.harmony-guide { margin-bottom: 1rem; }
+.harmony-guide p, .harmony-card p { margin: .65rem 0; }
+.harmony-card { width: 100%; box-sizing: border-box; }
+.harmony-card h3 { font-size: 1rem; margin: 0 0 .75rem; }
+.harmony-cues { padding: 0; margin: 0; list-style: none; }
+.harmony-cues li { display: flex; justify-content: space-between; gap: .8rem; padding: .7rem 0; border-bottom: 1px solid var(--midiseq-divider); }
+.harmony-cues li[data-active="true"] { font-weight: 700; }
+.harmony-ruler { padding: 1rem .5rem 0; }
+.harmony-ruler-track { position: relative; height: .4rem; border: 1px solid var(--midiseq-fg); }
+.harmony-ruler-track > span { position: absolute; top: -.65rem; transform: translateX(-50%); }
+.harmony-ruler-labels { display: flex; justify-content: space-between; gap: .5rem; }
+.harmony-ruler .harmony-ruler-labels { position: relative; }
+.harmony-ruler .harmony-ruler-labels > :nth-child(2) { position: absolute; left: 54.545%; transform: translateX(-50%); }
+.harmony-fifths { padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.harmony-fifths li { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--midiseq-divider); border-radius: .25rem; padding: .3rem; }
+.harmony-fifths li[data-active="true"] { border-color: var(--midiseq-fg); border-width: 2px; padding: calc(.3rem - 1px); }
+.harmony-keyboard { position: relative; display: flex; height: 6rem; margin: 1rem 0; direction: ltr; }
+.harmony-keyboard > div { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; min-width: 0; border: 1px solid var(--midiseq-fg); padding-block: .2rem; font-size: .65rem; }
+.harmony-keyboard [data-black="false"] { position: relative; }
+.harmony-keyboard > div > span:first-child { position: absolute; bottom: 1.4rem; }
+.harmony-keyboard > div > span:last-child { position: absolute; bottom: .25rem; }
+.harmony-keyboard [data-in-scale="true"] > span:last-child { text-decoration: underline; text-underline-offset: 2px; }
+.harmony-keyboard [data-black="true"] { position: absolute; top: 0; box-sizing: border-box; width: 8.6%; height: 65%; background: var(--midiseq-background-dark); border-bottom-width: 4px; z-index: 1; }
+.harmony-keyboard [data-present="true"] { font-weight: 800; outline: 2px solid var(--midiseq-fg); outline-offset: -4px; }
+.harmony-keyboard [data-outside="true"] { outline-style: dashed; }
