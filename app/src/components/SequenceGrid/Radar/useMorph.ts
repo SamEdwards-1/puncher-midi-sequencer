@@ -4,9 +4,18 @@ import { useEffect, useLayoutEffect, useMemo, useState } from "react"
 import { usePatchEditor } from "../../../actions/patch"
 import { voicingPreviewAtom } from "../../../hooks/useSequencerView"
 import { useStores } from "../../../hooks/useStores"
-import { Metric, measure, morphOptions, Option } from "./morph"
+import type { LocalizationKey } from "../../../localize/useLocalization"
+import {
+  blocked,
+  buildModel,
+  contextFor,
+  type Locks,
+  type Option,
+  type WheelTab,
+} from "./shared/metrics"
+import { movement } from "./voiceLeading"
 
-const metricAtom = atom<Metric>("movement")
+const metricAtom = atom<Record<string, string>>({})
 
 type Draft = {
   patch: PatchJSON
@@ -18,14 +27,21 @@ type Draft = {
 export function useMorph(
   patch: PatchJSON,
   selected: number,
-  visible: boolean,
+  tab: WheelTab | undefined,
   busy: boolean,
 ) {
-  const [metric, setMetric] = useAtom(metricAtom)
+  const [memory, setMemory] = useAtom(metricAtom)
+  const metric =
+    tab?.metrics.find((m) => m.id === memory[tab.id]) ??
+    tab?.metrics[0] ??
+    movement
+  const [locks, setLocks] = useState<Locks>({ bass: false, pitches: false })
+  const [compare, setCompare] = useState(false)
+  const [draftMessage, setMessage] = useState<LocalizationKey | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const { replaceStepNotes } = usePatchEditor()
   const { player, recorder, sequencerStore } = useStores()
-  const active = visible && !busy
+  const active = !!tab && !busy && patch.steps[selected].state === "normal"
   const valid = active && draft?.index === selected && draft.patch === patch
   useEffect(() => {
     if (draft && !valid) setDraft(null)
@@ -33,12 +49,20 @@ export function useMorph(
   useEffect(() => {
     if (!valid) return
     const cancel = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDraft(null)
+      if (event.key === "Escape") {
+        setDraft(null)
+        setMessage(null)
+      }
     }
     window.addEventListener("keydown", cancel)
     return () => window.removeEventListener("keydown", cancel)
   }, [valid])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A different step or rule ends the route preview.
+  useEffect(() => {
+    setCompare(false)
+    setMessage(null)
+  }, [selected, patch])
   const original = useMemo(
     () =>
       patch.steps
@@ -54,28 +78,13 @@ export function useMorph(
         : original.map((notes, i) => (i === selected ? anchor : notes)),
     [original, selected, anchor],
   )
-  const model = useMemo(() => {
-    if (!visible) return { options: [], ring: 1 }
-    const options = baseline.map((notes, i) => {
-      // The sole step is its own predecessor, so movement is always zero.
-      if (baseline.length === 1 && metric === "movement") return []
-      const previous = baseline[(i + baseline.length - 1) % baseline.length]
-      return morphOptions(previous, notes, metric)
-    })
-    // Keep scale fixed through the gesture. A new voicing changes the
-    // comparison into the following step, even across a page or loop edge.
-    let maximum = 0
-    options.forEach((choices, i) => {
-      const next = baseline[(i + 1) % baseline.length]
-      for (const option of choices) {
-        maximum = Math.max(maximum, option.value)
-        if (metric === "movement")
-          maximum = Math.max(maximum, measure(option.notes, next, metric) ?? 0)
-      }
-    })
-    return { options, ring: Math.max(1, Math.ceil(maximum / 4)) }
-  }, [baseline, metric, visible])
-
+  const model = useMemo(
+    () =>
+      tab
+        ? buildModel(metric, baseline, patch, locks, original)
+        : { options: [], ring: 1, floor: 0 },
+    [tab, metric, baseline, patch, locks, original],
+  )
   const candidate = useMemo(
     () => (valid ? setStepNotes(patch, selected, [...draft.notes]) : patch),
     [patch, valid, draft, selected],
@@ -95,6 +104,8 @@ export function useMorph(
         i === selected ? candidate.steps[i].notes : notes,
       )
     : original
+  const context = contextFor(steps, selected, candidate, compare)
+  const comparingJump = compare && context.jump !== null
   const canEdit = () =>
     active &&
     !player.isPlaying &&
@@ -105,29 +116,63 @@ export function useMorph(
     notes: readonly number[],
     anchor: readonly number[],
   ) => {
-    if (!canEdit()) return
-    const unchanged = notes.every((n, i) => n === original[index][i])
+    if (!canEdit()) return false
+    const reason =
+      blocked(original[index], notes, locks, patch.maxNotesPerStep) ??
+      metric.blocked?.(contextFor(baseline, index, patch), notes, locks) ??
+      null
+    setMessage(reason)
+    if (reason) return false
+    const unchanged =
+      notes.length === original[index].length &&
+      notes.every((n, i) => n === original[index][i])
     setDraft(unchanged ? null : { patch, index, notes, anchor })
+    return true
   }
   return {
     ...model,
+    context,
+    tab,
+    locks,
+    comparingJump,
+    draftMessage,
+    setMessage,
+    toggleJump: () => setCompare(!compare),
+    changeLocks: (next: Locks) => {
+      const reason = blocked(
+        original[selected],
+        steps[selected],
+        next,
+        patch.maxNotesPerStep,
+      )
+      setMessage(reason)
+      if (reason) return
+      if (valid) setDraft({ ...draft, anchor: draft.notes })
+      setLocks(next)
+    },
     original,
     steps,
     metric,
     candidate,
     active,
     changed: valid,
-    selectMetric: (next: Metric) => {
+    selectMetric: (next: string) => {
+      if (!tab) return
+      setMessage(null)
       if (valid) setDraft({ ...draft, anchor: draft.notes })
-      setMetric(next)
+      setMemory({ ...memory, [tab.id]: next })
     },
-    moveNote: (notes: number[]) => update(selected, notes, notes),
+    moveNote: (notes: readonly number[]) => update(selected, notes, notes),
     preview: (index: number, option: Option) => {
       update(index, option.notes, baseline[index])
     },
-    cancel: () => setDraft(null),
+    cancel: () => {
+      setMessage(null)
+      setDraft(null)
+    },
     apply: () => {
       if (!valid || !canEdit()) return
+      setMessage(null)
       replaceStepNotes(selected, candidate.steps[selected].notes)
       setDraft(null)
     },

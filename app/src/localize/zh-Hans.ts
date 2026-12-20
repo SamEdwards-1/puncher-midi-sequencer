@@ -1,8 +1,10 @@
+import { wheelMessages } from "../components/SequenceGrid/Radar/shared/messages"
 import type { Translation } from "./en"
 import { midiSyncMessages } from "./midiSync"
 
 // Simplified Chinese
 const zhHans: Translation = {
+  ...wheelMessages("zh-Hans"),
   ...midiSyncMessages("zh-Hans"),
   "sequencer-dot-more-options": "更多圆点选项与编辑",
   "sequencer-voice-mute": "静音",

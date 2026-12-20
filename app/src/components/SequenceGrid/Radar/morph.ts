@@ -8,7 +8,10 @@ import { intervalCounts } from "./intervals"
 import { motionInto } from "./motion"
 
 export type Metric = "movement" | "tension"
-export type Option = { value: number; notes: readonly number[] }
+
+import { type Option, rank } from "./shared/metrics"
+
+export type { Option } from "./shared/metrics"
 
 // A deliberately simple interval-class score, independent of the voicing.
 export const tension = (notes: readonly number[]) => {
@@ -35,14 +38,21 @@ export function morphOptions(
   notes: readonly number[],
   metric: Metric,
 ): Option[] {
-  const original = measure(previous, notes, metric)
-  if (original === null) return []
+  return rank(
+    notes,
+    measure(previous, notes, metric),
+    voicings(previous, notes, metric),
+    (candidate) => measure(previous, candidate, metric),
+  )
+}
+export function voicings(
+  previous: readonly number[],
+  notes: readonly number[],
+  metric: Metric,
+) {
+  if (!notes.length) return []
   const sorted = [...notes].sort(ascending)
-  const options = new Map<number, Option>([
-    [original, { value: original, notes }],
-  ])
-  const distance = (to: readonly number[]) =>
-    to.reduce((total, n, i) => total + Math.abs(n - sorted[i]), 0)
+  const options: number[][] = []
   const offer = (candidate: number[]) => {
     if (
       candidate.some((n) => n < 0 || n > 127) ||
@@ -50,11 +60,7 @@ export function morphOptions(
     )
       return
     candidate.sort(ascending)
-    const value = measure(previous, candidate, metric)
-    if (value === null || value === original) return
-    const current = options.get(value)
-    if (!current || distance(candidate) < distance(current.notes))
-      options.set(value, { value, notes: candidate })
+    options.push(candidate)
   }
   const chord = chordOfNotes(notes)
   if (chord?.type && chord.root !== null && notes.length <= 4) {
@@ -82,5 +88,5 @@ export function morphOptions(
       }
     }
   }
-  return [...options.values()].sort((a, b) => a.value - b.value)
+  return options
 }

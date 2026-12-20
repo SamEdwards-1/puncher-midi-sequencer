@@ -48,7 +48,7 @@ describe("voice leading", () => {
     expect(motionInto(steps, 16)?.previous).toBe(15)
     expect(motionInto([[60]], 0)?.total).toBe(0)
   })
-  it("keeps pagination above the wheel and announces the page without a caption below", () => {
+  it("places the range and final-page rewind below the wheel", () => {
     const { container } = render(
       <MotionRadar
         steps={Array.from({ length: 17 }, () => [60])}
@@ -59,10 +59,12 @@ describe("voice leading", () => {
       />,
     )
     const pages = screen.getByRole("navigation", { name: "Sequence pages" })
-    expect(container.querySelector(".motion-tools")).toContainElement(pages)
+    expect(container.querySelector(".polar-navigation")).toContainElement(pages)
     expect(screen.getByText("Page 2 of 2")).toHaveClass("sr-only")
     expect(screen.getByText(/Each ring adds/)).toHaveClass("sr-only")
-    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled()
+    expect(
+      screen.getByRole("button", { name: "Rewind to beginning" }),
+    ).toBeEnabled()
   })
   it("keeps the stacked comparison collapsed until the step route is opened", () => {
     vi.stubGlobal("matchMedia", () => ({

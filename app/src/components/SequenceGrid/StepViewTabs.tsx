@@ -3,8 +3,14 @@ import { useLocalization } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
 import type { Lens } from "./Radar/RadarView"
 
+import { tabs } from "./Radar/shared/tabs"
 export type StepView = "grid" | Lens
-const views: StepView[] = ["grid", "pitch", "interval", "motion"]
+const views: StepView[] = [
+  "grid",
+  "pitch",
+  "interval",
+  ...tabs.map((tab) => tab.id),
+]
 
 interface Props {
   panelId: string
@@ -14,11 +20,11 @@ interface Props {
 
 export function StepViewTabs({ panelId, value, onChange }: Props) {
   const text = useLocalization()
-  const labels = {
+  const labels: Partial<Record<StepView, string>> = {
     grid: text["sequencer-grid"],
     pitch: text["sequencer-radar-pitch"],
     interval: text["sequencer-radar-interval"],
-    motion: text["sequencer-radar-motion"],
+    ...Object.fromEntries(tabs.map((tab) => [tab.id, text[tab.label]])),
   }
   const onKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return

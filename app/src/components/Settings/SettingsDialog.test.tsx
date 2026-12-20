@@ -602,7 +602,7 @@ describe("the settings dialog", () => {
         })
       try {
         const dialog = await themeTab()
-        fireEvent.click(dialog.getByRole("checkbox", { name: "Step avatars" }))
+        fireEvent.click(dialog.getByRole("switch", { name: "Step avatars" }))
         expect(
           layer.filter(
             (entry) => (entry as { event?: string }).event === "app_error",
@@ -630,12 +630,12 @@ describe("the settings dialog", () => {
       const grid = within(screen.getByRole("region", { name: "Grid" }))
       const option = { name: "Step avatars" }
       const animate = { name: "Animate" }
-      fireEvent.click(dialog.getByRole("checkbox", animate))
-      fireEvent.click(grid.getByRole("checkbox", option))
-      fireEvent.click(dialog.getByRole("checkbox", option))
-      fireEvent.click(grid.getByRole("checkbox", animate))
-      fireEvent.click(grid.getByRole("checkbox", animate))
-      fireEvent.click(dialog.getByRole("checkbox", option))
+      fireEvent.click(dialog.getByRole("switch", animate))
+      fireEvent.click(grid.getByRole("switch", option))
+      fireEvent.click(dialog.getByRole("switch", option))
+      fireEvent.click(grid.getByRole("switch", animate))
+      fireEvent.click(grid.getByRole("switch", animate))
+      fireEvent.click(dialog.getByRole("switch", option))
       expect(
         layer
           .map((item) => item.event)
@@ -674,16 +674,16 @@ describe("the settings dialog", () => {
       const dialog = await themeTab()
       const grid = within(screen.getByRole("region", { name: "Grid" }))
       const option = { name: "Step avatars" }
-      const shortcut = grid.getByRole("checkbox", option)
-      const setting = dialog.getByRole("checkbox", option)
-      const animate = grid.getByRole("checkbox", { name: "Animate" })
+      const shortcut = grid.getByRole("switch", option)
+      const setting = dialog.getByRole("switch", option)
+      const animate = grid.getByRole("switch", { name: "Animate" })
       expect(shortcut).not.toBeChecked()
       expect(animate).toBeDisabled()
       fireEvent.click(shortcut)
       expect(setting).toBeChecked()
       expect(animate).not.toBeChecked()
       fireEvent.click(animate)
-      expect(dialog.getByRole("checkbox", { name: "Animate" })).toBeChecked()
+      expect(dialog.getByRole("switch", { name: "Animate" })).toBeChecked()
       expect(localStorage.getItem("midiseq.avatarDance")).toBe("true")
       fireEvent.click(setting)
       expect(shortcut).not.toBeChecked()
@@ -699,7 +699,7 @@ describe("the settings dialog", () => {
           path.getAttribute("d"),
         )
       expect(avatars()).toHaveLength(0)
-      const toggle = dialog.getByRole("checkbox", { name: "Step avatars" })
+      const toggle = dialog.getByRole("switch", { name: "Step avatars" })
       fireEvent.click(toggle)
       const dark = avatars()
       expect(dark.length).toBeGreaterThan(1)

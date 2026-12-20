@@ -1,8 +1,10 @@
+import { wheelMessages } from "../components/SequenceGrid/Radar/shared/messages"
 import type { Translation } from "./en"
 import { midiSyncMessages } from "./midiSync"
 
 // French
 const fr: Translation = {
+  ...wheelMessages("fr"),
   ...midiSyncMessages("fr"),
   "sequencer-dot-more-options": "Autres options et éditions du point",
   "sequencer-voice-mute": "Muet",

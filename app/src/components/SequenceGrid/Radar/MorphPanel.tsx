@@ -2,16 +2,18 @@ import { chordOfNotes, inScale, noteNumberToName } from "@midiseq/core"
 import { Fragment } from "react"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
 import { Button, ToolbarButton } from "../../ui/Button"
+import { Checkbox } from "../../ui/Checkbox"
 import { AlertIcon, PlayIcon } from "../../ui/mdi"
 import { Stepper } from "../../ui/Stepper"
-import { measure, tension } from "./morph"
-import { motionInto } from "./motion"
+import { MiniRoll, pitchColor } from "./shared/MiniRoll"
+import { contextFor, displayScore } from "./shared/metrics"
+
 import type { MorphEditor } from "./useMorph"
 
 type Props = {
   editor: MorphEditor
   selected: number
-  onHear: ((single?: boolean) => void) | null
+  onHear: (() => void) | null
 }
 
 export function MorphPanel({ editor, selected, onHear }: Props) {
@@ -19,10 +21,13 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
   const format = useFormat()
   const { metric, steps, original, changed, active, candidate } = editor
   const notes = steps[selected]
-  const previous = steps[(selected + steps.length - 1) % steps.length]
-  const motion = motionInto(steps, selected)
+  const {
+    locks,
+    context: { jump, successor },
+    comparingJump,
+  } = editor
   const options = editor.options[selected]
-  const value = measure(previous, notes, metric)
+  const value = metric.score(contextFor(steps, selected, candidate))
   const position = options.findIndex((o) => o.value === value)
   const scale = candidate.scale
   const pitch = (note: number) => {
@@ -40,8 +45,13 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
     )
   }
   const name = (pitches: readonly number[]) => chordOfNotes(pitches)?.name
-  const movement = metric === "movement"
-  const label = movement ? text["morph-movement"] : text["morph-tension"]
+  const label = text[metric.label]
+  const destination = (i: number) =>
+    [
+      String(i + 1).padStart(2, "0"),
+      name(steps[i]),
+      ...steps[i].map(noteNumberToName),
+    ].join(" ")
   return (
     <section className="morph-panel grid gap-1.5 text-small">
       <div className="radar-heading flex min-w-0 flex-wrap items-center gap-x-strip gap-y-1">
@@ -60,12 +70,10 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
           className="ms-auto"
           type="button"
           disabled={!onHear || !notes.length}
-          onClick={() => onHear?.(!motion)}
+          onClick={() => onHear?.()}
         >
           <PlayIcon size={16} />
-          {!motion
-            ? format("sequencer-preview-step", { step: selected + 1 })
-            : text["motion-hear"]}
+          {text["motion-hear"]}
         </ToolbarButton>
       </div>
       <div
@@ -82,7 +90,12 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
           {notes.map((note, i) => (
             <Fragment key={note}>
               {i > 0 && " "}
-              {pitch(note)}
+              <span
+                className="mini-pitch"
+                style={{ borderBottom: `2px solid ${pitchColor(note)}` }}
+              >
+                {pitch(note)}
+              </span>
             </Fragment>
           ))}
         </div>
@@ -96,31 +109,48 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
               min={0}
               max={options.length - 1}
               value={position}
-              format={(index) => String(options[index].value)}
+              format={(index) => displayScore(metric, options[index].value)}
               onChange={(index) => editor.preview(selected, options[index])}
             />
           </div>
         ) : (
           <span>
-            {label} <b>{value ?? "—"}</b>
+            {label} <b>{displayScore(metric, value)}</b>
           </span>
         )}
-        <span className="text-fg-secondary">
-          {movement ? text["morph-tension"] : text["morph-movement"]}{" "}
-          <b className="font-mono text-fg">
-            {(movement ? tension(notes) : motion?.total) ?? "—"}
-          </b>
-        </span>
+        <span className="text-fg-secondary">{text[metric.unit]}</span>
       </div>
       <p className="text-small text-fg-secondary">
         {!active
-          ? text["morph-busy"]
+          ? text[
+              candidate.steps[selected].state === "normal"
+                ? "morph-busy"
+                : "wheel-stopped"
+            ]
           : options.length > 1
-            ? movement
-              ? text["morph-voice"]
-              : text["morph-harmony"]
-            : text["morph-none"]}
+            ? text[metric.hint]
+            : value === null
+              ? text[metric.unavailable ?? "wheel-gap"]
+              : locks.bass
+                ? text["wheel-bass-block"]
+                : locks.pitches
+                  ? text["wheel-pitches-block"]
+                  : text["morph-none"]}
       </p>
+      <div className="wheel-locks flex flex-wrap items-center gap-x-3">
+        <Checkbox
+          disabled={!active}
+          checked={locks.bass}
+          label={text["wheel-bass"]}
+          onChange={(bass) => editor.changeLocks({ ...locks, bass })}
+        />
+        <Checkbox
+          disabled={!active}
+          checked={locks.pitches}
+          label={text["wheel-pitches"]}
+          onChange={(pitches) => editor.changeLocks({ ...locks, pitches })}
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-1">
         {changed && (
           <Button size="sm" onClick={editor.cancel}>
@@ -137,51 +167,24 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
           {text["morph-apply"]}
         </Button>
       </div>
-      {notes.length > 0 && (
-        <div className="morph-neighbors">
-          <p className="text-small text-fg-secondary">
-            {text["morph-neighbors"]}
-          </p>
-          <div className="morph-lattice" dir="ltr">
-            {notes.map((note, i) => {
-              const neighbor = (delta: number) => {
-                const target = note + delta
-                if (target < 0 || target > 127 || notes.includes(target))
-                  return <span />
-                const moved = [...notes]
-                moved[i] = target
-                const chord = chordOfNotes(moved)
-                const label = noteNumberToName(target)
-                const description = `${noteNumberToName(note)} → ${label}${chord?.type ? " · " + chord.name : ""}`
-                return (
-                  <Button
-                    size="sm"
-                    type="button"
-                    disabled={!active}
-                    title={description}
-                    aria-label={description}
-                    onClick={() => editor.moveNote(moved)}
-                  >
-                    <span>
-                      {delta < 0 ? "− " : "+ "}
-                      {label}
-                    </span>
-                    {chord?.type && <b>{chord.name}</b>}
-                  </Button>
-                )
-              }
-              return (
-                // biome-ignore lint/suspicious/noArrayIndexKey: The slot stays focused when its pitch changes.
-                <div className="morph-row" key={i}>
-                  {neighbor(-1)}
-                  <span>{pitch(note)}</span>
-                  {neighbor(1)}
-                </div>
-              )
-            })}
-          </div>
+      {jump !== null && (
+        <div className="wheel-compare flex flex-wrap items-center gap-1">
+          <Button
+            size="sm"
+            type="button"
+            aria-pressed={comparingJump}
+            onClick={editor.toggleJump}
+          >
+            {comparingJump
+              ? text["sequencer-next-step"]
+              : format("wheel-preview", {
+                  step: String(jump + 1).padStart(2, "0"),
+                })}
+          </Button>
+          <span dir="ltr">{destination(comparingJump ? successor : jump)}</span>
         </div>
       )}
+      <MiniRoll key={selected} editor={editor} selected={selected} />
     </section>
   )
 }

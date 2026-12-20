@@ -53,12 +53,11 @@ import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary, SUMMARY_ACTION } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
 import { IconButton } from "../ui/Button"
-import { Checkbox } from "../ui/Checkbox"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { ChevronLeftIcon, ChevronRightIcon, MusicNoteIcon } from "../ui/mdi"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
-import { Toggle } from "../ui/Toggle"
+import { LabeledToggle, Toggle } from "../ui/Toggle"
 import { Tooltip } from "../ui/Tooltip"
 import { useLongPress } from "../VoiceLanes/longPress"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
@@ -71,6 +70,7 @@ import {
 import { JumpCuePad } from "./JumpCuePad"
 import { PatchName } from "./PatchName"
 import { RadarContent, RadarView } from "./Radar/RadarView"
+import { wheelTab } from "./Radar/shared/tabs"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepAvatarIcon } from "./StepAvatarIcon"
@@ -388,6 +388,7 @@ export const SequenceGrid: FC<{
   const [preview, setPreview] = usePreviewOnClick()
   const [stepView, setStepView] = useAtom(stepViewAtom)
   const radar = stepView !== "grid"
+  const wheel = wheelTab(stepView)
   const panelId = useId()
   const [fifths, setFifths] = useAtom(fifthsAtom)
   // a step dragged out of the browser lands as its MIDI file
@@ -689,10 +690,13 @@ export const SequenceGrid: FC<{
   useLayoutEffect(() => {
     const to = pendingFocus.current
     if (to === null) return
-    pendingFocus.current = null
-    grid.current
-      ?.querySelector<HTMLElement>(`[data-step-index="${to}"]`)
-      ?.focus()
+    const target = grid.current?.querySelector<HTMLElement>(
+      `[data-step-index="${to}"]`,
+    )
+    if (target) {
+      pendingFocus.current = null
+      target.focus()
+    }
   })
 
   // where a right-click opened the menu of the steps selected
@@ -1008,9 +1012,7 @@ export const SequenceGrid: FC<{
   // which has no row. While the sequence plays it waits.
   const shownStep = Math.min(selected, last)
   const pageStep =
-    stepView === "motion" && rangeEnd !== null && grouped.has(rangeEnd)
-      ? rangeEnd
-      : shownStep
+    wheel && rangeEnd !== null && grouped.has(rangeEnd) ? rangeEnd : shownStep
   // < and > beside it select the step before or after, so the steps can be
   // gone through with the step editor hidden. They select only, as the
   // grid's arrow keys do: nothing sounds, and stopped, the record target
@@ -1303,13 +1305,15 @@ export const SequenceGrid: FC<{
           // stuck under the row
           style={{
             height: radar && !sharedHeight ? undefined : fullLayer,
+            // Long translations and stacked wheel details grow the page above the actions.
+            minHeight: wheel ? "max-content" : undefined,
             top: stuck ? rowHeight : 0,
           }}
         >
           <div
             ref={frame}
             data-grid-frame
-            data-shared-height={sharedHeight}
+            data-shared-height={sharedHeight && !wheel}
             // without Preflight, padding would add to the height it is given
             // it runs on into the actions and the step editor under it, and
             // draws no edge line even once they have gone under it: the
@@ -1320,7 +1324,8 @@ export const SequenceGrid: FC<{
                 marginRight: "var(--swatch-space)",
                 paddingTop: BREATHING,
                 ...(radar
-                  ? sharedHeight && {
+                  ? sharedHeight &&
+                    !wheel && {
                       height: fullLayer,
                       paddingBottom: BREATHING_BELOW,
                       "--view-body": `${fullLayer - GRID_BREATHING - GRID_BREATHING_BELOW}px`,
@@ -1401,6 +1406,8 @@ export const SequenceGrid: FC<{
             )}
             {radar ? (
               <RadarView
+                key={stepView}
+                marks={marks}
                 selected={shownStep}
                 pageStep={pageStep}
                 playing={playing}
@@ -1479,37 +1486,31 @@ export const SequenceGrid: FC<{
                     }}
                   >
                     <SequenceScale />
-                    <div className="mt-group flex flex-col items-start @container">
+                    <div className="mt-group flex flex-col items-start gap-strip @container">
                       <Tooltip content={localized["sequencer-step-avatars"]}>
-                        <Checkbox
+                        <LabeledToggle
                           checked={avatars}
                           onChange={setAvatars}
-                          label={
-                            <>
-                              <span className="sr-only">
-                                {localized["sequencer-step-avatars"]}
-                              </span>
-                              <StepAvatarIcon />
-                            </>
-                          }
-                        />
+                          label={localized["sequencer-step-avatars"]}
+                        >
+                          <StepAvatarIcon />
+                        </LabeledToggle>
                       </Tooltip>
                       <Tooltip content={localized["sequencer-avatar-animate"]}>
-                        <Checkbox
+                        <LabeledToggle
+                          className="text-small"
                           checked={animate}
                           disabled={!avatars}
                           onChange={setAnimation}
-                          label={
-                            <>
-                              <span className="@[6rem]:hidden">
-                                <MusicNoteIcon size={16} />
-                              </span>
-                              <span className="sr-only @[6rem]:not-sr-only">
-                                {localized["sequencer-avatar-animate"]}
-                              </span>
-                            </>
-                          }
-                        />
+                          label={localized["sequencer-avatar-animate"]}
+                        >
+                          <span className="@[6rem]:hidden">
+                            <MusicNoteIcon size={16} />
+                          </span>
+                          <span className="hidden @[6rem]:inline">
+                            {localized["sequencer-avatar-animate"]}
+                          </span>
+                        </LabeledToggle>
                       </Tooltip>
                     </div>
                   </div>

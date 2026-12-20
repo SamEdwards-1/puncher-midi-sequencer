@@ -1,8 +1,10 @@
+import { wheelMessages } from "../components/SequenceGrid/Radar/shared/messages"
 import type { Translation } from "./en"
 import { midiSyncMessages } from "./midiSync"
 
 // Persian (Farsi)
 const fa: Translation = {
+  ...wheelMessages("fa"),
   ...midiSyncMessages("fa"),
   "sequencer-dot-more-options": "گزینه‌ها و ویرایش‌های بیشتر نقطه",
   "sequencer-voice-mute": "بی‌صدا",

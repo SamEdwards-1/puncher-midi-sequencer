@@ -7,13 +7,15 @@ import { PlayIcon } from "../../ui/mdi"
 import { IntervalDetail, IntervalRadar, sameIntervals } from "./IntervalRadar"
 import { intervalScale } from "./intervals"
 import { MorphPanel } from "./MorphPanel"
-import { MotionDetail, MotionRadar } from "./MotionRadar"
+import { MotionRadar } from "./MotionRadar"
 import { PitchDetail, PitchRadar } from "./PitchRadar"
 import { useMorph } from "./useMorph"
 import { useRadarAudition } from "./useRadarAudition"
 import "./radar.css"
 
-export type Lens = "pitch" | "interval" | "motion"
+import { contextFor, type Mark, type WheelTab } from "./shared/metrics"
+import { wheelTab } from "./shared/tabs"
+export type Lens = "pitch" | "interval" | WheelTab["id"]
 
 export interface RadarContent {
   name: string
@@ -23,6 +25,7 @@ export interface RadarContent {
 }
 
 interface Props {
+  marks: readonly Mark[]
   selected: number
   pageStep: number
   playing: number | null
@@ -37,6 +40,7 @@ interface Props {
 }
 
 export function RadarView({
+  marks,
   selected,
   pageStep,
   playing,
@@ -52,24 +56,27 @@ export function RadarView({
   const localized = useLocalization()
   const format = useFormat()
   const patch = usePatch()
-  const editor = useMorph(patch, selected, lens === "motion", busy)
+  const tab = wheelTab(lens)
+  const editor = useMorph(patch, selected, tab, busy)
+  const { successor } = editor.context
+  const Detail = editor.metric.Detail
   const { steps } = editor
   const previous = steps[(selected + steps.length - 1) % steps.length]
   const notes = steps[selected]
   const scale = patch.scale
   // The original list already excludes hidden steps, rests and skips.
-  // Only the incoming Voice leading comparison wraps at the grid boundary.
+  // The wheel wraps in both directions. Intervals stops at the grid edges.
   const { original } = editor
   const context = useMemo(() => {
     const order = [selected]
-    if (lens === "motion") {
-      order.unshift((selected + original.length - 1) % original.length)
-    } else if (original[selected - 1]?.length) {
-      order.unshift(selected - 1)
-    }
-    if (original[selected + 1]?.length) order.push(selected + 1)
+    const before = tab
+      ? (selected + original.length - 1) % original.length
+      : selected - 1
+    const after = tab ? successor : selected + 1
+    if (before !== selected && original[before]?.length) order.unshift(before)
+    if (after !== selected && original[after]?.length) order.push(after)
     return order
-  }, [original, selected, lens])
+  }, [original, selected, tab, successor])
   const intervals = lens === "interval" && !busy
   const audition = useRadarAudition(
     editor.active ? editor.candidate : intervals ? patch : null,
@@ -86,9 +93,7 @@ export function RadarView({
       audition.play(context.indexOf(selected))
     pendingPad.current = null
   }, [intervals, selected, audition, context])
-  const onHear = editor.active
-    ? (single = false) => audition.play(single ? 1 : 0)
-    : null
+  const onHear = editor.active ? () => audition.play() : null
   const columns = gridWidth(patch.size)
   const rows = Math.ceil(steps.length / columns)
   const rings = useMemo(
@@ -122,14 +127,16 @@ export function RadarView({
     <div
       className="radar-view"
       data-lens={lens}
+      data-wheel={!!tab}
       role="tabpanel"
       id={panelId}
       aria-labelledby={`${panelId}-${lens}`}
     >
       <div className="radar-layout">
-        {lens === "motion" ? (
+        {tab ? (
           <div ref={grid} className="radar-orbit">
             <MotionRadar
+              marks={marks}
               editor={editor}
               steps={steps}
               pageStep={pageStep}
@@ -138,8 +145,27 @@ export function RadarView({
               onSelect={onSelect}
               renderStep={pad}
             >
-              <MorphPanel editor={editor} selected={selected} onHear={onHear} />
-              <MotionDetail steps={steps} selected={selected} />
+              {(range) => (
+                <>
+                  <MorphPanel
+                    editor={editor}
+                    selected={selected}
+                    onHear={onHear}
+                  />
+                  <Detail
+                    {...editor.context}
+                    range={range}
+                    comparingJump={editor.comparingJump}
+                    metric={editor.metric}
+                    ring={editor.ring}
+                    locks={editor.locks}
+                    original={original[selected]}
+                    value={editor.metric.score(
+                      contextFor(steps, selected, editor.candidate),
+                    )}
+                  />
+                </>
+              )}
             </MotionRadar>
           </div>
         ) : (
@@ -156,7 +182,7 @@ export function RadarView({
             {steps.map((_, i) => pad(i))}
           </div>
         )}
-        {lens !== "motion" && (
+        {!tab && (
           <>
             <div className="radar-heading flex min-w-0 flex-wrap items-center gap-strip">
               <span className="text-small text-fg-secondary">
