@@ -29,10 +29,10 @@ describe("App", () => {
 
   it("groups swatches by color and selects steps independently of grid avatars", () => {
     render(<App rootStore={createStore()} />)
-    const toggle = screen.getByRole("button", { name: "Tile swatches" })
+    const toggle = screen.getByRole("button", { name: "Chords" })
     if (toggle.getAttribute("aria-expanded") === "false")
       fireEvent.click(toggle)
-    const pane = screen.getByRole("complementary", { name: "Tile swatches" })
+    const pane = screen.getByRole("complementary", { name: "Chords" })
     const groups = within(pane).getAllByRole("group")
     expect(groups.length).toBeGreaterThan(1)
     const colors = groups.map((group) => {
@@ -57,7 +57,7 @@ describe("App", () => {
 
   it("keeps the swatch pane as it was left after a reload", () => {
     localStorage.removeItem("midiseq.tileSwatches")
-    const toggle = () => screen.getByRole("button", { name: "Tile swatches" })
+    const toggle = () => screen.getByRole("button", { name: "Chords" })
     const first = render(<App rootStore={createStore()} />)
     const was = toggle().getAttribute("aria-expanded")
     fireEvent.click(toggle())
@@ -72,7 +72,7 @@ describe("App", () => {
   it("draws only the edited step's tile again, not every tile", () => {
     const store = createStore()
     render(<App rootStore={store} />)
-    const toggle = screen.getByRole("button", { name: "Tile swatches" })
+    const toggle = screen.getByRole("button", { name: "Chords" })
     if (toggle.getAttribute("aria-expanded") === "false")
       fireEvent.click(toggle)
     const drawn = vi.spyOn(avatarGenerator, "stepAvatar")

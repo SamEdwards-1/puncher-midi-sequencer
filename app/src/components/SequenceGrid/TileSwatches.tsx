@@ -2,6 +2,8 @@ import { type MouseEvent, memo, useId, useMemo } from "react"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { track } from "../../services/analytics"
 import { cn } from "../ui/cn"
+import { CHORD_FAMILIES, type ChordFamily, FAMILY_COLOR } from "./chordFamily"
+import { StepAvatarIcon } from "./StepAvatarIcon"
 import type { stepAvatar } from "./stepAvatar"
 
 interface Props {
@@ -27,14 +29,17 @@ export const TileSwatches = memo(function TileSwatches({
   const id = useId()
   const title = localized["sequencer-tile-swatches"]
   const groups = useMemo(() => {
-    const colors = new Map<number, { index: number; path: string }[]>()
+    const families = new Map<ChordFamily, { index: number; path: string }[]>()
     tiles.forEach((tile, index) => {
       if (!tile) return
-      const group = colors.get(tile.color) ?? []
+      const group = families.get(tile.family) ?? []
       group.push({ index, path: tile.path })
-      colors.set(tile.color, group)
+      families.set(tile.family, group)
     })
-    return [...colors].sort(([a], [b]) => a - b)
+    return CHORD_FAMILIES.flatMap((family) => {
+      const items = families.get(family)
+      return items ? [{ family, items }] : []
+    })
   }, [tiles])
   return (
     <aside
@@ -62,19 +67,7 @@ export const TileSwatches = memo(function TileSwatches({
             onOpen(!open)
           }}
         >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
-            {[0, 1, 2, 3].map((i) => (
-              <rect
-                key={i}
-                x={(i % 2) * 8 + 1}
-                y={Math.floor(i / 2) * 8 + 1}
-                width="6"
-                height="6"
-                rx="1"
-                fill={`var(--midiseq-jump-${i})`}
-              />
-            ))}
-          </svg>
+          <StepAvatarIcon />
           <span
             className={
               open ? "flex-1 text-start" : "[writing-mode:vertical-rl]"
@@ -100,14 +93,12 @@ export const TileSwatches = memo(function TileSwatches({
           <p className="p-2 text-xs">{localized["sequencer-swatches-empty"]}</p>
         )}
         {open &&
-          groups.map(([color, items]) => {
-            const ink = `var(--midiseq-jump-${color})`
-            const label = format("sequencer-swatch-color", {
-              color: String(color + 1),
-            })
+          groups.map(({ family, items }) => {
+            const ink = `var(--midiseq-jump-${FAMILY_COLOR[family]})`
+            const label = localized[`sequencer-swatch-${family}`]
             return (
               <fieldset
-                key={color}
+                key={family}
                 className="mx-1 mb-0 mt-3 min-w-0 border-0 p-0 pt-1"
               >
                 <legend className="w-full px-0">
