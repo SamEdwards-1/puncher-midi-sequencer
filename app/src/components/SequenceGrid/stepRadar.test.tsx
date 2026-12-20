@@ -48,6 +48,15 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("labels the spokes and shows the actual radial scale when switching metrics", () => {
+    setup()
+    showView("Voice leading")
+    expect(screen.getByText("One step per spoke")).toBeVisible()
+    const key = screen.getByText("Inner ring").parentElement
+    expect(key).toHaveTextContent(/Movement.*Inner ring 0.*Outer ring [1-9]/)
+    choose("Tension")
+    expect(key).toHaveTextContent(/Tension.*Inner ring 0.*Outer ring [1-9]/)
+  })
   it("drops wheel drafts on a tab change but keeps the range, selection and each tab's metric", () => {
     const root = setup()
     const original = root.sequencerStore.patch

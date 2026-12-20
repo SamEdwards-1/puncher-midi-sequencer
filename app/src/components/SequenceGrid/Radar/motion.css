@@ -9,6 +9,12 @@
   gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
 }
 .wheel-column { grid-area:orbit; width:min(100%,var(--wheel-size)); justify-self:center; align-self:center; }
+.wheel-key { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: .2rem 1rem; margin-bottom: .6rem; font-size: .78rem; line-height: 1.5; text-align: center; }
+.wheel-key > span:first-child [aria-hidden] { margin-inline-end: .2rem; }
+.wheel-scale [aria-hidden] { margin-inline: .22rem; }
+.wheel-key [aria-hidden], .wheel-scale bdi { color: var(--radar-ink); font-weight: 700; }
+.wheel-scale strong { margin-inline-end: .35rem; }
+.wheel-scale bdi { font-variant-numeric: tabular-nums; }
 .motion-orbit { position:relative; width:100%; aspect-ratio:1; }
 .motion-detail { grid-area: detail; }
 .motion-detail summary { cursor: pointer; }

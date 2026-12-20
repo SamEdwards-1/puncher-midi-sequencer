@@ -69,6 +69,9 @@ export const MotionRadar = ({
   const ring =
     editor?.ring ??
     Math.max(1, Math.ceil(Math.max(0, ...values.map((v) => v ?? 0)) / 4))
+  const ceiling = floor + 4 * ring
+  // For small integer scales (Gravity 0–3), put a ring at each attainable score.
+  const divisions = Math.min(4, Math.max(1, Math.ceil(ceiling - floor)))
   const points = Array.from({ length: count }, (_, i) => {
     const value = values[start + i]
     return value === null
@@ -131,6 +134,20 @@ export const MotionRadar = ({
         {text[metric.explanation]} {text["motion-grid-order"]}
       </p>
       <div className="wheel-column" dir="ltr">
+        <div className="wheel-key">
+          <span dir="auto">
+            <span aria-hidden="true">↻ </span>
+            {text["wheel-spokes"]}
+          </span>
+          <span className="wheel-scale">
+            <strong dir="auto">{text[metric.label]}</strong>{" "}
+            <span dir="auto">{text["wheel-inner"]}</span>{" "}
+            <bdi>{displayScore(metric, floor)}</bdi>
+            <span aria-hidden="true"> → </span>
+            <span dir="auto">{text["wheel-outer"]}</span>{" "}
+            <bdi>{displayScore(metric, ceiling)}</bdi>
+          </span>
+        </div>
         <div className="motion-orbit">
           <svg
             key={page}
@@ -138,12 +155,12 @@ export const MotionRadar = ({
             aria-hidden="true"
             className="motion-chart"
           >
-            {[0, 1, 2, 3, 4].map((n) => (
+            {Array.from({ length: divisions + 1 }, (_, n) => (
               <circle
                 key={n}
                 cx="300"
                 cy="300"
-                r={zeroRadius + n * ringSpacing}
+                r={zeroRadius + (n * 4 * ringSpacing) / divisions}
                 className="motion-ring"
               />
             ))}
@@ -359,7 +376,7 @@ export const MotionRadar = ({
       <p className="sr-only">
         {metric === movement
           ? format("motion-rings", { count: ring })
-          : `${ring} ${text[metric.unit]} × 4`}
+          : `${(ceiling - floor) / divisions} ${text[metric.unit]} × ${divisions}`}
       </p>
       <ol className="sr-only">
         {points.map((_, i) => (
