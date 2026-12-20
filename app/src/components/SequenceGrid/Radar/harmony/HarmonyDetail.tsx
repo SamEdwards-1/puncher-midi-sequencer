@@ -8,6 +8,11 @@ import { distinct, fifths, gravityCues, harmonyNote, signed } from "./scoring"
 import "./harmony.css"
 
 const keyboard = [0, 2, 4, 5, 7, 9, 11, 1, 3, 6, 8, 10]
+const resolutions = [
+  { label: "harmony-bass-cue", from: 7, to: 0 },
+  { label: "harmony-leading-cue", from: 11, to: 0 },
+  { label: "harmony-fourth-cue", from: 5, to: 4 },
+] as const
 export function HarmonyDetail({
   notes,
   patch,
@@ -26,6 +31,10 @@ export function HarmonyDetail({
   const pcs = distinct(notes)
   const outside = scale ? pcs.filter((n) => !inScale(scale, n)) : []
   const tonic = scale?.tonic ?? 0
+  const cues =
+    metric.id === "gravity" && value !== null && scale
+      ? gravityCues(notes, scale)
+      : null
   const gridNext = (index + 1) % steps.length
   const chord = (ns: readonly number[]) =>
     chordOfNotes([...ns])?.name ?? text["sequencer-step-chord-none"]
@@ -39,45 +48,53 @@ export function HarmonyDetail({
       className="motion-detail harmony-detail"
       aria-label={text[metric.label]}
     >
-      {metric.id === "gravity" && value !== null && scale && (
+      {cues && (
         <div className="harmony-guide">
           <p>{format("harmony-guide", { tonic: name(tonic) })}</p>
-          <p>
-            {format("harmony-cues", {
-              tonic: name(tonic),
-              dominant: name(tonic + 7),
-              leading: name(tonic + 11),
-              fourth: name(tonic + 5),
-              third: name(tonic + 4),
-            })}
-          </p>
+          <p>{text["harmony-cues"]}</p>
         </div>
       )}
       <div className="radar-detail harmony-card">
-        <h3>{text[metric.label]}</h3>
+        <h3 className={cues ? "gravity-title" : undefined}>
+          {text[metric.label]}
+          {cues && value !== null && (
+            <span className="gravity-score">
+              <span className="sr-only">
+                {format("harmony-total", { score: value })}
+              </span>
+              <span aria-hidden="true" dir="ltr">
+                {value}
+                <small> / 3</small>
+              </span>
+            </span>
+          )}
+        </h3>
         {value === null ? (
           <p>{unavailable}</p>
-        ) : metric.id === "gravity" && scale ? (
+        ) : cues ? (
           <>
-            <p>{text["harmony-cue-title"]}</p>
-            <ul className="harmony-cues">
-              {gravityCues(notes, scale).map((active, i) => (
-                <li key={[7, 11, 5][i]} data-active={active}>
-                  <span>
-                    {format(i === 0 ? "harmony-bass-cue" : "harmony-tone-cue", {
-                      note: name(tonic + [7, 11, 5][i]),
-                      to: name(tonic + [0, 0, 4][i]),
-                    })}
+            <div className="gravity-meter" aria-hidden="true">
+              {resolutions.map(({ label }, i) => (
+                <span key={label} data-active={i < value} />
+              ))}
+            </div>
+            <h4>{text["harmony-cue-title"]}</h4>
+            <ul className="harmony-cues" aria-label={text["harmony-cue-title"]}>
+              {resolutions.map(({ label, from, to }, i) => (
+                <li key={label} data-active={cues[i]}>
+                  <span className="gravity-mark" aria-hidden="true">
+                    {cues[i] && "✓"}
                   </span>
-                  <strong>{active ? "+1" : "0"}</strong>
+                  <span>{text[label]}</span>
+                  <bdi dir="ltr">
+                    {name(tonic + from)} → {name(tonic + to)}
+                  </bdi>
+                  <strong dir="ltr">{cues[i] ? "+1" : "0"}</strong>
                 </li>
               ))}
             </ul>
-            <p>
-              <strong>{format("harmony-total", { score: value })}</strong>
-            </p>
-            <p>{text["harmony-possible"]}</p>
-            <p>
+            <p>{text["harmony-moves"]}</p>
+            <p className="gravity-next">
               {format("harmony-next", {
                 step: gridNext + 1,
                 chord: chord(steps[gridNext]),

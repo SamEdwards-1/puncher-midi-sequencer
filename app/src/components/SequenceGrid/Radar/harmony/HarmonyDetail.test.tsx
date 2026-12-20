@@ -26,6 +26,18 @@ function props(metric: MetricDefinition, notes = [52, 55, 59, 62]) {
     ring: 1,
   }
 }
+it("explains cue points and counts a doubled leading tone only once", () => {
+  render(<HarmonyDetail {...props(gravity, [52, 55, 59, 71])} />)
+  expect(screen.getByText(/A resolution cue is/)).toBeVisible()
+  expect(screen.getByText(/one cue point/)).toBeVisible()
+  const cues = screen.getByRole("list", { name: "Resolution cues" })
+  const active = cues.querySelectorAll('[data-active="true"]')
+  expect(active).toHaveLength(1)
+  expect(active[0]).toHaveTextContent("Leading tone")
+  expect(active[0]).toHaveTextContent("B → C")
+  expect(active[0]).toHaveTextContent("+1")
+  expect(screen.getByText("Total: 1/3")).toBeInTheDocument()
+})
 it("keeps possible gravity and actual grid successor separate when previewing a jump", () => {
   const base = props(gravity)
   const view = render(<HarmonyDetail {...base} />)

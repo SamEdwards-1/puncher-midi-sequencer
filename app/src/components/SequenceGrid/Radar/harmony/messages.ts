@@ -13,12 +13,15 @@ export const messages = {
     "harmony-estimate":
       "Each distinct pitch class contributes once. Validate this estimate by listening.",
     "harmony-guide":
-      "Harmony describes how chords relate to a key. Gravity estimates the pull toward {tonic} major.",
+      "Harmony describes how chords relate to a key. Gravity estimates the pull toward {tonic} major. The farther a point is from the center, the stronger the pull.",
     "harmony-cues":
-      "Each cue adds one point. {dominant} in the bass can move to {tonic}, {leading} can rise to {tonic}, and {fourth} can fall to {third}.",
-    "harmony-cue-title": "Possible resolution cues",
-    "harmony-bass-cue": "{note} in the bass → {to}",
-    "harmony-tone-cue": "{note} → {to}",
+      "A resolution cue is a note that suggests a return to the home chord. Each highlighted row adds one cue point. Doubling a note adds no extra points.",
+    "harmony-cue-title": "Resolution cues",
+    "harmony-bass-cue": "Dominant bass",
+    "harmony-leading-cue": "Leading tone",
+    "harmony-fourth-cue": "Fourth degree",
+    "harmony-moves":
+      "Arrows show possible moves. Only the current chord affects the score.",
     "harmony-total": "Total: {score}/3",
     "harmony-next": "Actual next step {step}: {chord}",
     "harmony-jump": "Possible jump to step {step}: {chord}",
@@ -56,12 +59,15 @@ export const messages = {
     "harmony-estimate":
       "Chaque classe de hauteur compte une fois. Validez l’estimation à l’écoute.",
     "harmony-guide":
-      "L’harmonie décrit le rapport des accords à la tonalité. La gravité estime l’attraction vers {tonic} majeur.",
+      "L’harmonie décrit le rapport des accords à la tonalité. La gravité estime l’attraction vers {tonic} majeur. Plus le point est loin du centre, plus l’attraction est forte.",
     "harmony-cues":
-      "Chaque indice ajoute un point. {dominant} à la basse peut aller vers {tonic}, {leading} monter vers {tonic} et {fourth} descendre vers {third}.",
-    "harmony-cue-title": "Indices de résolution possibles",
-    "harmony-bass-cue": "{note} à la basse → {to}",
-    "harmony-tone-cue": "{note} → {to}",
+      "Un indice de résolution est une note qui suggère un retour au repos. Chaque indice en surbrillance vaut un point, même si la note est doublée à l’octave.",
+    "harmony-cue-title": "Indices de résolution",
+    "harmony-bass-cue": "Dominante à la basse",
+    "harmony-leading-cue": "Sensible",
+    "harmony-fourth-cue": "Quatrième degré",
+    "harmony-moves":
+      "Les flèches indiquent des mouvements possibles. Seul l’accord actuel compte.",
     "harmony-total": "Total : {score}/3",
     "harmony-next": "Pas suivant réel {step} : {chord}",
     "harmony-jump": "Saut possible au pas {step} : {chord}",
@@ -99,12 +105,15 @@ export const messages = {
     "harmony-estimate":
       "Každá tónová trieda prispieva raz. Odhad overte počúvaním.",
     "harmony-guide":
-      "Harmónia opisuje vzťah akordov k tónine. Gravitácia odhaduje ťah k {tonic} dur.",
+      "Harmónia opisuje vzťah akordov k tónine. Gravitácia odhaduje ťah k {tonic} dur. Čím je bod ďalej od stredu, tým je ťah silnejší.",
     "harmony-cues":
-      "Každý signál pridá bod. {dominant} v base môže ísť na {tonic}, {leading} nahor na {tonic} a {fourth} nadol na {third}.",
-    "harmony-cue-title": "Možné rozvádzacie signály",
-    "harmony-bass-cue": "{note} v base → {to}",
-    "harmony-tone-cue": "{note} → {to}",
+      "Signál rozvedenia je tón, ktorý naznačuje, ako môže napätie ustúpiť. Každý zvýraznený signál pridá jeden bod, aj keď sa tón opakuje vo viacerých oktávach.",
+    "harmony-cue-title": "Signály rozvedenia",
+    "harmony-bass-cue": "Dominanta v base",
+    "harmony-leading-cue": "Citlivý tón",
+    "harmony-fourth-cue": "Štvrtý stupeň",
+    "harmony-moves":
+      "Šípky ukazujú možné pohyby. Skóre určuje iba aktuálny akord.",
     "harmony-total": "Spolu: {score}/3",
     "harmony-next": "Skutočný ďalší krok {step}: {chord}",
     "harmony-jump": "Možný skok na krok {step}: {chord}",
@@ -142,12 +151,14 @@ export const messages = {
     "harmony-estimate":
       "各音高クラスは一度だけ寄与します。耳で確かめてください。",
     "harmony-guide":
-      "和声は和音と調の関係を表します。引力は{tonic}メジャーへの引きを推定します。",
+      "和声は和音と調の関係を表します。引力は{tonic}メジャーへの引きを推定します。点が中心から遠いほど引力が強くなります。",
     "harmony-cues":
-      "各手がかりは1点です。低音の{dominant}は{tonic}へ、{leading}は{tonic}へ上行、{fourth}は{third}へ下行できます。",
-    "harmony-cue-title": "解決の可能性を示す手がかり",
-    "harmony-bass-cue": "低音の{note} → {to}",
-    "harmony-tone-cue": "{note} → {to}",
+      "解決の手がかりとは、和音の緊張がどうほどけるかを示す音です。強調された手がかりは各1点で、オクターブが違っても同じ音は一度だけ数えます。",
+    "harmony-cue-title": "解決の手がかり",
+    "harmony-bass-cue": "低音が属音",
+    "harmony-leading-cue": "導音",
+    "harmony-fourth-cue": "第4音",
+    "harmony-moves": "矢印は進み方の例です。点数は現在の和音だけで決まります。",
     "harmony-total": "合計：{score}/3",
     "harmony-next": "実際の次のステップ{step}：{chord}",
     "harmony-jump": "ステップ{step}へのジャンプ候補：{chord}",
@@ -181,12 +192,15 @@ export const messages = {
     "harmony-color": "조성에 대한 화음의 색채를 추정합니다.",
     "harmony-estimate": "각 음고류는 한 번만 반영됩니다. 청음으로 확인하세요.",
     "harmony-guide":
-      "화성은 화음과 조성의 관계입니다. 중력은 {tonic} 장조로 향하는 힘을 추정합니다.",
+      "화성은 화음과 조성의 관계입니다. 중력은 {tonic} 장조로 향하는 힘을 추정합니다. 점이 중심에서 멀수록 끌림이 강합니다.",
     "harmony-cues":
-      "각 단서는 1점입니다. 베이스 {dominant}은 {tonic}으로, {leading}은 {tonic}으로 상승, {fourth}는 {third}로 하강할 수 있습니다.",
-    "harmony-cue-title": "가능한 해결 단서",
-    "harmony-bass-cue": "베이스 {note} → {to}",
-    "harmony-tone-cue": "{note} → {to}",
+      "해결 단서는 화음의 긴장이 어떻게 풀릴지 암시하는 음입니다. 강조된 단서마다 1점씩 더하며 같은 음이 여러 옥타브에 있어도 한 번만 셉니다.",
+    "harmony-cue-title": "해결 단서",
+    "harmony-bass-cue": "베이스의 딸림음",
+    "harmony-leading-cue": "이끈음",
+    "harmony-fourth-cue": "제4음",
+    "harmony-moves":
+      "화살표는 가능한 진행을 보여 줍니다. 현재 화음만 점수에 반영됩니다.",
     "harmony-total": "합계: {score}/3",
     "harmony-next": "실제 다음 스텝 {step}: {chord}",
     "harmony-jump": "가능한 점프 대상 {step}: {chord}",
@@ -219,12 +233,15 @@ export const messages = {
       "请选择音阶。明亮度和引力需要大调音阶。空步没有分数。",
     "harmony-color": "估算和弦相对于调性的色彩。",
     "harmony-estimate": "每个音高类只计一次。请通过聆听验证此估算。",
-    "harmony-guide": "和声描述和弦与调性的关系。引力估算向{tonic}大调的倾向。",
+    "harmony-guide":
+      "和声描述和弦与调性的关系。引力估算向{tonic}大调的倾向。点离中心越远，引力越强。",
     "harmony-cues":
-      "每个线索加一分。低音{dominant}可移向{tonic}，{leading}可上行至{tonic}，{fourth}可下行至{third}。",
-    "harmony-cue-title": "可能的解决线索",
-    "harmony-bass-cue": "低音{note} → {to}",
-    "harmony-tone-cue": "{note} → {to}",
+      "解决线索是提示和弦的紧张感如何缓解的音。每条高亮线索计一分，同一个音出现在多个八度也只计一次。",
+    "harmony-cue-title": "解决线索",
+    "harmony-bass-cue": "低音为属音",
+    "harmony-leading-cue": "导音",
+    "harmony-fourth-cue": "第四级音",
+    "harmony-moves": "箭头表示可能的走向。分数仅取决于当前和弦。",
     "harmony-total": "总分：{score}/3",
     "harmony-next": "实际下一步{step}：{chord}",
     "harmony-jump": "可能跳转至第{step}步：{chord}",
@@ -257,12 +274,15 @@ export const messages = {
     "harmony-estimate":
       "هر ردهٔ زیرایی یک بار شمرده می‌شود. تخمین را با گوش بررسی کنید.",
     "harmony-guide":
-      "هارمونی رابطهٔ آکوردها با گام را بیان می‌کند. کشش، گرایش به {tonic} ماژور را تخمین می‌زند.",
+      "هارمونی رابطهٔ آکوردها با گام را بیان می‌کند. کشش، گرایش به {tonic} ماژور را تخمین می‌زند. هرچه نقطه از مرکز دورتر باشد، کشش بیشتر است.",
     "harmony-cues":
-      "هر نشانه یک امتیاز دارد. باس {dominant} می‌تواند به {tonic}، {leading} رو به بالا به {tonic} و {fourth} رو به پایین به {third} برود.",
-    "harmony-cue-title": "نشانه‌های حل احتمالی",
-    "harmony-bass-cue": "باس {note} → {to}",
-    "harmony-tone-cue": "{note} → {to}",
+      "نشانهٔ حل نتی است که راه احتمالی آرام گرفتن آکورد را نشان می‌دهد. هر نشانهٔ برجسته یک امتیاز دارد، حتی اگر نت در چند اکتاو تکرار شود.",
+    "harmony-cue-title": "نشانه‌های حل",
+    "harmony-bass-cue": "نمایان در باس",
+    "harmony-leading-cue": "نت محسوس",
+    "harmony-fourth-cue": "درجهٔ چهارم",
+    "harmony-moves":
+      "پیکان‌ها حرکت‌های ممکن را نشان می‌دهند. فقط آکورد فعلی در امتیاز اثر دارد.",
     "harmony-total": "مجموع: {score}/3",
     "harmony-next": "گام بعدی واقعی {step}: {chord}",
     "harmony-jump": "پرش احتمالی به گام {step}: {chord}",
@@ -298,12 +318,14 @@ export const messages = {
     "harmony-color": "ประมาณสีสันของคอร์ดเทียบกับคีย์",
     "harmony-estimate": "แต่ละกลุ่มระดับเสียงนับครั้งเดียว โปรดฟังเพื่อตรวจสอบค่าประมาณ",
     "harmony-guide":
-      "ฮาร์โมนีอธิบายความสัมพันธ์ของคอร์ดกับคีย์ แรงดึงดูดประมาณแรงเข้าหา {tonic} เมเจอร์",
+      "ฮาร์โมนีอธิบายความสัมพันธ์ของคอร์ดกับคีย์ แรงดึงดูดประมาณแรงเข้าหา {tonic} เมเจอร์ จุดยิ่งห่างจากศูนย์กลาง แรงดึงดูดยิ่งมากขึ้น",
     "harmony-cues":
-      "แต่ละสัญญาณเพิ่มหนึ่งคะแนน เบส {dominant} อาจไป {tonic} ส่วน {leading} ขึ้นไป {tonic} และ {fourth} ลงไป {third}",
-    "harmony-cue-title": "สัญญาณการคลี่คลายที่เป็นไปได้",
-    "harmony-bass-cue": "เบส {note} → {to}",
-    "harmony-tone-cue": "{note} → {to}",
+      "สัญญาณการคลี่คลายคือโน้ตที่บอกว่าความตึงของคอร์ดอาจคลายลงอย่างไร แต่ละสัญญาณที่เน้นไว้ได้หนึ่งคะแนน แม้โน้ตจะซ้ำกันหลายอ็อกเทฟ",
+    "harmony-cue-title": "สัญญาณการคลี่คลาย",
+    "harmony-bass-cue": "โดมิแนนต์ที่เบส",
+    "harmony-leading-cue": "โน้ตนำ",
+    "harmony-fourth-cue": "ขั้นที่สี่",
+    "harmony-moves": "ลูกศรแสดงแนวทางที่เป็นไปได้ คะแนนมาจากคอร์ดปัจจุบันเท่านั้น",
     "harmony-total": "รวม: {score}/3",
     "harmony-next": "สเต็ปถัดไปจริง {step}: {chord}",
     "harmony-jump": "อาจข้ามไปสเต็ป {step}: {chord}",
