@@ -50,7 +50,9 @@ const show = async () => {
   })
   rootStore.sequencerStore.patch = createDefaultPatch()
   const shown = render(<App rootStore={rootStore} />)
-  await waitFor(() => expect(registered.size).toBe(TOOLS))
+  // the tools load the first time the app is shown, which in a test means
+  // transforming them then: longer than waitFor's 1s when the suite runs at once
+  await waitFor(() => expect(registered.size).toBe(TOOLS), { timeout: 10_000 })
   return { rootStore, shown }
 }
 

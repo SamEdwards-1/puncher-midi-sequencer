@@ -22,6 +22,7 @@ import {
 } from "../../services/RecentFilesStorage"
 import { RecentFilesStore } from "../../stores/RecentFilesStore"
 import RootStore from "../../stores/RootStore"
+import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
 import { fileItem } from "../../test/menus"
 import { App } from "../App/App"
@@ -142,9 +143,7 @@ const openFile = async (name: string, files: ReturnType<typeof disk>) => {
 const importFile = async (name: string, files: ReturnType<typeof disk>) => {
   files.picks.push(name)
   fireEvent.click(fileItem("Import MIDI…"))
-  await waitFor(() =>
-    expect(screen.getByRole("dialog", { name: /Import MIDI/ })).toBeTruthy(),
-  )
+  await opened(/Import MIDI/)
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
 }
 
