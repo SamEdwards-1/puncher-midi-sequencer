@@ -1,5 +1,22 @@
 # AGENTS.md
 
+## Before design work
+
+Always start UI designs and mockups from the latest UI. Check the live
+upstream revision and relevant local branches and uncommitted changes.
+Render the current screen at the target sizes and inspect its actual
+components and styles before designing. Reuse the current UI wherever
+possible. Verify the result against that reference and call out intentional
+differences. If the latest screen cannot be verified, say so explicitly.
+
+## Screenshot theme
+
+Always render screenshots in a dark theme when available. Use
+`pnpm verify:shot --theme dark` or set the capture browser to dark mode.
+Verify the rendered theme before sharing. Use another theme when explicitly
+requested or needed for theme-specific checks. Keep dark as the primary
+image when showing multiple themes.
+
 ## Ending a task
 
 When a task changes anything visible in the app, finish by running it in the
@@ -170,18 +187,45 @@ and runs the C++ link test.
 
 ## Model and effort
 
-Choose available models and effort to match the change rather than using high
-effort for every agent. For Codex subagents:
+Match the model and effort to the change. Each cell is Claude / Codex. This
+table holds the defaults and is the only place they are set; briefs and
+notes point here.
+
+**Estimate first.** Before spawning lanes, the orchestrator asks one
+read-only estimator at low effort (Claude: Sonnet; Codex: Luna) to size the
+work: give it the issue text and the files likely to change, and it returns,
+per issue, the model and effort for the implementer and the reviewer with a
+one-line reason, and whether the issue is complex enough to be worth a
+guidance call. It starts from the table's row and may go a step above or
+below it, within its own tool's column. Send every issue about to start in
+one call, not one call each.
+
+Only for an issue the estimator flags as truly complex, the orchestrator
+then asks one read-only guidance agent (Claude: Fable at low effort; Codex:
+Sol 6.1 at high effort) for the model and effort to use, and the approach or
+risks the brief should carry. Most issues should not be flagged. The
+orchestrator spawns what the estimate says and names any departure from the
+table in its report.
 
 | Change | Implementation | Review |
 | --- | --- | --- |
-| Feature or worker migration | Sol 6.1, medium effort | Sol 6.1, high effort |
-| Any Rust work, including ports, kernels, parity, and integration | Sol 6.1, high effort | Sol 6.1, high effort |
-| Bug fix with logic changes | Sol 6.1, medium effort | Sol 6.1, medium effort |
-| Small UI/CSS change or mechanical rename | Luna, low effort | Quick low-effort review |
+| Any Rust work, including ports, kernels, parity, and integration | Opus high / Sol 6.1 high | Opus high / Sol 6.1 high |
+| Feature or worker migration | Opus low / Sol 6.1 medium | Opus medium / Sol 6.1 high |
+| Bug fix with logic changes | Opus low / Sol 6.1 medium | Opus low / Sol 6.1 medium, from the diff |
+| Small UI/CSS change, mechanical rename, read-only work | Sonnet low / Luna low | None; the orchestrator reads the diff |
 
-Keep an already-running agent through its current task rather than restarting
-completed work just to change effort. Apply the selected setting on the next spawn.
+- The feature reviewer sits a step above the implementer because it decides
+  ambiguities and its verdict is what gets merged on.
+- Never run a lane or reviewer on Fable. Only the orchestrator uses it, plus
+  the low-effort guidance call above for flagged issues; the orchestrator hands over to an Opus
+  session when usage is tight. (A review run
+  of about 20 lanes that inherited Fable used up the session budget.)
+- Name the model and effort on every spawn. A lane that names neither
+  inherits the orchestrator's.
+- Spawn the fewest agents that do the job.
+- Keep an already-running agent through its current task rather than
+  restarting completed work just to change effort. Apply the selected
+  setting on the next spawn.
 
 ## Worker/Rust migration checkpoint
 
