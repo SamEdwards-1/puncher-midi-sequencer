@@ -66,6 +66,60 @@ it("names signed fifths contributions and distinguishes a zero score from no not
   view.rerender(<HarmonyDetail {...props(gravity, [])} />)
   expect(screen.getByText("No notes in this step.")).toBeInTheDocument()
 })
+it("keeps the Chromaticism definition and wheel explanation above the keyboard even on an empty step", () => {
+  const view = render(<HarmonyDetail {...props(chromaticism, [])} />)
+  const definition = screen.getByText(/Chromaticism measures/)
+  const reading = screen.getByText(/Read the steps clockwise/)
+  expect(definition).toAppearBefore(reading)
+  expect(reading).toHaveTextContent(/inner ring.*0%.*outer ring.*100%/)
+  expect(reading).toAppearBefore(screen.getByText("No notes in this step."))
+  view.rerender(<HarmonyDetail {...props(chromaticism, [60, 64, 68, 72])} />)
+  expect(reading).toAppearBefore(
+    screen.getByText(/1\/3 distinct pitch classes/),
+  )
+})
+it("links directly to the illustrated guide without navigating away from a draft", () => {
+  render(<HarmonyDetail {...props(chromaticism, [48, 52, 54, 55])} />)
+  const link = screen.getByRole("link", { name: "Learn about chromaticism" })
+  expect(link.getAttribute("href")).toMatch(/\/docs\/steps#chromaticism$/)
+  expect(link).toHaveAttribute("target", "_blank")
+  expect(
+    screen.getByText(
+      "Borrowed tones are identified, never automatically corrected.",
+    ),
+  ).toAppearBefore(link)
+})
+it("transposes the one-semitone illustration with the scale and omits it when no outside pitch exists", () => {
+  const base = props(chromaticism)
+  const view = render(<HarmonyDetail {...base} />)
+  const example = screen.getByRole("figure")
+  expect(example).toHaveTextContent(/E♭.*E /)
+  expect(example).toHaveTextContent("0%")
+  expect(example).toHaveTextContent("33%")
+  const keys = example.querySelectorAll('svg[role="img"]')
+  expect(keys).toHaveLength(2)
+  expect(keys[0].querySelectorAll("[data-outside-mark]")).toHaveLength(0)
+  expect(
+    keys[1].querySelector('[data-pitch="3"] [data-outside-mark]'),
+  ).toBeInTheDocument()
+  view.rerender(
+    <HarmonyDetail
+      {...base}
+      patch={{ ...base.patch, scale: { ...scale, tonic: 2 } }}
+    />,
+  )
+  expect(example).toHaveTextContent(/F .*F♯/)
+  view.rerender(
+    <HarmonyDetail
+      {...base}
+      patch={{
+        ...base.patch,
+        scale: { ...scale, steps: Array.from({ length: 12 }, (_, i) => i) },
+      }}
+    />,
+  )
+  expect(screen.queryByRole("figure")).toBeNull()
+})
 it("explains borrowed-tone counts and scale membership without changing the stored notes", () => {
   const base = props(chromaticism, [41, 50, 56, 60, 72])
   render(<HarmonyDetail {...base} />)
@@ -73,7 +127,12 @@ it("explains borrowed-tone counts and scale membership without changing the stor
     screen.getByText("1/4 distinct pitch classes outside the scale · 25%"),
   ).toBeInTheDocument()
   expect(screen.getByText("Outside tones: A♭")).toBeInTheDocument()
-  expect(document.querySelectorAll(".harmony-keyboard > div")).toHaveLength(12)
+  const keyboard = document.querySelector(".harmony-card svg")
+  expect(keyboard?.querySelectorAll("[data-pitch]")).toHaveLength(12)
+  expect(keyboard?.querySelectorAll('[data-lit="true"]')).toHaveLength(4)
+  expect(
+    keyboard?.querySelector('[data-pitch="8"] [data-outside-mark]'),
+  ).toBeInTheDocument()
   expect(base.notes).toEqual([41, 50, 56, 60, 72])
 })
 it("keeps every Harmony translation complete with matching placeholders", () => {
