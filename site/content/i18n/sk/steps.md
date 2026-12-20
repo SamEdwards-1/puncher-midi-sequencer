@@ -19,7 +19,7 @@ Skúšanie tiež sleduje prehrávanie v editore; vypnite ho pre ponechanie jedn�
 
 ## Čítanie nôt cez Radar {#radar}
 
-Na kartách nad krokmi si vyberte **Mriežka**, **Tóny**, **Intervaly** alebo **Vedenie hlasov**. Najprv sa otvorí mriežka. Medzi kartami sa môžete presúvať šípkami. Výber, použité úpravy, prehrávanie aj história vrátenia zostávajú zachované. Na malej obrazovke je detail pod grafom.
+Na kartách nad krokmi si vyberte **Mriežka**, **Tóny**, **Intervaly**, **Vedenie hlasov**, **Rozloženie** alebo **Harmónia**. Najprv sa otvorí mriežka. Medzi kartami sa môžete presúvať šípkami. Výber, použité úpravy, prehrávanie aj história vrátenia zostávajú zachované. Na malej obrazovke je detail pod grafom.
 
 - **Tónové triedy (Pitch classes)** majú C hore a spájajú noty v smere hodinových ručičiek. **Chromaticky / Kvinty (Chromatic / Fifths)** volí poradie po poltónoch alebo čistých kvintách. Oktávové zdvojenia zdieľajú bod; jeden tón je bod, dva tvoria čiaru. Ďalší krúžok označuje základný tón akordu. Farba a škrtnutie označujú tóny mimo zvolenej stupnice; bez stupnice nie sú výnimky. Detail vypíše tóny spoločné s predchádzajúcim krokom a výnimky zo stupnice.
 - **Intervaly (Intervals)** počítajú dvojice rôznych tónových tried na šiestich osiach, od 1 do 6 poltónov. Každá dvojica používa kratšiu vzdialenosť: čistá kvinta sa počíta ako 5, spolu s čistou kvartou. Oktávové zdvojenia nepridávajú dvojice a každý tritón sa počíta raz. Vyberte počet na zobrazenie presných dvojíc nôt. Rovná sa označuje kroky s rovnakými šiestimi počtami; **Dm7** a **Am7** sa zhodujú napriek rôznym základným tónom. Rovnaké počty neurčujú jediný akord. Prázdne kroky a kroky s jedinou tónovou triedou nemajú dvojice a nezhodujú sa.
@@ -28,6 +28,14 @@ Na kartách nad krokmi si vyberte **Mriežka**, **Tóny**, **Intervaly** alebo *
 V C dur skúste na kroku 13 **F3 A3 C4 E4** a na kroku 14 **F3 G#3 C4 D4**. Tónové triedy označia G# mimo stupnice a spoločné F a C. Vedenie hlasov ukáže dve držané noty a klesnutia o jeden a dva poltóny, spolu tri. **Prehrať v kontexte (Play in context)** prehrá uložené noty predchádzajúceho a vybraného kroku cez skutočný prehrávač s bežnými vzormi hlasov a limitmi nôt; je dostupné pri platných porovnaniach. Aj **Skúšanie kroku** funguje v Radare.
 
 Diagramy analyzujú všetky uložené noty vrátane tých nad limitom prehrávania. Prázdne kroky, pomlčky, preskočené kroky a kroky iba s CC si ponechávajú označenia stavu. Pohľad mení čítanie sekvencie; nastavenia hlasov naďalej určujú, čo počujete.
+
+Vo **Vedení hlasov** porovnajte vybraný krok s oboma susedmi. Podiel spoločných tónov v rovnakej oktáve sa počíta z väčšieho počtu tónov v dvojici akordov. Ak trojzvuk a štvorzvuk zdieľajú dva tóny, výsledok je 50 %. Napätie závisí od intervalov v akorde.
+
+Na karte **Rozloženie** skúste C3 G3 B3 E4. Rozpätie od najnižšieho po najvyšší tón je 16 poltónov. Keď znížite E4 o oktávu, rozpätie klesne na 11 a horná melódia prechádza cez B3.
+
+Na karte **Harmónia** sa jas v durovej tónine počíta z priemernej polohy rôznych tónových tried na kvintovom kruhu. V C dur získa akord za G v base, prítomnosť B a prítomnosť F po jednom bode príťažlivosti k tónike. Chromatickosť udáva podiel tónových tried mimo vybranej stupnice.
+
+Ťahaním koncov rozsahu pod kruhom zmeníte počet krokov. Potiahnutím stredu rozsah posuniete. Prerušovaná čiara smeruje k ďalšiemu kroku. **Zobraziť skoky** ukáže možné trasy. Vypočujte si cieľ bez zmeny pravidla. Po zastavení prehrávania a nahrávania upravte tóny v strednom stĺpci klavírnej mriežky. Vypočujte si ich so susednými akordmi. Návrh zrušíte klávesom Esc a použitú zmenu vrátite jediným krokom.
 
 ## Viac krokov naraz {#select-several}
 

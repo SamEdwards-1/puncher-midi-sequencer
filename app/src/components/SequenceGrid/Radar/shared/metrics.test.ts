@@ -2,6 +2,38 @@ import { createDefaultPatch } from "@midiseq/core"
 import { expect, it } from "vitest"
 import { buildModel, type MetricDefinition } from "./metrics"
 
+it("does not rank 64 steps of edits to draw a fixed-scale wheel", () => {
+  const ranked: number[] = []
+  const metric: MetricDefinition = {
+    id: "fixture",
+    label: "morph-movement",
+    unit: "morph-movement",
+    explanation: "motion-gaps",
+    hint: "morph-voice",
+    limits: [0, 127],
+    score: ({ notes }) => notes[0],
+    candidates: ({ index, notes }) => {
+      ranked.push(index)
+      return [[notes[0] + 1]]
+    },
+    Detail: () => null,
+  }
+  const patch = createDefaultPatch()
+  const steps = Array.from({ length: 64 }, (_, i) => [i])
+  const model = buildModel(
+    metric,
+    steps,
+    { ...patch, size: 64, steps: steps.map(() => patch.steps[0]) },
+    { bass: false, pitches: false },
+  )
+  expect(model.values[63]).toBe(63)
+  expect(ranked).toEqual([])
+  const choices = model.options[32]
+  expect(choices.map((o) => o.value)).toEqual([32, 33])
+  expect(model.options[32]).toBe(choices)
+  expect(ranked).toEqual([32])
+})
+
 it("ranks equal scores after filtering locked choices and distinguishes zero from unavailable", () => {
   const metric: MetricDefinition = {
     id: "fixture",

@@ -48,6 +48,40 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("drops wheel drafts on a tab change but keeps the range, selection and each tab's metric", () => {
+    const root = setup()
+    const original = root.sequencerStore.patch
+    fireEvent.click(pad(1))
+    showView("Voice leading")
+    fireEvent.keyDown(
+      screen.getByRole("slider", { name: "Last displayed step" }),
+      {
+        key: "ArrowLeft",
+      },
+    )
+    // Visit every registered wheel, including when only part of the epic has landed.
+    const choices = tabs.map(({ label, metrics }) => ({
+      name: en[label],
+      metric: en[metrics[metrics.length - 1].label],
+    }))
+    for (const { name, metric } of choices) {
+      showView(name)
+      expect(button("Apply to step")).toBeDisabled()
+      choose(metric)
+      key(60, "ArrowUp")
+      expect(button("Apply to step")).toBeEnabled()
+    }
+    showView("Grid")
+    for (const { name, metric } of choices) {
+      showView(name)
+      expect(button(metric)).toHaveAttribute("aria-pressed", "true")
+      expect(pad(1)).toHaveAttribute("aria-pressed", "true")
+      expect(pad(14)).toBeInTheDocument()
+      expect(pad(15)).toBeNull()
+      expect(button("Apply to step")).toBeDisabled()
+    }
+    expect(root.sequencerStore.patch).toBe(original)
+  })
   it("blocks roll additions at the configured note limit but lets imported extra notes move", () => {
     const root = setup()
     act(() => {

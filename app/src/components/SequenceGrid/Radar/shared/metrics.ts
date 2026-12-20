@@ -136,8 +136,7 @@ export function buildModel(
       max = Math.max(max, n)
     }
   }
-  const options = contexts.map((ctx, i) => {
-    include(values[i])
+  function forStep(ctx: MetricContext, i: number) {
     if (patch.steps[i].state !== "normal") return []
     return rank(
       ctx.notes,
@@ -152,6 +151,7 @@ export function buildModel(
         const proposed = steps.slice()
         proposed[i] = notes
         const result = metric.score(contextFor(proposed, i, patch))
+        if (metric.limits) return result
         include(result)
         // Fix the radius for changes to either adjacent comparison, including wrap.
         for (const j of [
@@ -162,6 +162,22 @@ export function buildModel(
         return result
       },
     )
+  }
+  // Only auto-scaled charts need every possible edit to set the radius.
+  // For fixed scales, memoize a row when its editor or drag first needs it.
+  // The drag checks array identity to invalidate stale pointer events.
+  const options: Option[][] = []
+  contexts.forEach((ctx, i) => {
+    if (!metric.limits) {
+      include(values[i])
+      options[i] = forStep(ctx, i)
+      return
+    }
+    let row: Option[] | undefined
+    Object.defineProperty(options, i, {
+      enumerable: true,
+      get: () => (row ??= forStep(ctx, i)),
+    })
   })
   const floor = metric.limits?.[0] ?? min
   const ring = metric.limits
