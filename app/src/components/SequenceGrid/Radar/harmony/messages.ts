@@ -4,6 +4,16 @@ export const messages = {
     "harmony-brightness": "Brightness",
     "harmony-gravity": "Gravity",
     "harmony-chromaticism": "Chromaticism",
+    "harmony-learn": "Learn about chromaticism",
+    "harmony-chromaticism-guide":
+      "Chromaticism measures how much of a chord falls outside the selected scale. The same note in different octaves counts once.",
+    "harmony-chromaticism-wheel":
+      "Read the steps clockwise from the top, one per spoke. The inner ring is 0% and the outer ring is 100%. Each ring adds 25 percentage points.",
+    "harmony-chromaticism-example":
+      "In this example, {to} replaces {from} and takes one of three notes outside the scale.",
+    "harmony-wheel-order": "Read one step per spoke, clockwise from the top.",
+    "harmony-brightness-wheel":
+      "Brightness runs from −6 fifths on the inner ring to +5 on the outer ring.",
     "harmony-fifths": "fifths",
     "harmony-points": "points",
     "harmony-percent": "percent",
@@ -36,9 +46,6 @@ export const messages = {
       "{outside}/{total} distinct pitch classes outside the scale · {score}%",
     "harmony-outside": "Outside tones: {notes}",
     "harmony-all-in": "All pitch classes belong to the scale.",
-    "harmony-in": "In scale",
-    "harmony-out": "Outside scale",
-    "harmony-absent": "Not in chord",
     "harmony-borrowed":
       "Borrowed tones are identified, never automatically corrected.",
     "harmony-edit":
@@ -50,6 +57,17 @@ export const messages = {
     "harmony-brightness": "Brillance",
     "harmony-gravity": "Gravité",
     "harmony-chromaticism": "Chromatisme",
+    "harmony-learn": "En savoir plus sur le chromatisme",
+    "harmony-chromaticism-guide":
+      "Le chromatisme mesure la proportion de notes de l’accord étrangères à la gamme choisie. Une note jouée à plusieurs octaves ne compte qu’une fois.",
+    "harmony-chromaticism-wheel":
+      "Lisez les pas dans le sens horaire à partir du haut, un par rayon. Sur le cercle intérieur, aucune note ne sort de la gamme (0 %). Sur le cercle extérieur, elles en sortent toutes (100 %).",
+    "harmony-chromaticism-example":
+      "Dans cet exemple, {to} remplace {from}. Une note sur trois sort de la gamme.",
+    "harmony-wheel-order":
+      "Lisez les pas dans le sens horaire à partir du haut, un par rayon.",
+    "harmony-brightness-wheel":
+      "La brillance va de −6 quintes sur le cercle intérieur à +5 sur le cercle extérieur.",
     "harmony-fifths": "quintes",
     "harmony-points": "points",
     "harmony-percent": "pour cent",
@@ -82,9 +100,6 @@ export const messages = {
       "{outside}/{total} classes de hauteur hors gamme · {score}%",
     "harmony-outside": "Notes hors gamme : {notes}",
     "harmony-all-in": "Toutes les classes de hauteur sont dans la gamme.",
-    "harmony-in": "Dans la gamme",
-    "harmony-out": "Hors gamme",
-    "harmony-absent": "Absente de l’accord",
     "harmony-borrowed":
       "Les notes empruntées sont identifiées, jamais corrigées automatiquement.",
     "harmony-edit":
@@ -96,6 +111,17 @@ export const messages = {
     "harmony-brightness": "Jas",
     "harmony-gravity": "Gravitácia",
     "harmony-chromaticism": "Chromatickosť",
+    "harmony-learn": "Viac o chromatickosti",
+    "harmony-chromaticism-guide":
+      "Chromatickosť udáva podiel tónov akordu mimo zvolenej stupnice. Rovnaký tón v rôznych oktávach sa počíta iba raz.",
+    "harmony-chromaticism-wheel":
+      "Začnite hore a čítajte kroky v smere hodinových ručičiek, jeden na každom lúči. Na vnútornom kruhu sú všetky tóny v stupnici (0 % mimo nej), na vonkajšom sú všetky mimo nej (100 %).",
+    "harmony-chromaticism-example":
+      "V príklade {to} nahradí {from}. Jeden z troch tónov je tak mimo stupnice.",
+    "harmony-wheel-order":
+      "Postupujte zhora v smere hodinových ručičiek, jeden krok na každom lúči.",
+    "harmony-brightness-wheel":
+      "Jas siaha od −6 kvínt na vnútornom kruhu po +5 na vonkajšom.",
     "harmony-fifths": "kvinty",
     "harmony-points": "body",
     "harmony-percent": "percent",
@@ -128,9 +154,6 @@ export const messages = {
       "{outside}/{total} tónových tried mimo stupnice · {score}%",
     "harmony-outside": "Tóny mimo: {notes}",
     "harmony-all-in": "Všetky tónové triedy patria do stupnice.",
-    "harmony-in": "V stupnici",
-    "harmony-out": "Mimo stupnice",
-    "harmony-absent": "Nie je v akorde",
     "harmony-borrowed":
       "Vypožičané tóny sa označia, nikdy automaticky neopravujú.",
     "harmony-edit":
@@ -142,6 +165,17 @@ export const messages = {
     "harmony-brightness": "明るさ",
     "harmony-gravity": "引力",
     "harmony-chromaticism": "半音階性",
+    "harmony-learn": "半音階性について詳しく見る",
+    "harmony-chromaticism-guide":
+      "半音階性は、和音のうち選んだ音階に含まれない音の割合です。オクターブが違っても同じ音は一度だけ数えます。",
+    "harmony-chromaticism-wheel":
+      "上から時計回りに、放射線ごとに1ステップずつ読みます。内側の円では音階外の音はなく（0%）、外側の円ではすべての音が音階外です（100%）。",
+    "harmony-chromaticism-example":
+      "この例では{from}を{to}に替えると、3音のうち1音が音階外になります。",
+    "harmony-wheel-order":
+      "上から時計回りに、放射線ごとに1ステップずつ読みます。",
+    "harmony-brightness-wheel":
+      "明るさは内側の円で−6、外側の円で+5となり、五度を単位とします。",
     "harmony-fifths": "五度",
     "harmony-points": "点",
     "harmony-percent": "パーセント",
@@ -171,9 +205,6 @@ export const messages = {
     "harmony-count": "音階外の音高クラス：{outside}/{total} · {score}%",
     "harmony-outside": "音階外：{notes}",
     "harmony-all-in": "すべての音高クラスが音階に含まれます。",
-    "harmony-in": "音階内",
-    "harmony-out": "音階外",
-    "harmony-absent": "和音にない音",
     "harmony-borrowed": "借用音は表示するだけで、自動修正しません。",
     "harmony-edit":
       "保存された音を1つ変えて得点を調整します。ロックで全候補が無効になる場合があります。",
@@ -184,6 +215,17 @@ export const messages = {
     "harmony-brightness": "밝기",
     "harmony-gravity": "중력",
     "harmony-chromaticism": "반음계성",
+    "harmony-learn": "반음계성 자세히 알아보기",
+    "harmony-chromaticism-guide":
+      "반음계성은 화음에서 선택한 음계 밖에 있는 음의 비율입니다. 같은 음은 옥타브가 달라도 한 번만 셉니다.",
+    "harmony-chromaticism-wheel":
+      "맨 위에서 시계 방향으로 방사선마다 한 스텝씩 읽습니다. 안쪽 원은 음계 밖의 음이 없고(0%), 바깥쪽 원은 모든 음이 음계 밖에 있습니다(100%).",
+    "harmony-chromaticism-example":
+      "이 예에서 {from} 대신 {to}을 쓰면 세 음 중 하나가 음계를 벗어납니다.",
+    "harmony-wheel-order":
+      "맨 위에서 시계 방향으로 방사선마다 한 스텝씩 읽습니다.",
+    "harmony-brightness-wheel":
+      "밝기는 5도 단위로 안쪽 원의 −6부터 바깥쪽 원의 +5까지입니다.",
     "harmony-fifths": "5도",
     "harmony-points": "점",
     "harmony-percent": "퍼센트",
@@ -213,9 +255,6 @@ export const messages = {
     "harmony-count": "음계 밖 음고류 {outside}/{total} · {score}%",
     "harmony-outside": "음계 밖 음: {notes}",
     "harmony-all-in": "모든 음고류가 음계에 포함됩니다.",
-    "harmony-in": "음계 안",
-    "harmony-out": "음계 밖",
-    "harmony-absent": "화음에 없음",
     "harmony-borrowed": "차용음은 표시하며 자동으로 수정하지 않습니다.",
     "harmony-edit":
       "저장된 음 하나로 점수를 조정합니다. 잠금으로 모든 선택이 막힐 수 있습니다.",
@@ -226,6 +265,15 @@ export const messages = {
     "harmony-brightness": "明亮度",
     "harmony-gravity": "引力",
     "harmony-chromaticism": "半音性",
+    "harmony-learn": "了解半音性",
+    "harmony-chromaticism-guide":
+      "半音化程度表示和弦中有多大比例的音在所选音阶之外。同一个音出现在不同八度时只计算一次。",
+    "harmony-chromaticism-wheel":
+      "从顶部开始顺时针读图，每条辐线代表一步。内圈表示没有音在音阶之外（0%），外圈表示所有音都在音阶之外（100%）。",
+    "harmony-chromaticism-example":
+      "本例将 {from} 换成 {to}，三个音中就有一个在音阶之外。",
+    "harmony-wheel-order": "从顶部开始顺时针读图，每条辐线代表一步。",
+    "harmony-brightness-wheel": "明亮度以五度为单位，从内圈的 −6 到外圈的 +5。",
     "harmony-fifths": "五度",
     "harmony-points": "分",
     "harmony-percent": "百分比",
@@ -253,9 +301,6 @@ export const messages = {
     "harmony-count": "音阶外音高类{outside}/{total} · {score}%",
     "harmony-outside": "音阶外音：{notes}",
     "harmony-all-in": "所有音高类均属于音阶。",
-    "harmony-in": "音阶内",
-    "harmony-out": "音阶外",
-    "harmony-absent": "不在和弦中",
     "harmony-borrowed": "借用音只作标记，绝不自动纠正。",
     "harmony-edit": "修改一个存储音符以改变分数。锁定可能阻止所有选项。",
     "harmony-major-only": "此模型需要大调音阶。",
@@ -265,6 +310,17 @@ export const messages = {
     "harmony-brightness": "روشنایی",
     "harmony-gravity": "کشش",
     "harmony-chromaticism": "کروماتیسم",
+    "harmony-learn": "دربارهٔ کروماتیسم بیشتر بدانید",
+    "harmony-chromaticism-guide":
+      "کروماتیسم سهم نت‌های آکورد را که خارج از گام انتخابی هستند نشان می‌دهد. هر نت در اکتاوهای مختلف فقط یک بار شمرده می‌شود.",
+    "harmony-chromaticism-wheel":
+      "از بالا در جهت عقربه‌های ساعت بخوانید. هر شعاع یک گام است. روی حلقهٔ درونی هیچ نتی خارج از گام نیست (۰٪) و روی حلقهٔ بیرونی همهٔ نت‌ها خارج‌اند (۱۰۰٪).",
+    "harmony-chromaticism-example":
+      "در این مثال {to} جای {from} را می‌گیرد و یکی از سه نت خارج از گام قرار می‌گیرد.",
+    "harmony-wheel-order":
+      "از بالا در جهت عقربه‌های ساعت بخوانید. هر شعاع یک گام است.",
+    "harmony-brightness-wheel":
+      "روشنایی بر حسب فاصلهٔ پنجم از ۶− روی حلقهٔ درونی تا ۵+ روی حلقهٔ بیرونی است.",
     "harmony-fifths": "پنجم",
     "harmony-points": "امتیاز",
     "harmony-percent": "درصد",
@@ -296,9 +352,6 @@ export const messages = {
     "harmony-count": "{outside}/{total} ردهٔ زیرایی بیرون گام · {score}%",
     "harmony-outside": "نت‌های بیرون: {notes}",
     "harmony-all-in": "همهٔ رده‌های زیرایی در گام هستند.",
-    "harmony-in": "در گام",
-    "harmony-out": "بیرون گام",
-    "harmony-absent": "در آکورد نیست",
     "harmony-borrowed":
       "نت‌های قرضی فقط مشخص می‌شوند و هرگز خودکار اصلاح نمی‌شوند.",
     "harmony-edit":
@@ -310,6 +363,15 @@ export const messages = {
     "harmony-brightness": "ความสว่าง",
     "harmony-gravity": "แรงดึงดูด",
     "harmony-chromaticism": "โครมาติก",
+    "harmony-learn": "เรียนรู้เพิ่มเติมเกี่ยวกับโครมาติก",
+    "harmony-chromaticism-guide":
+      "โครมาติกวัดสัดส่วนของโน้ตในคอร์ดที่อยู่นอกสเกลที่เลือก โน้ตเดียวกันในหลายอ็อกเทฟจะนับเพียงครั้งเดียว",
+    "harmony-chromaticism-wheel":
+      "อ่านตามเข็มนาฬิกาจากด้านบน แต่ละรัศมีแทนหนึ่งสเต็ป วงในหมายถึงไม่มีโน้ตนอกสเกล (0%) ส่วนวงนอกหมายถึงทุกโน้ตอยู่นอกสเกล (100%)",
+    "harmony-chromaticism-example":
+      "ตัวอย่างนี้ใช้ {to} แทน {from} ทำให้หนึ่งในสามโน้ตอยู่นอกสเกล",
+    "harmony-wheel-order": "อ่านตามเข็มนาฬิกาจากด้านบน แต่ละรัศมีแทนหนึ่งสเต็ป",
+    "harmony-brightness-wheel": "ความสว่างวัดเป็นคู่ห้า จาก −6 ที่วงในถึง +5 ที่วงนอก",
     "harmony-fifths": "คู่ห้า",
     "harmony-points": "คะแนน",
     "harmony-percent": "เปอร์เซ็นต์",
@@ -337,9 +399,6 @@ export const messages = {
     "harmony-count": "กลุ่มระดับเสียงนอกบันไดเสียง {outside}/{total} · {score}%",
     "harmony-outside": "เสียงนอกบันไดเสียง: {notes}",
     "harmony-all-in": "ทุกกลุ่มระดับเสียงอยู่ในบันไดเสียง",
-    "harmony-in": "ในบันไดเสียง",
-    "harmony-out": "นอกบันไดเสียง",
-    "harmony-absent": "ไม่มีในคอร์ด",
     "harmony-borrowed": "ระบุเสียงยืมเท่านั้น ไม่แก้ไขอัตโนมัติ",
     "harmony-edit": "เปลี่ยนโน้ตหนึ่งตัวเพื่อปรับคะแนน การล็อกอาจปิดทุกตัวเลือก",
     "harmony-major-only": "แบบจำลองนี้ต้องใช้เมเจอร์",

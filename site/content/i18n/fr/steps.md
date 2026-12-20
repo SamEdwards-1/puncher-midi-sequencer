@@ -37,6 +37,16 @@ Dans **Harmonie**, en majeur, la luminosité est la position moyenne des notes d
 
 Faites glisser les extrémités de la plage sous la roue pour changer le nombre de pas, ou son centre pour la déplacer. Le trait en pointillés indique le pas suivant. **Afficher les sauts** trace les sauts possibles. Prévisualisez une destination sans modifier la règle. À l’arrêt, modifiez les notes de la colonne centrale du piano, puis écoutez en contexte. Appliquez la modification en une seule opération ou annulez-la avec Échap.
 
+## Chromatisme {#chromaticism}
+
+Le chromatisme mesure la proportion de notes de l’accord étrangères à la gamme choisie. Une note jouée à plusieurs octaves ne compte qu’une fois.
+
+Lisez les pas dans le sens horaire à partir du haut, un par rayon. Sur le cercle intérieur, aucune note ne sort de la gamme (0 %). Sur le cercle extérieur, elles en sortent toutes (100 %).
+
+Dans cet exemple, E♭ remplace E. Une note sur trois sort de la gamme.
+
+![En do majeur, C E G donne 0 %. Avec E♭ à la place de E, le score passe à 33 %.](/screenshots/chromaticism.png)
+
 ## Sélectionner plusieurs pas {#select-several}
 
 **Maj + clic** sélectionne tous les pas entre le pas courant et celui visé. On peut aussi dessiner un rectangle depuis l’espace autour des pas ; commencer sur un pas lance son export MIDI hors du navigateur. L’éditeur garde le premier pas sélectionné.

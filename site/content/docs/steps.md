@@ -47,7 +47,7 @@ Stop playback and recording. Select a numbered step, then drag its point along t
 
 In **Voicing**, try C3 G3 B3 E4. **Spread** measures the distance between the lowest and highest notes, here 16 semitones. Move E4 down an octave and the spread becomes 11. **Top line** now follows B3, the new highest note.
 
-In **Harmony**, choose a major key. **Brightness** places the distinct notes on the circle of fifths and averages their positions. **Gravity** counts cues that suggest a return to the tonic. In C major, G in the bass, B and F each add one point. The score describes a possible resolution even if the next chord goes elsewhere. **Chromaticism** works with any selected scale. For example, F D G♯ C in C major has one outside pitch class out of four, or 25%.
+In **Harmony**, choose a major key. **Brightness** places the distinct notes on the circle of fifths and averages their positions. **Gravity** counts cues that suggest a return to the tonic. In C major, G in the bass, B and F each add one point. The score describes a possible resolution even if the next chord goes elsewhere. [Chromaticism](#chromaticism) works with any selected scale.
 
 Edit the center column of the piano roll. Tap to add or remove a note, or drag to move it. Dim notes show the neighboring chords. Colors identify pitch classes across octaves. **Keep bass** fixes the lowest pitch and **Keep pitch classes** preserves the set of note names. Release a lock to allow more changes.
 
@@ -80,6 +80,16 @@ The score counts clashing intervals. It doesn’t tell you how strongly a chord 
 - Your key and the surrounding chords don’t change it. G7 scores 3 in any key, though it pulls hardest toward C.
 - Spacing doesn’t change it. Two notes a semitone apart score the same when they are octaves apart, where they sound milder.
 - An augmented chord scores 0, like a major chord, though it often sounds unsettled.
+
+## Chromaticism {#chromaticism}
+
+Choose **Harmony**, then **Chromaticism**. Chromaticism measures how much of a chord falls outside the selected scale. The same note in different octaves counts once.
+
+Read the steps clockwise from the top, one per spoke. The inner ring is 0% and the outer ring is 100%. Each ring adds 25 percentage points.
+
+In this example, E♭ replaces E and takes one of three notes outside the scale.
+
+![In C major, C E G scores 0%. Lowering E to E♭ raises the score to 33%.](/screenshots/chromaticism.png)
 
 ## Select several steps {#select-several}
 

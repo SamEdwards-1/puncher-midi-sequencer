@@ -37,6 +37,16 @@ Na karte **Harmónia** sa jas v durovej tónine počíta z priemernej polohy rô
 
 Ťahaním koncov rozsahu pod kruhom zmeníte počet krokov. Potiahnutím stredu rozsah posuniete. Prerušovaná čiara smeruje k ďalšiemu kroku. **Zobraziť skoky** ukáže možné trasy. Vypočujte si cieľ bez zmeny pravidla. Po zastavení prehrávania a nahrávania upravte tóny v strednom stĺpci klavírnej mriežky. Vypočujte si ich so susednými akordmi. Návrh zrušíte klávesom Esc a použitú zmenu vrátite jediným krokom.
 
+## Chromatickosť {#chromaticism}
+
+Chromatickosť udáva podiel tónov akordu mimo zvolenej stupnice. Rovnaký tón v rôznych oktávach sa počíta iba raz.
+
+Začnite hore a čítajte kroky v smere hodinových ručičiek, jeden na každom lúči. Na vnútornom kruhu sú všetky tóny v stupnici (0 % mimo nej), na vonkajšom sú všetky mimo nej (100 %).
+
+V príklade E♭ nahradí E. Jeden z troch tónov je tak mimo stupnice.
+
+![V C dur má C E G skóre 0 %. Pri zmene E na E♭ stúpne skóre na 33 %.](/screenshots/chromaticism.png)
+
 ## Viac krokov naraz {#select-several}
 
 **Shift + klik** vyberie rozsah od aktuálneho kroku. Alebo ťahajte obdĺžnik z priestoru medzi krokmi či okolo nich. Zo samotného kroku sa nezačína, lebo ťahanie von exportuje MIDI. Editor ukazuje prvý vybraný krok.
