@@ -1,6 +1,6 @@
 import { MIDISink } from "./MIDISink"
 
-/** The part of spessasynth's synthesizer we use. */
+/** The live SoundFont renderer, replaceable in tests. */
 export interface SynthLike {
   connect(node: AudioNode): unknown
   noteOn(
@@ -39,15 +39,8 @@ const WORKLET_LEAD_MS = 25
 const defaultCreateSynth = async (
   context: AudioContext,
 ): Promise<SynthLike> => {
-  const { WorkletSynthesizer } = await import("spessasynth_lib")
-  await context.audioWorklet.addModule(
-    new URL(
-      "spessasynth_lib/dist/spessasynth_processor.min.js",
-      import.meta.url,
-    ),
-  )
-  const synth = new WorkletSynthesizer(context)
-  return synth as unknown as SynthLike
+  const { WorkletSoundFont } = await import("../audio/WorkletSoundFont")
+  return WorkletSoundFont.create(context)
 }
 
 /**
