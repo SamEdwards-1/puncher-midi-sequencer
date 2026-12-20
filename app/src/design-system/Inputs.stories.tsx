@@ -140,7 +140,7 @@ export const GroupedSteppers: Story = {
   render: () => (
     <StoryLayout
       title="One stepper, grouped."
-      description="Every numeric value in the app is the same grouped field: one border, − and + inside at its ends, the value centred in the mono font. Drag the value up or down, click to type, or press the buttons; a button at its limit dims. Hovering the value lights the field; typing turns its border the focus colour. A marker (here a note's voices) sits over the value's left end; an invalid value takes the error colour; a live value takes the envelope accent, frame included."
+      description="The value and both step buttons share one field. Drag vertically or use the arrow keys to change the value. Click a numeric field to type. Minus and plus sit together on the right and dim at the limits."
     >
       <div className="ds-grid">
         {themePresets.map((preset) => (
@@ -161,16 +161,16 @@ export const GroupedSteppers: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole("button", { name: "Size, dark up" }))
     await expect(
-      canvas.getByRole("textbox", { name: "Size, dark" }),
-    ).toHaveValue("17")
+      canvas.getByRole("spinbutton", { name: "Size, dark" }),
+    ).toHaveAttribute("aria-valuenow", "17")
     await expect(
       canvas.getByRole("button", { name: "Channel, light down" }),
     ).toBeDisabled()
-    const tempo = canvas.getByRole("textbox", { name: "Tempo, light" })
+    const tempo = canvas.getByRole("spinbutton", { name: "Tempo, light" })
     // pressed, the value would drag; focused, it takes typing
     tempo.focus()
     await userEvent.keyboard("{Control>}a{/Control}96{Enter}")
-    await expect(tempo).toHaveValue("96 BPM")
+    await expect(tempo).toHaveAttribute("aria-valuetext", "96 BPM")
   },
 }
 
@@ -181,7 +181,7 @@ export const SharedHover: Story = {
     return (
       <StoryLayout
         title="One hover treatment."
-        description="Text, numeric values and split dropdowns share the field-hover background token. Hover the value to see the same subtle tint across the whole field, including while typing. Steppers and selects are filled with a darker tint and drawn without a border; the stepper's − and + sit together at its right end and keep their own hover. Disabled fields stay unchanged."
+        description="Hover over a field or its label to see the shared highlight. The stepper’s minus and plus buttons also respond individually."
       >
         <Panel style={{ maxWidth: 440 }}>
           <PanelHeader>Shared field hover</PanelHeader>

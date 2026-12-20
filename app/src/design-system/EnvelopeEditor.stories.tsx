@@ -52,9 +52,8 @@ const meta = {
           or clears a lane.
         </p>
         <p>
-          Velocity lanes dim background notes to 25% and other voices’ velocity
-          handles to 35%. The active voice uses its own color; ordinary CC
-          curves use the envelope accent.
+          The roll shows each voice’s notes in its own color. Select a velocity
+          lane to edit that voice’s handles. CC curves use the envelope accent.
         </p>
       </section>
     </StoryLayout>

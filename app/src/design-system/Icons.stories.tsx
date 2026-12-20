@@ -1,90 +1,32 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { FlipIcon } from "../components/SequenceGrid/FlipIcon"
+import { StepAvatarIcon } from "../components/SequenceGrid/StepAvatarIcon"
 import { SyncIcon } from "../components/SequenceGrid/SyncIcon"
+import { PlayStepIcon } from "../components/TransportPanel/PlayStepIcon"
+import { StopStepIcon } from "../components/TransportPanel/StopStepIcon"
 import { IconButton, ToolbarButton } from "../components/ui/Button"
 import { MaximizeIcon, MinimizeIcon } from "../components/ui/icons"
-import {
-  AlertIcon,
-  ArrowCollapseDownIcon,
-  ArrowExpandUpIcon,
-  AutoFixIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ChevronUpIcon,
-  CloseIcon,
-  CogIcon,
-  CogOutlineIcon,
-  CrosshairsGpsIcon,
-  CursorDefaultOutlineIcon,
-  DeleteOutlineIcon,
-  DotsVerticalIcon,
-  EraserIcon,
-  HandBackRightIcon,
-  HeadphonesIcon,
-  InformationOutlineIcon,
-  MinusIcon,
-  MusicNoteIcon,
-  PauseIcon,
-  PencilIcon,
-  PlayIcon,
-  PlusIcon,
-  RecordIcon,
-  SlopeUphillIcon,
-  SquareWaveIcon,
-  StopIcon,
-  SwapVerticalIcon,
-  VolumeHighIcon,
-  VolumeOffIcon,
-} from "../components/ui/mdi"
+import * as mdi from "../components/ui/mdi"
 import { RestIcon } from "../components/ui/RestIcon"
 import { StoryLayout } from "./StoryLayout"
 
-const icons = [
-  { name: "Alert", Component: AlertIcon },
-  { name: "ArrowCollapseDown", Component: ArrowCollapseDownIcon },
-  { name: "ArrowExpandUp", Component: ArrowExpandUpIcon },
-  { name: "AutoFix", Component: AutoFixIcon },
-  { name: "Check", Component: CheckIcon },
-  { name: "ChevronDown", Component: ChevronDownIcon },
-  { name: "ChevronRight", Component: ChevronRightIcon },
-  { name: "ChevronUp", Component: ChevronUpIcon },
-  { name: "Close", Component: CloseIcon },
-  { name: "Cog", Component: CogIcon },
-  { name: "CogOutline", Component: CogOutlineIcon },
-  { name: "CrosshairsGps", Component: CrosshairsGpsIcon },
-  { name: "CursorDefaultOutline", Component: CursorDefaultOutlineIcon },
-  { name: "DeleteOutline", Component: DeleteOutlineIcon },
-  { name: "DotsVertical", Component: DotsVerticalIcon },
-  { name: "Eraser", Component: EraserIcon },
-  { name: "HandBackRight", Component: HandBackRightIcon },
-  { name: "Headphones", Component: HeadphonesIcon },
-  { name: "InformationOutline", Component: InformationOutlineIcon },
-  { name: "Minus", Component: MinusIcon },
-  { name: "MusicNote", Component: MusicNoteIcon },
-  { name: "Pause", Component: PauseIcon },
-  { name: "Pencil", Component: PencilIcon },
-  { name: "Play", Component: PlayIcon },
-  { name: "Plus", Component: PlusIcon },
-  { name: "Record", Component: RecordIcon },
-  { name: "SlopeUphill", Component: SlopeUphillIcon },
-  { name: "SquareWave", Component: SquareWaveIcon },
-  { name: "Stop", Component: StopIcon },
-  { name: "SwapVertical", Component: SwapVerticalIcon },
-  { name: "Sync", Component: SyncIcon },
-  { name: "VolumeHigh", Component: VolumeHighIcon },
-  { name: "VolumeOff", Component: VolumeOffIcon },
-  { name: "Flip", Component: FlipIcon },
-  { name: "Maximize", Component: MaximizeIcon },
-  { name: "Minimize", Component: MinimizeIcon },
-  { name: "QuarterRest", Component: RestIcon },
-]
+const icons = Object.entries({
+  ...mdi,
+  FlipIcon,
+  SyncIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  QuarterRestIcon: RestIcon,
+  PlayStepIcon,
+  StopStepIcon,
+  StepAvatarIcon,
+}).map(([key, Component]) => ({ name: key.replace(/Icon$/, ""), Component }))
 
 function IconCatalog({ size, color }: { size: number; color: string }) {
   return (
     <StoryLayout
       title="Icons with a shared language."
-      description="The sequencer’s actual MDI icons and custom Sync, Flip, Maximize, Minimize and QuarterRest glyphs. Sync shows two aligned pulse trains: the selected voice follows the sequencer’s beat. Each uses a 24-unit viewBox, scales to the control, and inherits its foreground color. Labeled buttons hide decorative icons from assistive technology; icon-only actions name the button."
+      description="The app’s shared icons and custom transport, grid and window controls. The pixel avatar uses its own size and colors. Icon-only buttons provide their own accessible names."
     >
       <div className="ds-icon-grid">
         {icons.map(({ name, Component }) => (
@@ -103,7 +45,7 @@ function IconCatalog({ size, color }: { size: number; color: string }) {
         <h2>Control states</h2>
         <div className="ds-row">
           <IconButton aria-label="Add voice" title="Add voice">
-            <PlusIcon size={16} aria-hidden="true" />
+            <mdi.PlusIcon size={16} aria-hidden="true" />
           </IconButton>
           <IconButton
             aria-label="Solo voice"
@@ -111,17 +53,17 @@ function IconCatalog({ size, color }: { size: number; color: string }) {
             active
             aria-pressed
           >
-            <HeadphonesIcon size={16} aria-hidden="true" />
+            <mdi.HeadphonesIcon size={16} aria-hidden="true" />
           </IconButton>
           <IconButton aria-label="Remove voice" title="Remove voice" disabled>
-            <CloseIcon size={16} aria-hidden="true" />
+            <mdi.CloseIcon size={16} aria-hidden="true" />
           </IconButton>
           <ToolbarButton active>
-            <PlayIcon size={16} aria-hidden="true" />
+            <mdi.PlayIcon size={16} aria-hidden="true" />
             Play
           </ToolbarButton>
           <ToolbarButton active accent="record">
-            <RecordIcon size={16} aria-hidden="true" />
+            <mdi.RecordIcon size={16} aria-hidden="true" />
             Record
           </ToolbarButton>
         </div>
@@ -131,7 +73,7 @@ function IconCatalog({ size, color }: { size: number; color: string }) {
         <div className="ds-row">
           {[12, 16, 20, 24].map((px) => (
             <div key={px} className="ds-card ds-icon-card">
-              <PlayIcon size={px} aria-hidden="true" />
+              <mdi.PlayIcon size={px} aria-hidden="true" />
               <span>{px} px</span>
             </div>
           ))}

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { useArgs } from "storybook/preview-api"
 import { expect, fn, userEvent, within } from "storybook/test"
+import { TransportControls } from "../components/TransportPanel/TransportControls"
 import {
   Button,
   ButtonGroup,
@@ -12,11 +13,10 @@ import {
 import {
   CloseIcon,
   HeadphonesIcon,
-  PlayIcon,
   PlusIcon,
-  RecordIcon,
   VolumeOffIcon,
 } from "../components/ui/mdi"
+import { SequencerStoryScope } from "./SequencerStoryScope"
 import { StoryLayout } from "./StoryLayout"
 import { ThemeScope } from "./ThemeScope"
 
@@ -152,14 +152,9 @@ export const StateMatrix: Story = {
       <section className="ds-section">
         <h2>Transport & grouped actions</h2>
         <div className="ds-row">
-          <ToolbarButton active aria-pressed>
-            <PlayIcon size={16} aria-hidden="true" />
-            Play
-          </ToolbarButton>
-          <ToolbarButton accent="record" active aria-pressed>
-            <RecordIcon size={16} aria-hidden="true" />
-            Record
-          </ToolbarButton>
+          <SequencerStoryScope playback>
+            <TransportControls />
+          </SequencerStoryScope>
           <ToolbarButton disabled>Undo</ToolbarButton>
           <IconButton aria-label="Add voice">
             <PlusIcon size={16} aria-hidden="true" />

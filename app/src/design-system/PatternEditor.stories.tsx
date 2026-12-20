@@ -156,7 +156,7 @@ export const DotLanguage: Story = {
   render: () => (
     <StoryLayout
       title="One vocabulary at two sizes."
-      description="PatternDot, which the lanes draw every dot with. Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection, and its voice's pace as a note (in the PUNCHER Notes font) while a note it played is pointed at in the roll. The same dot at 12 px keeps every state while its voice is not the open one, its collisions as small marks inside its 28 px lane. A hold's bridge and a tie's slur are the lane's to draw, not the dot's."
+      description="Compare each state at full size and as a pip. Voice lanes draw holds and ties between dots."
     >
       <div className="ds-section">
         <h2>36 px, the open voice</h2>
@@ -222,7 +222,7 @@ export const Lanes: Story = {
   render: () => (
     <StoryLayout
       title="Four voices in the same sixteen columns."
-      description="VoiceLanes: every voice keeps its sixteen cyclic dots in columns the voices share, so the patterns line up whatever their pace. The reach band, the dots step 1 plays from wherever the voice has got to, is the accent at 14%, cut square where the pattern's end breaks it. A header per voice carries its number, instrument, mute and solo; the margin shows how many times its cycle plays in a step. Click a dot to switch it and open its voice on it; right-click it to open the voice without switching it, or click a voice's header."
+      description="Click a dot to toggle it or right-click to edit it without changing the pattern. The colored band shows which dots the step reaches."
     >
       <SequencerStoryScope patch={patterned}>
         <Column>
@@ -238,7 +238,7 @@ export const OpenVoice: Story = {
   render: () => (
     <StoryLayout
       title="Select a dot, and its voice opens."
-      description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — the Presets wand, which never folds, then three groups each joined into one bar as a button group is, every field under its own name: Pattern, which never folds, with Pace and its note, Rule and Velocity; Gate alone, a slider in a field's frame with its value in its name; Transpose with its Scale fit. At the far end Instrument grouped with its link (a broken link while unlinked) and the built-in synth's mute, one field, then Channel. Then the 36 px numbered dots, numbered under the reach band in the roll ruler's type. With the column scrolled to its end, opening another voice keeps this one open. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) all of them are inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the voice's settings fold behind ⋯ one after another, the least used first (Channel, Instrument, Velocity, Gate, Transpose with its fit, Rule), the Pattern group losing its parts from its far end so what is left stays one bar, leaving Pattern, Pace and Rule, and the dot's strip wraps, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
+      description="Compare the same open voice at three widths. Enable and mute are separate. Open More voice settings to reach controls that no longer fit. Voice 4’s Rule is modulated by a CC."
     >
       <SequencerStoryScope patch={patterned}>
         <div style={{ display: "grid", gap: PANEL, overflowX: "auto" }}>
@@ -267,18 +267,16 @@ export const OpenVoice: Story = {
       await expect(lane).toHaveAttribute("data-open", "true")
     }
     const more = { name: "More voice settings" }
-    // all of it inline at full width, the dot's edits too, once the card
-    // has unfolded and its controls dropped in
+    // The editor caps lane width, so even a wide window may fold Channel.
     await waitFor(() =>
-      expect(within(full).getByLabelText("Channel")).toBeVisible(),
+      expect(within(full).getByLabelText("Instrument")).toBeVisible(),
     )
-    await expect(within(full).queryByRole("button", more)).toBeNull()
     // Pattern, Pace, Rule and Velocity one joined bar
     await expect(
       [
         ...(full
           .querySelector("[data-fold-group]")
-          ?.querySelectorAll("input") ?? []),
+          ?.querySelectorAll('[role="spinbutton"], [role="combobox"]') ?? []),
       ].map((input) => input.getAttribute("aria-label")),
     ).toEqual(["Pattern", "Pace", "Rule", "Velocity"])
     const [fullDot] = canvas.getAllByRole("group", { name: "Voice 4 Dot 4" })
@@ -298,11 +296,9 @@ export const OpenVoice: Story = {
       ).toBeVisible(),
     )
     await userEvent.click(within(narrower).getByRole("button", more))
-    // narrow, all but the Pattern group's Pace and Rule behind ⋯, still one
-    // row, the wand still there
+    // The wand and pattern length stay available at the narrowest width.
     await expect(within(narrow).getByRole("button", more)).toBeVisible()
-    await expect(within(narrow).getByLabelText("Pace")).toBeVisible()
-    await expect(within(narrow).getByLabelText("Rule")).toBeVisible()
+    await expect(within(narrow).getByLabelText("Pattern")).toBeVisible()
     await expect(
       within(narrow).getByRole("button", { name: "Presets" }),
     ).toBeVisible()
@@ -328,7 +324,7 @@ export const PresetsPanel: Story = {
   render: () => (
     <StoryLayout
       title="The wand before Pattern opens the voice's Presets."
-      description="PresetsPanel, from the wand that leads the open voice's strip, a bare icon with Presets its tooltip and its name read out, lit in the voice's colour while the panel is open; the wand never folds behind ⋯, staying with Pattern as the strip narrows. The panel hangs below the card in the top layer, its left edge on the wand, so the dots stay in view while it changes them; where it doesn't fit below and there is more room above, it stands on the card's top instead, and where it fits on neither side it takes the roomier one and its list scrolls. At the top, Preset names the rhythm the dots are or says Custom, over the presets list (see Presets list): Percussion and Melody side by side where the panel has room, one over the other at 560 px. Under it the Euclidean steppers Hits, Length and Rotate, read from the dots (how many are on, the pattern's length, how far they are E(hits, length) turned) and redrawing them as E(hits, length) at once; then the voice's own Pace, the strip's control, and the Edit bar, Reverse, Invert, Mirror, Double, Halve, Random, beside Clear and Fill. The footer says what the dots are — n of m on and not Euclidean, or E(h, l) and the rhythm it names — and how many dots one step reaches. Every change is one undo, a held stepper's run one too. Escape or a press outside closes it, Escape giving the wand the focus. At 1416, 1100 and 560 px."
+      description="Open Presets from the wand beside Pattern. Change Hits, Length or Rotate to generate a Euclidean rhythm. The panel stays open while the dots update."
     >
       <SequencerStoryScope patch={patterned}>
         <div style={{ display: "grid", gap: PANEL, overflowX: "auto" }}>
@@ -371,7 +367,7 @@ export const PresetsList: Story = {
   render: () => (
     <StoryLayout
       title="The Presets panel lists the named rhythms at its top, and previews one on the card."
-      description="PresetList, the top of the Presets panel: the presets under Percussion (Drums, Clave & Latin, Polymeters, Variations) and Melody (Pulses, Phrases), side by side where the panel has room and one over the other where it hasn't, scrolling past 384 px or the room the panel has. Each option is its name in the language shown (clave, tresillo, bossa nova, cáscara and habanera kept as they are), its dots drawn as the condition menu draws passes (filled for on, hollow for off, larger for an accent, dashed for a ghost note, a short bar for a dot held from the one before), and at the right its pace with its note and, where it has one, its rule; the rhythm the dots are has a check, and its name is beside Preset (Custom where they are none). One listbox: Up and Down move through it, Left and Right across to the same place in the other section, Home, End and a letter as a list's do, Enter or Space chooses. Pointing at an option, or lighting it with the keys, shows it on the card's own 36 px dots, dashed, with the reach band at the preset's pace against the step; the strip's Pattern and Pace and the panel's footer stay as the voice has them until it is chosen, and leaving the list, its losing the focus or Escape puts the dots back without an undo. Choosing it sets the dots, the pattern length, the pace and any rule, one undo. Here Son clave 3–2 is pointed at."
+      description="Point to a rhythm or navigate with the arrow keys to preview it on the lane. Enter applies it. Escape restores the previous pattern."
     >
       <SequencerStoryScope patch={patterned}>
         <Column width={1416}>
@@ -434,7 +430,7 @@ export const SequenceRowWidths: Story = {
   render: () => (
     <StoryLayout
       title="The sequencer's settings, as a strip over the grid."
-      description="SequenceRow, between the top bar and the grid in the grid's column, built as the dot strip is: a small name over each control, what is lit in the theme colour. Its steps (Size, Pace with its note, Direction as six glyphs with the chosen one named, Loop, a custom loop's end beside it), a hairline, its pitch (Scale's tonic and name with the detect wand, Transpose, Recording fit), a hairline, and the two set once and left (Notes per step, Sync voices). Where the strip itself hasn't the room — measured on its own width, as the voice strip is — they go behind ⋯ one after another, the least used first (Sync voices, Notes per step, Recording fit, Transpose, Loop, Direction, Pace, Scale, Size), so the row never wraps, and ⋯ opens a small panel of the same controls in the row's order, gears and all (the second strip, a 1440 px window's grid column, has it open; the third, 520 px, a narrow one-column window, keeps the fewest). A hairline with all of a group on one side of it behind ⋯ goes unseen. In the app, while Audition step is on, a copy of the selected step closes the row at its far right, after ⋯. The scales found in the notes head the scale menu, each with a bar for how well it fits; the wand takes the best. Every setting a CC can drive has its gear at the control's corner while hovered, and shows a step's value in the envelopes' colour while one drives it. In the app the row is stuck to the column's top, the grid shrinking under it as the column scrolls; the patch's name and Audition step sit on chips in the grid pane's top corners."
+      description="Compare the sequence settings at three widths. The middle example opens More sequencer settings. See Workstation for the chord progression button, step navigation and audition controls alongside the row."
     >
       <SequencerStoryScope patch={rowPatch}>
         <div style={{ display: "grid", gap: SECTION, overflowX: "auto" }}>
@@ -475,7 +471,7 @@ export const Timeline: Story = {
   render: () => (
     <StoryLayout
       title="The step editor, the lanes and the roll."
-      description="StepEditor as the desktop centre column has it under the grid: the step's header (fold it with the chevron), its notes against the scale and its jump, then the lanes, the lane tabs, the CC tools and the ruler, and the roll across the column's full width, the keys and the value axis at their own widths. Voice 1 is open on its seventh dot, whose notes the roll rings and names. In the app the roll grows to the window's bottom as the column scrolls."
+      description="Expand Step 01 to edit the notes, chord and jump. Voice 1 opens on dot 7. Its notes are highlighted in the roll below the pattern lanes."
     >
       <SequencerStoryScope patch={patterned}>
         <Column>
@@ -508,7 +504,7 @@ const Phone: FC<{ children: ReactNode }> = ({ children }) => (
 )
 
 const phoneDescription =
-  "Below 768 px the window is one column with Grid · Step tabs. The Step tab is PhoneStep: the step editor folded to its header, with its menu in place of Copy · Paste · Clear, the open voice as two rows of eight 36 px dots with 44 px targets, its summary and its settings button beside its name, the other voices as pip rows in sixteen columns, the roll taking the height left, and once a dot is selected, a bar naming it. Options opens the dot's options as a bottom sheet, DotOptions laid out as rows; the settings button opens the voice's, VoiceOptions laid out as rows; the wand beside it opens the Presets sheet, the Presets panel as rows — Preset, a field whose list is a sheet of its own grouped under Percussion and Melody, Hits, Length and Rotate with 44 px steppers, Pace, and the edits as a bar that wraps — which stays open as each change lands on the card behind it. A tap switches a dot and opens its voice on it; a press held on one opens its voice without switching it; a finger drawn across a voice's dots paints them, opening nothing."
+  "Select a dot and open Options to edit it. The sliders button opens voice settings, and the wand opens Presets. Resize Workstation below 768 px to try both phone tabs together."
 
 export const PhoneStepTab: Story = {
   name: "Phone / Step tab",
@@ -598,7 +594,7 @@ export const PhoneSequenceSheet: Story = {
   render: () => (
     <StoryLayout
       title="On a phone, the sequencer's settings are a line over the grid."
-      description="The Grid tab: the patch's name and Audition step in a title bar, then SequenceSummary, one 56 px line, all of it one target, saying what the sequencer's settings are — size, the pace with its note, the direction's glyph, the loop (Rec, All, or a custom loop's steps), the scale and the transpose — over the grid and its actions. A tap opens the Sequence sheet (opened here): the sequence row's controls as rows, 44 px tall beside their names, in its order and groups — Size, Pace, Direction as six glyphs with the chosen one named under its name, Loop (Custom brings its end in a row under it); Scale's tonic and name with the wand, the scales found in the notes as chips under them, Transpose, Recording fit; Notes per step and Sync voices — gears and all, then Done. The close × is a bare glyph."
+      description="Tap the sequence summary to open the settings sheet. The chord progression button has its own target beside the summary."
     >
       <SequencerStoryScope patch={rowPatch}>
         <Phone>

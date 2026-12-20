@@ -108,7 +108,6 @@ export const componentTokens = [
   "dialog-backdrop",
   "slider-track",
   "slider-thumb",
-  "roll-note-opacity",
   "step-selected",
   "step-selected-label",
   "step-playing",
