@@ -9,12 +9,8 @@
   gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
 }
 .wheel-column { grid-area:orbit; width:min(100%,var(--wheel-size)); justify-self:center; align-self:center; }
-.wheel-key { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: .2rem 1rem; margin-bottom: .6rem; font-size: .78rem; line-height: 1.5; text-align: center; }
-.wheel-key > span:first-child [aria-hidden] { margin-inline-end: .2rem; }
-.wheel-scale [aria-hidden] { margin-inline: .22rem; }
-.wheel-key [aria-hidden], .wheel-scale bdi { color: var(--radar-ink); font-weight: 700; }
-.wheel-scale strong { margin-inline-end: .35rem; }
-.wheel-scale bdi { font-variant-numeric: tabular-nums; }
+.wheel-inspector { grid-area: detail; min-width: 0; }
+.wheel-reading { margin: 0 0 1rem; font-size: .82rem; line-height: 1.6; overflow-wrap: anywhere; }
 .motion-orbit { position:relative; width:100%; aspect-ratio:1; }
 .motion-detail { grid-area: detail; }
 .motion-detail summary { cursor: pointer; }
@@ -22,8 +18,8 @@
 .morph-panel p { margin: 0; }
 .motion-tools { grid-area: tools; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--midiseq-space-group); }
 @container (width >= 61rem) {
-  .motion-tools, .morph-panel, .motion-detail { max-width: 27rem; }
-  .motion-detail { justify-self: center; width: 100%; align-self: center; }
+  .motion-tools, .morph-panel, .wheel-inspector { max-width: 27rem; }
+  .wheel-inspector { justify-self: center; width: 100%; }
 }
 @container (width < 61rem) {
   .motion-radar {
@@ -31,7 +27,7 @@
     grid-template-areas: "tools orbit" "edit orbit" "detail orbit";
     grid-template-rows: auto auto 1fr;
   }
-  .motion-detail { padding-block: var(--midiseq-space-strip); }
+  .wheel-inspector { padding-block: var(--midiseq-space-strip); }
 }
 @container (width < 44rem) {
   .motion-radar {

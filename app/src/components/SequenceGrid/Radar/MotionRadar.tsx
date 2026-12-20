@@ -134,20 +134,6 @@ export const MotionRadar = ({
         {text[metric.explanation]} {text["motion-grid-order"]}
       </p>
       <div className="wheel-column" dir="ltr">
-        <div className="wheel-key">
-          <span dir="auto">
-            <span aria-hidden="true">↻ </span>
-            {text["wheel-spokes"]}
-          </span>
-          <span className="wheel-scale">
-            <strong dir="auto">{text[metric.label]}</strong>{" "}
-            <span dir="auto">{text["wheel-inner"]}</span>{" "}
-            <bdi>{displayScore(metric, floor)}</bdi>
-            <span aria-hidden="true"> → </span>
-            <span dir="auto">{text["wheel-outer"]}</span>{" "}
-            <bdi>{displayScore(metric, ceiling)}</bdi>
-          </span>
-        </div>
         <div className="motion-orbit">
           <svg
             key={page}

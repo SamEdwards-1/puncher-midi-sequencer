@@ -48,14 +48,17 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
-  it("labels the spokes and shows the actual radial scale when switching metrics", () => {
+  it("explains the radial scale beside the wheel without putting a symbol key over the chart", () => {
     setup()
     showView("Voice leading")
-    expect(screen.getByText("One step per spoke")).toBeVisible()
-    const key = screen.getByText("Inner ring").parentElement
-    expect(key).toHaveTextContent(/Movement.*Inner ring 0.*Outer ring [1-9]/)
+    const guide = screen.getByText(/Read the steps clockwise/)
+    expect(guide.closest(".wheel-inspector")).toBeInTheDocument()
+    expect(document.querySelector(".wheel-key")).toBeNull()
+    expect(guide).toHaveTextContent(
+      /Movement.*inner ring.*0.*outer ring.*[1-9]/,
+    )
     choose("Tension")
-    expect(key).toHaveTextContent(/Tension.*Inner ring 0.*Outer ring [1-9]/)
+    expect(guide).toHaveTextContent(/Tension.*inner ring.*0.*outer ring.*[1-9]/)
   })
   it("drops wheel drafts on a tab change but keeps the range, selection and each tab's metric", () => {
     const root = setup()
