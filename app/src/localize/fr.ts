@@ -123,6 +123,30 @@ const fr: Translation = {
   "sequencer-play-step": "Pas",
   "sequencer-pause": "Pause",
   "sequencer-stop": "Arrêt",
+  "sequencer-host-transport":
+    "Suit le transport de l’hôte — lancez la lecture dans votre DAW",
+  "sequencer-host-playing": "Hôte en lecture",
+  "plugin-output-title": "Puncher {instance} : sortie de voix",
+  "plugin-output-main": "Principale",
+  "plugin-output-main-option": "Puncher {number}",
+  "plugin-output-main-none": "Aucune",
+  "plugin-output-voice": "Voix",
+  "plugin-output-voice-option": "Voix {voice}",
+  "plugin-output-state": "Lien",
+  "plugin-output-linked": "Liée",
+  "plugin-output-main-missing": "Principale absente",
+  "plugin-output-main-stopped": "Principale à l’arrêt",
+  "plugin-output-make-main": "Utiliser comme principale",
+  "plugin-audition-sound-ready":
+    "L’écoute d’un pas se joue sur la sortie de ce plug-in avec le son intégré et part aussi en MIDI vers ce que la piste alimente.",
+  "plugin-audition-sound-loading":
+    "Le son intégré se charge : en attendant, les écoutes partent en MIDI.",
+  "plugin-audition-sound-failed":
+    "Le son intégré n’a pas pu se charger : les écoutes partent en MIDI.",
+  "plugin-output-routing":
+    "Pour jouer cette voix, réglez l’entrée MIDI d’une autre piste sur cette piste.",
+  "sequencer-all-notes-off": "Couper toutes les notes",
+  "sequencer-panic": "Panique",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Pas {step}",
   "sequencer-step-part": "{name}, {part}",
@@ -131,6 +155,9 @@ const fr: Translation = {
   "sequencer-step-jump-to": "saut {jump} vers le pas {step}",
   "sequencer-step-jump-from": "saut {jump} depuis le pas {step}",
   "sequencer-step-recording-target": "cible de l'enregistrement",
+  "sequencer-step-recording-count":
+    "{count} sur {total, plural, one {# note} other {# notes}}",
+  "sequencer-step-recording-last": "dernière {note}",
   "sequencer-voice-dot-beyond": "Après la fin du motif.",
   "sequencer-voice-dot-selected": "Sélectionnée.",
   "sequencer-voice-dot-opens-on": "Active. Ouvre la voix.",
@@ -376,6 +403,7 @@ const fr: Translation = {
   "sequencer-rule-norepeat": "Sans répétition",
   "sequencer-voice-velocity": "Vélocité",
   "sequencer-voice-velocity-of": "Vélocité de la voix {voice}",
+  "sequencer-voice-port": "Port de sortie MIDI",
   "sequencer-voice-channel": "Canal",
   "sequencer-voice-instrument": "Instrument",
   "sequencer-voice-sync-instruments":
@@ -383,6 +411,17 @@ const fr: Translation = {
   "sequencer-voice-pattern-length": "Motif",
   "sequencer-voice-dot": "Pastille",
   "sequencer-voice-dot-of": "Voix {voice}, pastille {dot}",
+  "sequencer-time-signature": "Signature rythmique",
+  "sequencer-time-signature-host": "Signature rythmique de l’hôte",
+  "sequencer-time-signature-close": "Fermer les signatures rythmiques",
+  "sequencer-time-signature-from-bar": "Dès la mesure {bar}",
+  "sequencer-time-signature-bar": "Mesure",
+  "sequencer-time-signature-bar-of": "Mesure du changement à la mesure {bar}",
+  "sequencer-time-signature-beats-of": "Temps par mesure dès la mesure {bar}",
+  "sequencer-time-signature-note-of": "Valeur du temps dès la mesure {bar}",
+  "sequencer-time-signature-remove":
+    "Supprimer le changement à la mesure {bar}",
+  "sequencer-time-signature-add": "Ajouter un changement",
   "sequencer-tempo": "Tempo",
   "sequencer-step-state": "État",
   "sequencer-step-state-normal": "Normal",
@@ -690,6 +729,7 @@ const fr: Translation = {
   "sequencer-dots-selected":
     "{count, plural, one {# pastille sélectionnée} other {# pastilles sélectionnées}} dans la voix {voice} : Préréglages et les options de pastille ne changent que celles-ci",
   "sequencer-voice-name": "Voix {voice} · {instrument}",
+  "sequencer-voice-number": "Voix {voice}",
   "sequencer-voice-settings-close": "Fermer les réglages",
   "sequencer-dot-of-length": "Pastille {dot} · sur {length}",
   "sequencer-dot-on": "Pastille {dot} active",
@@ -840,6 +880,26 @@ const fr: Translation = {
     "Une horloge reçue sur une entrée cochée règle le tempo. Le départ et l’arrêt sont ignorés — lancer et arrêter la lecture restent entre vos mains.",
   "sequencer-filter": "Filtre d’entrée",
   "sequencer-filter-hint": "Ce que les entrées cochées ont le droit d’envoyer.",
+  "sequencer-host-input-section": "Entrée",
+  "sequencer-host-input":
+    "L’enregistrement utilise le MIDI qui arrive sur cette piste dans l’hôte.",
+  "sequencer-host-voice-ports": "Ports MIDI des voix",
+  "sequencer-host-voice-ports-hint":
+    "Une voix peut aussi aller vers un port MIDI déjà présent sur cet ordinateur, par exemple créé dans loopMIDI, pour qu'une autre piste l'enregistre ou la joue. Cette piste reçoit toujours toutes les voix.",
+  "sequencer-host-input-hint":
+    "Dans Live, réglez le MIDI From de la piste sur votre clavier et Monitor sur In, ou armez la piste.",
+  "sequencer-host-filter-hint":
+    "Ce que le MIDI de la piste de l’hôte a le droit d’envoyer.",
+  "sequencer-cc-menu": "Liaison CC",
+  "sequencer-cc-bind": "Lier à un CC",
+  "sequencer-cc-cancel": "Ne plus attendre de CC",
+  "sequencer-cc-unbind": "Retirer la liaison CC",
+  "sequencer-cc-bindings": "Liaisons CC",
+  "sequencer-cc-bindings-hint":
+    "Faites un clic droit sur une commande que l’hôte peut automatiser et choisissez Lier à un CC, puis tournez un bouton ou envoyez le CC depuis un clip. Le CC s’enregistre toujours comme avant.",
+  "sequencer-cc-binding": "CC {cc}, canal {channel}",
+  "sequencer-cc-waiting": "En attente d’un CC",
+  "sequencer-cc-none": "Aucune commande n’est encore liée à un CC.",
   "sequencer-filter-channels": "Canaux",
   "sequencer-filter-none": "Aucun",
   "sequencer-filter-all": "Tous",

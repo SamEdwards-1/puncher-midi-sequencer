@@ -1,0 +1,67 @@
+Puncher VST3 plug-in for Windows: installing
+=============================================
+
+What this is
+  A MIDI sequencer plug-in (VST3 only, 64-bit Windows). It makes no sound
+  itself: route its MIDI to an instrument on another track. It contains no
+  SoundFont, synthesizer or audio files.
+
+Requirements
+  - Windows 10 version 1909 (build 18363) or later, 64-bit; Windows 11.
+  - A 64-bit VST3 host, e.g. Ableton Live 11.
+  - Microsoft Edge WebView2 Runtime, for the editor window. Windows 11 has
+    it, and so does Windows 10 with current updates. Without it the plug-in
+    still loads, plays and saves with your project, but its editor window
+    stays empty. Get it from
+    https://developer.microsoft.com/microsoft-edge/webview2/ (the Evergreen
+    Standalone Installer works offline).
+  - No internet connection is needed to install or use the plug-in.
+
+Install (close your DAW first)
+  Unzip the whole package, then in that folder open PowerShell:
+
+  Per-machine (default; Live 11 finds it with no setup)
+    Start PowerShell with "Run as administrator", then:
+      powershell -ExecutionPolicy Bypass -File .\Install-Puncher.ps1
+    Installs to C:\Program Files\Common Files\VST3\PuncherDev.vst3
+
+  Per-user (no administrator rights)
+      powershell -ExecutionPolicy Bypass -File .\Install-Puncher.ps1 -Scope User
+    Installs to %LOCALAPPDATA%\Programs\Common\VST3\PuncherDev.vst3
+    In Live 11: Preferences > Plug-Ins > turn on "Use VST3 Plug-In Custom
+    Folder" and choose that folder.
+
+  Any folder
+      powershell -ExecutionPolicy Bypass -File .\Install-Puncher.ps1 -Destination "D:\My VST3"
+
+  Manual install: copy the PuncherDev.vst3 folder into one of those folders.
+
+  Then rescan: Live 11 > Preferences > Plug-Ins > Rescan.
+
+Upgrade
+  Run the same command from the newer package. The previous version is kept
+  next to it as PuncherDev.vst3.previous (hosts don't scan that name).
+
+Roll back
+      powershell -ExecutionPolicy Bypass -File .\Install-Puncher.ps1 -Rollback
+  (add the same -Scope / -Destination you installed with). Running it again
+  returns to the newer version.
+
+Uninstall
+      powershell -ExecutionPolicy Bypass -File .\Install-Puncher.ps1 -Uninstall
+  (with the same -Scope / -Destination). Removes the plug-in and its
+  rollback copy only.
+
+Your patches are never touched
+  Install, upgrade, rollback and uninstall change only the PuncherDev.vst3
+  folder (and its .previous copy). Patches saved in your Live sets and
+  pattern files you saved yourself stay as they are. The plug-in's own data
+  folder, %LOCALAPPDATA%\Puncher (diagnostic reports, editor data), is kept
+  on uninstall; delete it by hand if you want it gone.
+
+Files in this package
+  PuncherDev.vst3\            the plug-in bundle
+  Install-Puncher.ps1         install / upgrade / rollback / uninstall
+  THIRD-PARTY-NOTICES.txt     licences of the open-source parts it includes
+  dependency-inventory.json   the same components, machine-readable
+  build-info.json             version, commit, checksum of the plug-in DLL

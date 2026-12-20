@@ -28,6 +28,7 @@ import {
   removeStepNote,
   removeSteps,
   ScaleJSON,
+  Signature,
   StepClip,
   StepJSON,
   StepState,
@@ -39,6 +40,7 @@ import {
   setPatterns,
   setScale,
   setSequencer,
+  setSignature,
   setStepNote,
   setStepNotes,
   setStepState,
@@ -241,6 +243,20 @@ export function usePatchEditor() {
       (voiceIndex: number, name: string) => {
         const patch = sequencerStore.patch
         const next = saveCustomPreset(patch, voiceIndex, name)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    // the time signature from a bar on (#457), or with null the change at a
+    // bar removed; `from` moves a change to `bar`, as one undo
+    setSignature: useCallback(
+      (bar: number, signature: Signature | null, from?: number) => {
+        const patch = sequencerStore.patch
+        const moved =
+          from === undefined || from === bar
+            ? patch
+            : setSignature(patch, from, null)
+        const next = setSignature(moved, bar, signature)
         if (next !== patch) apply(next)
       },
       [apply, sequencerStore],

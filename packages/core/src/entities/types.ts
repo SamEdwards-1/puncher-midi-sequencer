@@ -312,6 +312,19 @@ export interface PatchJSON {
   // rhythms saved from the voices, each in its own slot; absent while there
   // are none (customPresets.ts)
   customPresets?: CustomPresetJSON[]
+  // the time signature from each bar where it changes, by bar; absent while
+  // the whole song is in 4/4 (signatures.ts)
+  signatures?: SignatureJSON[]
+}
+
+/**
+ * A time signature from `bar` (counting from 1) until the next one changes
+ * it (#457). Before the first, the song is in 4/4.
+ */
+export interface SignatureJSON {
+  bar: number
+  numerator: number
+  denominator: number
 }
 
 /**

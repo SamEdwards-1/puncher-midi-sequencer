@@ -1,0 +1,633 @@
+# Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 19bd0afeba2d
+# Steinberg validator: exit 0
+# HostSmokeTest: exit 0
+# Absence check: exit 0
+
+===== Steinberg validator =====
+* Loading module...
+
+	<repo>\plugin\build\default\out\PuncherDev.vst3
+
+* Check valid bundle structure...
+
+* Scanning classes...
+
+  Factory Info:
+	vendor = Puncher
+	url = https://github.com/SamEdwards-1/puncher-midi-sequencer
+	email = 
+
+  Class Info 0:
+	name = Puncher (dev)
+	category = Audio Module Class
+	subCategories = Instrument
+	version = 0.0.1
+	sdkVersion = VST 3.8.1
+	cid = CB49EE763F1E2C604297651F3D6ECC70
+
+* Checking snapshots...
+
+Info: No snapshots in Bundle.
+
+* Creating tests...
+
+* Running tests...
+
+-------------------------------------------------------------
+TestSuite : Puncher (dev)
+-------------------------------------------------------------
+
+-------------------------------------------------------------
+TestSuite : General Tests
+-------------------------------------------------------------
+
+[Scan Editor Classes]
+Info:  ===Scan Editor Classes ====================================
+Info:  Processor and edit controller united.
+[Succeeded]
+
+[Scan Buses]
+Info:  ===Scan Buses ====================================
+Info:  => Audio Buses: [0 In(s) => 1 Out(s)]
+Info:       Out[0]: "Output" (Main-Default Active) 
+Info:  => Event Buses: [1 In(s) => 1 Out(s)]
+Info:       In [0]: "MIDI Input" (Main-Default Active) 
+Info:       Out[0]: "MIDI Output" (Main-Default Active) 
+[Succeeded]
+
+[Scan Parameters]
+Info:  ===Scan Parameters ====================================
+Info:  This component exports 10 parameter(s)
+Info:     Parameter 000 (id=0): [title="Hold"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 001 (id=1): [title="Sync"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 002 (id=2): [title="Flip"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 003 (id=3): [title="Transpose"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 004 (id=4): [title="Mute 1"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 005 (id=5): [title="Mute 2"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 006 (id=6): [title="Mute 3"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 007 (id=7): [title="Mute 4"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 008 (id=8): [title="Solo"] [unit=""] [type = Discrete, default = 0.000000, unit = 0]
+Info:     Parameter 009 (id=9): [title="Accent"] [unit="vel"] [type = Discrete, default = 0.301587, unit = 0]
+Info:  No bypass parameter found. This is an instrument.
+[Succeeded]
+
+[MIDI Mapping]
+Info:  ===MIDI Mapping ====================================
+Info:  MIDI Mapping getMidiControllerAssignment (0, 0) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 1) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 2) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 3) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 4) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 5) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 6) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 7) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 8) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 9) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 10) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 11) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 12) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 13) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 14) : no assignment available!
+Info:  MIDI Mapping getMidiControllerAssignment (0, 15) : no assignment available!
+[Succeeded]
+
+[MIDI Learn]
+Info:  ===MIDI Learn ====================================
+Info:  No MIDI Learn interface supplied!
+[Succeeded]
+
+[Scan Units]
+Info:  ===Scan Units ====================================
+Info:  This component has 1 unit(s).
+Info:     Unit000 (ID = 0): "Root" (parent ID = -1, programlist ID = -1)
+[Succeeded]
+
+[Scan Programs]
+Info:  ===Scan Programs ====================================
+Info:  This component does not export any programs.
+[Succeeded]
+
+[Terminate/Initialize]
+Info:  ===Terminate/Initialize ====================================
+[Succeeded]
+
+[Check Unit Structure]
+Info:  ===Check Unit Structure ====================================
+Info:  All units have valid parent IDs.
+[Succeeded]
+
+[Valid State Transition 32bits]
+Info:  ===Valid State Transition 32bits ====================================
+[Succeeded]
+
+[Valid State Transition 64bits]
+Info:  ===Valid State Transition 64bits ====================================
+[Succeeded]
+
+[Bus Consistency]
+Info:  ===Bus Consistency ====================================
+[Succeeded]
+
+[Bus Activation]
+Info:  ===Bus Activation ====================================
+Info:     Bus Activation: Output Audio Bus (0) (kMain)
+Info:     Bus Activation: Input Event Bus (0) (kMain)
+Info:     Bus Activation: Output Event Bus (0) (kMain)
+[Succeeded]
+
+[Check Audio Bus Arrangement]
+Info:  ===Check Audio Bus Arrangement ====================================
+Info:     Check Output Audio Bus Arrangement (0)
+[Succeeded]
+
+[SideChain Arrangement]
+Info:  ===SideChain Arrangement ====================================
+[Succeeded]
+
+[Suspend/Resume]
+Info:  ===Suspend/Resume ====================================
+[Succeeded]
+
+[Note Expression]
+Info:  ===Note Expression ====================================
+Info:  No Note Expression interface supplied!
+[Succeeded]
+
+[Keyswitch]
+Info:  ===Keyswitch ====================================
+Info:  No Keyswitch interface supplied!
+[Succeeded]
+
+[ProcessContext Requirements]
+Info:  ===ProcessContext Requirements ====================================
+Info:  ProcessContextRequirements:
+Info:   - None
+[Succeeded]
+
+-------------------------------------------------------------
+TestSuite : Single Precision (32 bit) Tests
+-------------------------------------------------------------
+
+[Process Test]
+[Succeeded]
+
+[Process function running in another thread]
+Info:  ===Process function running in another thread ====================================
+[Succeeded]
+
+[Silence Flags]
+Info:  ===Silence Flags ====================================
+[Succeeded]
+
+[Silence Processing]
+Info:  ===Silence Processing ====================================
+[Succeeded]
+
+[Parameters Flush (no Buffer)]
+Info:  ===Parameters Flush (no Buffer) ====================================
+[Succeeded]
+
+[Parameters Flush 2 (only numChannel==0)]
+Info:  ===Parameters Flush 2 (only numChannel==0) ====================================
+[Succeeded]
+
+[Parameters Flush 2 (no Buffer, no parameter change)]
+Info:  ===Parameters Flush 2 (no Buffer, no parameter change) ====================================
+[Succeeded]
+
+[Variable Block Size]
+Info:  ===Variable Block Size ====================================
+[Succeeded]
+
+[Process Format]
+Info:  ===Process Format ====================================
+Info:  ***Tested Sample Rates***
+Info:        22050 Hz - processed successfully!
+Info:        32000 Hz - processed successfully!
+Info:        44100 Hz - processed successfully!
+Info:        48000 Hz - processed successfully!
+Info:        88200 Hz - processed successfully!
+Info:        96000 Hz - processed successfully!
+Info:       192000 Hz - processed successfully!
+Info:       384000 Hz - processed successfully!
+Info:    1234.5678 Hz - processed successfully!
+Info:    12345.678 Hz - processed successfully!
+Info:    123456.78 Hz - processed successfully!
+Info:    1234567.8 Hz - processed successfully!
+[Succeeded]
+
+[Parameter Bypass persistence]
+Info:  ===Parameter Bypass persistence ====================================
+Info:  This plugin does not have a bypass parameter!!!
+[Succeeded]
+
+[In: Stereo: 2 Channels, Out: Stereo: 2 Channels]
+Info:  ===In: Stereo: 2 Channels, Out: Stereo: 2 Channels ====================================
+[Succeeded]
+
+[In: Mono: 1 Channels, Out: Mono: 1 Channels]
+Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ====================================
+Info:      Mono Output-SpeakerArrangement is not supported. Plug-in suggests: Stereo.
+[Succeeded]
+
+[Accuracy: Block, 1 Parameters, Change every100 Samples]
+Info:  ===Accuracy: Block, 1 Parameters, Change every100 Samples ====================================
+[Succeeded]
+
+[Accuracy: Sample, 1 Parameters, Change every100 Samples]
+Info:  ===Accuracy: Sample, 1 Parameters, Change every100 Samples ====================================
+[Succeeded]
+
+-------------------------------------------------------------
+TestSuite : Double Precision (64 bit) Tests
+-------------------------------------------------------------
+
+[Process Test]
+[Succeeded]
+
+[Process function running in another thread]
+Info:  ===Process function running in another thread ====================================
+[Succeeded]
+
+[Silence Flags]
+Info:  ===Silence Flags ====================================
+[Succeeded]
+
+[Silence Processing]
+Info:  ===Silence Processing ====================================
+[Succeeded]
+
+[Parameters Flush (no Buffer)]
+Info:  ===Parameters Flush (no Buffer) ====================================
+[Succeeded]
+
+[Parameters Flush 2 (only numChannel==0)]
+Info:  ===Parameters Flush 2 (only numChannel==0) ====================================
+[Succeeded]
+
+[Parameters Flush 2 (no Buffer, no parameter change)]
+Info:  ===Parameters Flush 2 (no Buffer, no parameter change) ====================================
+[Succeeded]
+
+[Variable Block Size]
+Info:  ===Variable Block Size ====================================
+[Succeeded]
+
+[Process Format]
+Info:  ===Process Format ====================================
+Info:  ***Tested Sample Rates***
+Info:        22050 Hz - processed successfully!
+Info:        32000 Hz - processed successfully!
+Info:        44100 Hz - processed successfully!
+Info:        48000 Hz - processed successfully!
+Info:        88200 Hz - processed successfully!
+Info:        96000 Hz - processed successfully!
+Info:       192000 Hz - processed successfully!
+Info:       384000 Hz - processed successfully!
+Info:    1234.5678 Hz - processed successfully!
+Info:    12345.678 Hz - processed successfully!
+Info:    123456.78 Hz - processed successfully!
+Info:    1234567.8 Hz - processed successfully!
+[Succeeded]
+
+[Parameter Bypass persistence]
+Info:  ===Parameter Bypass persistence ====================================
+Info:  This plugin does not have a bypass parameter!!!
+[Succeeded]
+
+[In: Stereo: 2 Channels, Out: Stereo: 2 Channels]
+Info:  ===In: Stereo: 2 Channels, Out: Stereo: 2 Channels ====================================
+[Succeeded]
+
+[In: Mono: 1 Channels, Out: Mono: 1 Channels]
+Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ====================================
+Info:      Mono Output-SpeakerArrangement is not supported. Plug-in suggests: Stereo.
+[Succeeded]
+
+[Accuracy: Block, 1 Parameters, Change every100 Samples]
+Info:  ===Accuracy: Block, 1 Parameters, Change every100 Samples ====================================
+[Succeeded]
+
+[Accuracy: Sample, 1 Parameters, Change every100 Samples]
+Info:  ===Accuracy: Sample, 1 Parameters, Change every100 Samples ====================================
+[Succeeded]
+
+-------------------------------------------------------------
+Result: 47 tests passed, 0 tests failed
+-------------------------------------------------------------
+
+===== HostSmokeTest =====
+class "Puncher (dev)" subCategories "Instrument"
+ok   class name is Puncher (dev)
+ok   subcategory is Instrument (L2)
+buses: audio 0 in / 1 out, event 1 in / 1 out
+ok   no audio input bus
+ok   exactly one stereo audio output bus (L1: Live 11 refuses zero buses)
+ok   one event input and one event output bus
+ok   event output bus carries 16 channels
+ok   setupProcessing
+ok   setActive(true)
+playing: 16 note-on, 16 note-off, pitches 60..72, max channel 4
+ok   notes while playing (L3, plug-in side)
+ok   every note-on has its note-off
+ok   playing notes in the playing octave
+ok   channels 1-4 used
+ok   event offsets inside the block
+  controlNumber   1: 16 events
+ok   CC 1 sent as LegacyMIDICCOutEvent
+  controlNumber  11: 16 events
+ok   CC 11 sent as LegacyMIDICCOutEvent
+  controlNumber  74: 16 events
+ok   CC 74 sent as LegacyMIDICCOutEvent
+  controlNumber  20: 16 events
+ok   CC 20 (undefined) sent as LegacyMIDICCOutEvent
+  controlNumber 129: 16 events
+ok   pitch bend sent as LegacyMIDICCOutEvent kPitchBend
+  controlNumber 128: 16 events
+ok   channel aftertouch sent as LegacyMIDICCOutEvent kAfterTouch
+stopped: 4 note-on, pitches 48..60
+ok   notes while the transport is stopped
+ok   stopped notes are an octave lower
+ok   notes with no ProcessContext
+non-zero output samples: 0
+ok   every output sample is 0.0 (playing, offline, stopped, no ProcessContext)
+ok   getState
+ok   setState round trip
+ok   foreign state chunk rejected
+--- host transport (#427) ---
+ok   transport: setupProcessing 48 kHz, active
+ok   transport: the demo patch is acked
+ok   transport: nothing is sequenced while the host is stopped
+transport: 27 note-ons in the first 4 beats
+ok   transport: the engine plays the patch from the host's play
+ok   transport: probe says sequencing
+ok   transport: the snapshot's beat is the host's PPQ
+ok   transport: the snapshot says how long ago that PPQ was read
+transport: snapshot beat 3.9893, step beat 4.0000, age 0.5 ms
+ok   transport: the snapshot says where the engine's step began
+ok   transport: no loop reported, none in the snapshot
+ok   transport: stop sends one note-off per sounding note, at offset 0
+ok   transport: nothing stuck after stop
+ok   transport: play again from the same beat: identical MIDI (seeded restart)
+ok   transport: a seek sends the note-offs first, at the jump's sample
+ok   transport: probe counts one seek
+transport: loop wraps 3, loop jumps 0, seeks 1
+ok   transport: the loop brace wraps inside blocks, never taken for a seek
+ok   transport: the snapshot carries the host's loop for the editor to wrap its clock at (#458)
+ok   transport: a tempo change plays on, no restart
+ok   transport: setupProcessing 96 kHz
+ok   transport: notes held at deactivation get their note-offs in the first block after
+ok   transport: and it plays on at 96 kHz
+ok   transport: setupProcessing kOffline 48 kHz
+ok   transport: an offline render from beat 0 is identical to real time
+ok   transport: no note stuck over the whole run
+ok   transport: every offset inside its block
+ok   transport: no forced note-off, engine error or unseeded restart
+transport: 290 events, starts 8, unseeded 0, forced note-offs 0, engine errors 0, late events 0, overload blocks 0
+--- host MIDI (#428) ---
+ok   host MIDI: setupProcessing 48 kHz, active
+ok   host MIDI: the demo patch is acked
+ok   host MIDI: IMidiMapping assigns no CC (VST3_NUM_CC_CHANS 0): a DAW sends this build no CC input
+ok   host MIDI: input is never echoed to the output
+host MIDI: a host velocity of 100/127 arrives as 100
+ok   host MIDI: stopped, a CC pushed on the wrapper's CC parameter (no DAW path) and a note reach the editor in sample order, on no step
+ok   host MIDI: playing, input is stamped with the step, beat and epoch at its sample
+ok   host MIDI: the transport snapshot carries the voice dots and the host tempo
+host MIDI: panic released 3 notes; channels used 0007, All Notes Off on 0007
+ok   host MIDI: panic sends every note-off, then CC 123 on each used channel
+ok   host MIDI: the audition is acked
+ok   host MIDI: the snapshot says an audition is playing
+ok   host MIDI: an audition's shared key: one note-on, one note-off when the last voice lets go
+ok   host MIDI: stopPreview releases the audition at the next block
+ok   host MIDI: an audition asked while the host plays is refused
+ok   record armed: stopped, input reaches the editor on no step
+ok   record armed: the host plays, the sequence sends nothing
+ok   record armed: the host plays, input is on no step and the editor sees no playhead
+ok   record armed: disarming while the host plays joins at the host's position
+ok   record armed: no note left hanging after the take
+ok   record armed: the report splits input notes by transport state
+ok   host MIDI: armed, input while the editor is closed waits, and the next editor re-arms then gets it
+ok   host MIDI: not armed, input while the editor is closed is dropped
+ok   host MIDI: no note stuck, offsets in block, no forced note-off
+host MIDI: input notes 2, CCs 1, ignored 0; auditions 2 (refused 1); deduped 1, retriggers 0, orphan note-offs 0
+--- own play (#473) ---
+ok   own play: setupProcessing 48 kHz, active
+ok   own play: the demo patch is acked
+ok   own play: Play is acked while the host is stopped
+own play: 27 note-ons in 4 beats (the host's run: 27)
+ok   own play: the sequence's events at the host's samples for the host's tempo
+ok   own play: the host's position never moved
+ok   own play: the snapshot plays, not the host, at own play's beat and tempo
+ok   own play: Stop sends one note-off per sounding note, at offset 0, then nothing
+ok   own play: nothing sounding after Stop
+ok   own play: the host starting sends own play's note-offs first, then plays the host's run
+ok   own play: the host's start ends own play (counted)
+ok   own play: the snapshot says the host plays
+ok   own play: the host stopping doesn't restart own play
+ok   own play: Play is refused while record is armed
+ok   own play: armed, nothing plays
+ok   own play: no note hanging or doubled over the whole run
+ok   own play: no forced note-off, engine error or unseeded restart
+--- host parameters (#430) ---
+ok   params A: setupProcessing 48 kHz, active
+ok   params A: the demo patch is acked
+ok   params B: setupProcessing 48 kHz, active
+ok   params B: the demo patch is acked
+ok   params: the host lists exactly the 10 frozen parameters (IDs, names, steps, defaults, units)
+ok   params: the demo has a note-on inside a block to automate around
+ok   params: a mute lane on for one sample mutes exactly the note on it (each point at its own sample, every point applied, not only the queue's last)
+ok   params: a second instance in the same blocks plays on untouched (isolation)
+ok   params: a second instance plays on untouched while the first holds a mute across the block (isolation)
+ok   params: host automation reaches the editor as one controls message and is never sent back to the host
+params: point changes 17, render splits 3, late 0
+ok   params: an editor mute goes to the host as one begin/perform/end gesture
+ok   params: the host's echo of an editor gesture reaches neither the editor nor the host (no loop)
+ok   params: an editor change of solo gestures only solo, not the mute it restated
+ok   params C: setupProcessing 48 kHz, active
+ok   params C: the demo patch is acked
+ok   params: getState/setState brings every parameter back, read back by the host
+ok   params: no note stuck, offsets in block
+--- voice outputs (#464) ---
+ok   voice outputs: main: setupProcessing 48 kHz, active
+ok   voice outputs: main: the demo patch is acked
+ok   voice outputs: other main: setupProcessing 48 kHz, active
+ok   voice outputs: other main: the demo patch is acked
+ok   voice outputs (outputs first): the main reports its instance number
+ok   voice outputs: the other main mutes voices 1 and 3
+ok   voice outputs: output: setupProcessing 48 kHz, active
+ok   voice outputs (outputs first): voice 1's output links to the main
+ok   voice outputs: output: setupProcessing 48 kHz, active
+ok   voice outputs (outputs first): voice 3's output links to the main
+ok   voice outputs: late output: setupProcessing 48 kHz, active
+ok   voice outputs (outputs first): the main lists voices 1 and 3 as linked
+ok   voice outputs (outputs first): stopped, an output says its main is stopped
+ok   voice outputs (outputs first): playing, an output says it is linked
+ok   voice outputs (outputs first): an instance becomes voice 1's output while playing
+voice outputs (outputs first): joined mid-run: 0 note-ons before the seek, 4 after (main 4)
+ok   voice outputs (outputs first): joined mid-run: silent until the seek, then the main's notes
+voice outputs (outputs first): voice 1: main 38 note-ons on channel 1, output 38
+ok   voice outputs (outputs first): voice 1's output is the main's channel 1, sample for sample
+ok   voice outputs (outputs first): voice 1's output leaves nothing stuck
+voice outputs (outputs first): voice 3: main 12 note-ons on channel 3, output 12
+ok   voice outputs (outputs first): voice 3's output is the main's channel 3, sample for sample
+ok   voice outputs (outputs first): voice 3's output leaves nothing stuck
+voice outputs (outputs first): 1 notes held when the main stopped being processed
+ok   voice outputs (outputs first): main no longer processed: the outputs hold nothing after
+ok   voice outputs (outputs first): main no longer processed: an output says it is stopped
+ok   voice outputs (outputs first): main destroyed: an output says its main is missing
+ok   voice outputs: main: setupProcessing 48 kHz, active
+ok   voice outputs: main: the demo patch is acked
+ok   voice outputs: other main: setupProcessing 48 kHz, active
+ok   voice outputs: other main: the demo patch is acked
+ok   voice outputs (main first): the main reports its instance number
+ok   voice outputs: the other main mutes voices 1 and 3
+ok   voice outputs: output: setupProcessing 48 kHz, active
+ok   voice outputs (main first): voice 1's output links to the main
+ok   voice outputs: output: setupProcessing 48 kHz, active
+ok   voice outputs (main first): voice 3's output links to the main
+ok   voice outputs: late output: setupProcessing 48 kHz, active
+ok   voice outputs (main first): the main lists voices 1 and 3 as linked
+ok   voice outputs (main first): stopped, an output says its main is stopped
+ok   voice outputs (main first): playing, an output says it is linked
+ok   voice outputs (main first): an instance becomes voice 1's output while playing
+voice outputs (main first): joined mid-run: 0 note-ons before the seek, 4 after (main 4)
+ok   voice outputs (main first): joined mid-run: silent until the seek, then the main's notes
+voice outputs (main first): voice 1: main 38 note-ons on channel 1, output 38
+ok   voice outputs (main first): voice 1's output is the main's channel 1, sample for sample
+ok   voice outputs (main first): voice 1's output leaves nothing stuck
+voice outputs (main first): voice 3: main 12 note-ons on channel 3, output 12
+ok   voice outputs (main first): voice 3's output is the main's channel 3, sample for sample
+ok   voice outputs (main first): voice 3's output leaves nothing stuck
+voice outputs (main first): 1 notes held when the main stopped being processed
+ok   voice outputs (main first): main no longer processed: the outputs hold nothing after
+ok   voice outputs (main first): main no longer processed: an output says it is stopped
+ok   voice outputs (main first): main destroyed: an output says its main is missing
+ok   audition sound: setupProcessing 48 kHz, active
+ok   audition sound: the demo patch is acked
+ok   audition sound: silent before any audition
+ok   audition sound: the previewStep with audio is acked
+ok   audition sound: the first chunk is acked
+ok   audition sound: the later chunks are acked, in order
+ok   audition sound: its PCM on the stereo output sample for sample, from the next block's start
+ok   audition sound: silent once the clip is over
+ok   audition sound: one clip started and played to its end, no underrun
+ok   audition sound: a chunk of an audition that played out is stale
+ok   audition sound: a chunk at another sample rate is stale
+ok   audition sound: stopPreview fades it out and leaves silence
+ok   audition sound: another audition (MIDI only) fades it out
+ok   audition sound: panic fades it out
+ok   audition sound: processing resuming after a gap fades out what was left
+ok   audition sound: the host starting fades it out
+ok   audition sound: a chunk of a cut audition is stale
+ok   audition sound: silent after the cut
+ok   audition sound: nothing left sounding
+--- editor bridge (#426) ---
+ok   engine fixture read (native-events-v1.json)
+ok   the bundle carries Contents/Resources/web/index.html
+ok   editor 1: WebView2 loads the bundled editor and it says hello
+ok   editor 1: a fresh instance adopts the editor's first patch (revision 1)
+ok   editor 1: closing leaves no webview, session or child window
+ok   hello -> ready with a session
+ok   ready names protocol 1
+ok   ready lists capabilities
+ok   ready carries native's controls
+ok   ready carries native's revision
+ok   hello in another protocol: ready with no session and no capabilities
+ok   after a mismatched hello nothing is accepted
+ok   hello again
+ok   a patch on the current revision is acked at the next revision
+ok   the ack comes once the engine holds the patch
+ok   instance B takes the same engine patch for the lockstep
+ok   a Unicode name round-trips byte for byte (reopened editor's ready)
+ok   every hello starts a new session
+ok   a stale edit: error stale, then native's patch to resync
+ok   a second stale edit: no second resync
+ok   a message from an earlier page's session is refused
+ok   stale edits change nothing
+ok   not JSON -> malformed
+ok   a body that is not an object
+ok   no session -> session
+ok   unknown type -> malformed
+ok   a numeric type -> malformed, nothing thrown
+ok   a repeated request ID -> order
+ok   a string request ID -> malformed
+ok   voice index 4 -> malformed
+ok   a voice muted twice -> malformed
+ok   an infinite accent amount -> malformed
+ok   a non-boolean action -> malformed
+ok   a patch the engine's validators refuse -> invalid
+ok   a refused edit on the current revision resyncs even after an earlier resync there
+ok   an engine message that is not base64 -> malformed
+ok   transport pause: unsupported (own play has none, #473)
+ok   a step queued in an old transport epoch -> stale
+ok   malformed messages change nothing
+ok   a key name longer than 4 bytes is forwarded safely
+ok   a key name longer than 4 bytes is forwarded safely
+ok   a message over 16 MiB -> limit
+ok   1 MiB of nesting -> limit, no stack overflow
+ok   a reopened editor gets native's solo, mutes and actions
+editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 231->233 (cycle 2 -> 20)
+ok   20 editor open/close cycles each load and shake hands
+ok   every close leaves no webview, session or child window
+ok   reopened editors adopt native's patch and send nothing back (no feedback loop)
+ok   the real editor sent no refused message
+ok   USER/GDI objects do not grow with editor cycles
+ok   handles do not grow with editor cycles
+ok   hello for the maximum-size patch
+maximum-size envelope: 11626509 bytes
+ok   a valid patch message of over 10 MB is accepted
+ok   and comes back whole in ready
+ok   and B takes the same patch
+ok   panic acked
+lockstep: 135 blocks, 46 with MIDI, 0 diverged
+ok   instance A plays exactly as B throughout: editor opens/closes and bridge traffic never change playback
+--- saved state (#429) ---
+ok   state fixtures read (native-engine-patches-v1.json, native-files-v1.json)
+ok   A takes a Euclidean-rhythm patch
+ok   getState saves the patch
+ok   setState restores the chunk into a fresh instance
+ok   the engine holds the restored patch with no editor ever opened
+ok   the restored instance saves the same chunk again
+ok   an editor opened afterwards adopts the restored patch and controls
+ok   a duplicate instance restores the same chunk
+ok   an edit on the duplicate leaves the original's state alone
+restored vs fresh: 400 blocks, 46 with MIDI, 0 diverged
+ok   restored with the editor never opened, B plays exactly what a fresh instance given the same document plays
+ok   stopped, A's engine is lent and its runtime exported from the idle timer
+ok   getState then carries that runtime beside the same document
+ok   a fresh instance restores the chunk with the runtime
+ok   save, restore and save again through the real runner: the same chunk
+ok   saved while the host plays: the document is the edit just made
+ok   and the runtime is the last stopped state, not exported while playing
+ok   a chunk holding an older browser file (Length, not Gate) restores
+ok   the migrated patch reads as the current version (Length is the Gate)
+ok   a corrupt chunk (a flipped bit) is refused
+ok   a truncated chunk is refused
+ok   a chunk from a newer Puncher is refused
+ok   a well-formed chunk holding an invalid patch is refused
+ok   a chunk holding a patch from a newer file version is refused
+ok   every refused chunk left the instance as it was, and was counted
+--- stress (#431) ---
+ok   stress: both instances take the demo patch
+ok   stress: the real editor opens on A and says hello
+ok   stress: the editor's WebView2 processes are suspended (6 processes, 139 threads)
+stalled editor: 549 blocks with 8 host notes each; scripts in flight 16, outbox queued 1, dropped 1
+ok   stress: the stalled page stopped reading (scripts in flight at the cap)
+ok   stress: what waits behind it is bounded: the outbox dropped and owes one resync
+ok   stress: resumed, the editor catches up and stays connected
+ok   stress: closing the recovered editor leaves no webview, session or child window
+stall lockstep: 589 blocks, 114 with MIDI, 0 diverged
+ok   stress: A plays exactly as B while its editor is stalled, flooded with input and recovers
+bypass: 2 notes held when processing stopped
+ok   stress: a host bypass (process not called) leaves no note stuck when processing resumes
+--- unload and reload (#431) ---
+reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 229 -> 229
+ok   reload: the bundle loads, restores the saved chunk and plays the same notes 5 times over
+ok   reload: releasing the module unloads the DLL each time
+ok   reload: handles do not grow across reloads
+PASSED: 0 failure(s)
+
+===== Absence check =====
+absence: 66 files, 1 binary, 32 editor code files
+ok   no audio export, Web Audio or native synth, and no SoundFont or synth but the auditions' own, in the bundle, its binary or the editor's code

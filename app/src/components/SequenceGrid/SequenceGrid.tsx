@@ -1,4 +1,4 @@
-import { gridWidth, stepCount } from "@midiseq/core"
+import { gridWidth, noteNumberToName, stepCount } from "@midiseq/core"
 import { atom, useAtom } from "jotai"
 import {
   CSSProperties,
@@ -48,7 +48,7 @@ import {
 import { track } from "../../services/analytics"
 import { InsertChordsDialog } from "../FileMenu/InsertChordsDialog"
 import { OCTAVE_KEYS_WIDTH } from "../Scale/OctaveKeys"
-import { SequenceScale } from "../Scale/SequenceScale"
+import { SCALE_TAGS_WIDTH, SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary, SUMMARY_ACTION } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
@@ -71,6 +71,7 @@ import {
 import { JumpCuePad } from "./JumpCuePad"
 import { PatchName } from "./PatchName"
 import { RadarContent, RadarView } from "./Radar/RadarView"
+import { RecordArc, RecordFill, useRecordFill } from "./RecordArc"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepAvatarIcon } from "./StepAvatarIcon"
@@ -316,7 +317,7 @@ const SHARED_HEIGHT_WIDTH = 46
 // What the scale's keys and names take beside the grid, in px: the inset, the
 // keys, and the longest usual name on one line. Pads grow no wider than
 // leaves it, or they would run under the names.
-const SCALE_ROOM = 176
+export const SCALE_ROOM = 176
 const rootFontSize = () =>
   Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 
@@ -517,6 +518,7 @@ export const SequenceGrid: FC<{
     lead: string,
     mark: StepMark,
     recordingTarget: boolean,
+    fill: RecordFill,
     content?: RadarContent,
   ) => {
     const parts = [
@@ -543,8 +545,23 @@ export const SequenceGrid: FC<{
           step: padStep(jump.from),
         }),
       ),
+      // the record indicator's count and last note (#472), said with the
+      // name rather than announced as each note lands
       ...(recordingTarget
-        ? [localized["sequencer-step-recording-target"]]
+        ? [
+            localized["sequencer-step-recording-target"],
+            format("sequencer-step-recording-count", {
+              count: fill.count,
+              total: fill.total,
+            }),
+            ...(fill.last === null
+              ? []
+              : [
+                  format("sequencer-step-recording-last", {
+                    note: noteNumberToName(fill.last),
+                  }),
+                ]),
+          ]
         : []),
     ]
     return parts.reduce(
@@ -557,6 +574,7 @@ export const SequenceGrid: FC<{
   const sounding = useMobxGetter(player, "step")
   const target = useMobxGetter(recorder, "target")
   const isRecording = useMobxGetter(recorder, "isRecording")
+  const fill = useRecordFill()
   // Audition step is off while the sequence plays, paused or not, until it
   // is stopped: a click then picks the step to play next rather than
   // sounding it over the sequence
@@ -1072,6 +1090,7 @@ export const SequenceGrid: FC<{
           playing={!isPlaying && auditioned === shownStep}
           recordingTarget={isRecording && target === shownStep}
           playbackIndicator={<StepArc />}
+          recordingIndicator={<RecordArc />}
           index={shownStep}
           mark={marks[shownStep]}
           jumpSource={source}
@@ -1081,6 +1100,7 @@ export const SequenceGrid: FC<{
             format("sequencer-preview-step", { step: padStep(shownStep) }),
             marks[shownStep],
             isRecording && target === shownStep,
+            fill,
           )}
           title={format("sequencer-preview-step", { step: padStep(shownStep) })}
           // with no `selected`, a button that sounds the step, not one
@@ -1143,6 +1163,7 @@ export const SequenceGrid: FC<{
         selected={grouped.has(index)}
         playing={active}
         recordingTarget={isRecording && target === index}
+        recordingIndicator={<RecordArc />}
         playbackIndicator={
           <StepArc frames={radar ? undefined : tiles[index]?.frames} />
         }
@@ -1154,6 +1175,7 @@ export const SequenceGrid: FC<{
           }),
           marks[index],
           isRecording && target === index,
+          fill,
           content,
         )}
         // one Tab stop for the grid, on the step selected; the
@@ -1470,10 +1492,10 @@ export const SequenceGrid: FC<{
                 narrower */}
                 {sequenceRow && (
                   <div
-                    className="pointer-events-auto absolute"
+                    className="@container pointer-events-auto absolute"
                     style={{
                       top: BREATHING,
-                      left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${OCTAVE_KEYS_WIDTH}px - ${GAP}))`,
+                      left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${OCTAVE_KEYS_WIDTH + GRID_GAP + SCALE_TAGS_WIDTH}px - ${GAP}))`,
                       // the tags beside the keys end a gap short of the grid
                       right: `calc((100% + ${gridSpan}) / 2 + ${GAP})`,
                     }}

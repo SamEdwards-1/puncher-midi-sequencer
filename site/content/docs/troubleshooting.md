@@ -21,6 +21,21 @@ Connect the device or start the virtual port utility before checking **Settings 
 
 Use a browser that [supports Web MIDI](/docs/introduction#browser-support). Safari needs an [extension](/docs/midi#safari). A browser cannot create a virtual MIDI port for you: use [loopMIDI](/docs/midi#loopmidi) on Windows or the [IAC Driver](/docs/midi#macos) on a Mac.
 
+## MIDI stopped reaching another app on Windows {#midi-stopped-windows}
+
+If a port that was working goes silent while the sending app still plays and loopMIDI's counter still climbs, the fault may be in Windows and not in either app. Restart the Windows MIDI Service:
+
+1. Close your music apps.
+2. Open PowerShell as administrator and run:
+
+   ```powershell
+   Restart-Service midisrv
+   ```
+
+3. Open your apps again, and choose the ports again if they were dropped.
+
+This has been seen with no PUNCHER loaded, and its cause isn't known. A restart brought MIDI back when it was tried, but it is not a lasting fix: MIDI later stopped again and came back by itself. Before blaming a route, check the port with another app.
+
 ## Recording does not advance {#recording}
 
 A step advances only after it reaches **Notes per step**. Playing the same key again does not fill another slot. Check the input filter and selected scale, which may reject or merge the notes you play. Lower Notes per step if you want fewer notes in each step.

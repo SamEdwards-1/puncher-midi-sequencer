@@ -125,7 +125,7 @@ pub mod code {
     pub const INTERNAL: u8 = 8;
 }
 
-/// Additive status of the reserved-IO entry points in lib.rs (`reserve_io`,
+/// Additive status of the reserved-IO entry points in wasm_abi.rs (`reserve_io`,
 /// `invoke_reserved`, `release_io`); BINARY_ABI.md "Reserved boundary IO".
 pub mod io_status {
     pub const COMPLETE: u32 = 0;

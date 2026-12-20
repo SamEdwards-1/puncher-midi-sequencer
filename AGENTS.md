@@ -87,6 +87,12 @@ measurements: `app/src/services/PLAYBACK_INGRESS.md` and
 Raw #343 captures live in a release asset, see
 `performance/boundary/validation-343/EVIDENCE-LOCATION.md`.
 
+The VST3 plugin links the same crate natively: `packages/engine-wasm/native`
+is a second Cargo workspace member with a per-instance C ABI (contract:
+`native/include/midiseq_engine.h`) over `src/instance.rs`. The cargo checks
+above cover it; `pnpm test:native` (Windows, MSVC) builds the static library
+and runs the C++ link test.
+
 ## Landmines
 
 - **`pnpm start` doesn't use turbo.** In an interactive Windows console
@@ -100,15 +106,37 @@ Raw #343 captures live in a release asset, see
   task whose `inputs` miss a file it reads gives stale hits in every lane;
   keep cached tasks on `$TURBO_DEFAULT$` and the `transit` dependency.
 - **No SoundFont in a fresh worktree.** `app/public/soundfonts/*.sf3` is
-  gitignored and fetched only by the app's `predev`/`prebuild` scripts (and
-  by `pnpm verify:shot`). Vite started any other way (`pnpm exec vite`, a
+  gitignored and fetched only by the app's `predev`/`prebuild`,
+  `build:plugin`/`dev:plugin` scripts (and by `pnpm verify:shot`). Vite started any other way (`pnpm exec vite`, a
   preview config that skips `predev`) serves none, and the built-in synth
   fails to load.
+- **Generated native event fixture.**
+  `packages/core/src/wasm/fixtures/native-events-v1.json` is written by
+  `nativeFixture.test.ts` from the TypeScript engine and replayed through the
+  C ABI by `native/tests/abi.rs`. After an intended engine change, rewrite it
+  with `UPDATE_NATIVE_FIXTURE=1 pnpm test:wasm` (rebuilds `engine.wasm`
+  first, which the test also checks); never hand-edit it. Its plug-in
+  sibling `native-host-parity-v1.json` (HostParityTest's input, #431) is
+  rewritten with `UPDATE_HOST_PARITY_FIXTURE=1 pnpm --dir packages/core exec
+  vitest run src/wasm/hostParityFixture.test.ts`.
+- **Engine features unify across the Cargo workspace.** Building both members
+  together turns the engine's `json-debug` on for the plugin library too.
+  Build the library alone (`cargo build --release -p midiseq-native`), as
+  `pnpm test:native` does and checks.
 - **Generated presets table.** The built-in presets table in
   `site/content/docs/voices.md` is written by
   `app/src/components/VoiceLanes/presetsTable.test.ts` from the core's
   `RHYTHM_PRESETS`, and the test fails when they differ. Don't hand-edit it:
   after changing a preset, rerun that test with `UPDATE_PRESETS_TABLE=1`.
+- **The plugin ports the file format (#429).** `packages/engine-wasm/src/document`
+  is a Rust port of `parseFile`, its migrations and `enginePatch`, held to the
+  TypeScript by generated files: `packages/core/src/file/fixtures/native-files-v1.json`
+  (every file `file.test.ts` opens), `src/wasm/fixtures/native-engine-patches-v1.json`
+  and `document/tables.rs`. Never hand-edit them. After changing a migration,
+  the patch schema or a preset, rerun `file.test.ts` with `UPDATE_NATIVE_FILES=1`
+  and `nativeDocuments.test.ts` with `UPDATE_NATIVE_DOCUMENTS=1`, then fix the
+  port until `cargo test` passes; bumping `FILE_VERSION` fails the TS test
+  until the Rust constant follows.
 - **Generated progressions table.** The chord progressions table in
   `site/content/docs/import-and-save.md` is written by
   `app/src/components/FileMenu/progressionsTable.test.ts` from the core's
@@ -121,12 +149,44 @@ Raw #343 captures live in a release asset, see
   itself stays as drawn); the two built-in ones in `styles.css` are
   hand-set. `theme/themes.test.ts` fails on any theme below. A new text or
   edge colour pair goes in that table.
+- **Plugin editor composition.** The VST3 editor (`app/plugin.html`,
+  `app/src/plugin/`) composes `AppStore` over the native bridge with no
+  audio export or browser player, and a synth and SoundFont for step
+  auditions only (#466: `audio/audition.worker.ts`, played natively by
+  `plugin/AuditionSound.h`). Shared code (`AppStore`,
+  `platform/Platform.ts`, components) may import the rest only as
+  types; browser-only UI goes through the `platform/PlatformUI.tsx` slots.
+  `pnpm --dir app build:plugin` (to `app/dist-plugin/`) fails on any other
+  audio module or asset, or the fake bridge, that gets in
+  (`app/scripts/pluginBundleCheck.ts`; `scripts/vst3/absence.mjs` on the bundle).
+  `pnpm --dir app dev:plugin` serves it with the fake native bridge
+  (`?bridge=none` shows the missing-bridge error). The bridge protocol has
+  three ends that change together: `app/src/plugin/nativeBridge.ts`,
+  `fakeNativeBridge.ts` and `plugin/EditorBridge.cpp`.
+- **Voice outputs replay the main's engine (#464).** A plug-in voice
+  output is a second engine over the main's document and seed
+  (`plugin/VoiceLinks.h`), in step only because the engine is
+  deterministic per start. Keep it so; `plugin/tests/host/VoiceOutputChecks.cpp`
+  compares the two sample for sample.
 - **Batch replies.** Batch senders commit resident-patch identity on send; the
   only recovery from a worker-side rejection is terminating the worker, so
   never reply to a batch request without results or an error packet carrying
   the request identity.
+- **No VST3 SDKs in a fresh worktree.** `plugin/.deps/` (iPlug2, VST 3 SDK,
+  WIL, WebView2 at the pins in `scripts/vst3/pins.json`) and `plugin/build/`
+  are gitignored; `pnpm vst3:build` fetches them. Never hand-edit `.deps`:
+  the one iPlug2 change is `SOURCE_EDITS` in `scripts/vst3/fetch.mjs`.
+  Never install a build into a DAW folder unless the user asks; that is
+  their step (`scripts/vst3/install-dev.ps1`, `plugin/README.md`).
 - **No raw captures in `performance/`.** `pnpm check` fails on any file over
   1 MB there (`scripts/check-evidence-size.mjs`); publish captures as a release asset.
+- **The Rust engine's process side allocates nothing.** `start`/render/stop/
+  panic run on storage reserved at the bounds in `engine-wasm/src/model.rs`
+  (`Engine::reserve`, `Runtime::reserve`). A new runtime collection, an
+  owned String/Vec in a snapshot type, a clone in a render path, or
+  dropping a `SentMap` (move it: the one-store rule in `engine.rs`) breaks
+  the counting-allocator tests (`native/tests/abi.rs`, `instance.rs`
+  `stress`); reserve it on the control side instead.
 
 ## Model and effort
 

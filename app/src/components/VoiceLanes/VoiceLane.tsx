@@ -5,8 +5,8 @@ import {
   VoiceNumber,
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
-import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { useVoiceLabel } from "../../platform/PlatformUI"
 import { ROLL_AXIS, ROLL_KEYS } from "../StepEditor/rollGrid"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
@@ -251,7 +251,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   const format = useFormat()
   const size: DotSize = open === null ? "pip" : "big"
   const marks = MARKS[size]
-  const instrument = instrumentName(localized, voice.program)
+  const instrument = useVoiceLabel()(voice, voiceIndex)
   const close = format("sequencer-voice-close", { voice: voiceIndex + 1 })
   const expand = format(
     open?.expanded ? "sequencer-voice-collapse" : "sequencer-voice-expand",

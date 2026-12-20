@@ -18,7 +18,7 @@ import {
   PatchJSON,
   PatternCondition,
   PatternStepJSON,
-  paceBeats,
+  patchPaceLength,
   playedVelocity,
   RhythmPreset,
   StepIndex,
@@ -120,7 +120,7 @@ export const describeStep = (patch: PatchJSON, index: StepIndex) => {
   const notes = [...step.notes].sort((a, b) => a - b)
   const unplayed = notes.slice(patch.maxNotesPerStep)
   const outside = scale === null ? [] : notes.filter((n) => !inScale(scale, n))
-  const beats = paceBeats(stepPace(patch, index))
+  const beats = patchPaceLength(patch, stepPace(patch, index))
   return {
     step: index + 1,
     notes: notes.map(noteNumberToName),
@@ -133,7 +133,7 @@ export const describeStep = (patch: PatchJSON, index: StepIndex) => {
     state: step.state,
     jump: hasJump(step.jump) ? describeJump(step.jump) : null,
     // where an envelope on the step changes the sequencer's pace
-    ...(beats !== paceBeats(patch.pace) && { beats }),
+    ...(beats !== patchPaceLength(patch, patch.pace) && { beats }),
     envelopes: step.envelopes.map((envelope) =>
       describeEnvelope(patch, envelope),
     ),
@@ -226,7 +226,7 @@ export const describeSequencer = (patch: PatchJSON) => ({
   // the grid is as near square as the steps allow, filled a row at a time
   columns: gridWidth(patch.size),
   pace: patch.pace,
-  step_beats: paceBeats(patch.pace),
+  step_beats: patchPaceLength(patch, patch.pace),
   direction: patch.direction,
   loop: patch.loop.mode,
   // the last step the loop plays, however its mode finds it
@@ -330,14 +330,15 @@ export const describePatch = (patch: PatchJSON, accentAmount: number) => {
  */
 export const soundStatus = (
   midiDeviceStore: Pick<MIDIDeviceStore, "outputNames">,
-  synthStore: Pick<SynthStore, "state" | "error" | "waiting">,
+  // null where there is no built-in synth (the plugin)
+  synthStore: Pick<SynthStore, "state" | "error" | "waiting"> | null,
 ): string | null => {
   const { all, voices } = midiDeviceStore.outputNames
   const chosen = [...all, ...voices]
   if (chosen.every((name) => name === null)) {
     return "Nothing is routed: an output has to be ticked in Settings → MIDI to hear anything"
   }
-  if (!chosen.includes(BUILTIN_OUTPUT)) {
+  if (synthStore === null || !chosen.includes(BUILTIN_OUTPUT)) {
     return null
   }
   switch (synthStore.state) {

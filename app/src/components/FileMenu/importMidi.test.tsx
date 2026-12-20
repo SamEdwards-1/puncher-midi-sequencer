@@ -78,7 +78,7 @@ let picked: Uint8Array
 
 const patch = () => rootStore.sequencerStore.patch
 const dialog = () => within(screen.getByRole("dialog", { name: /Import MIDI/ }))
-const box = (name: string) => dialog().getByRole("checkbox", { name })
+const box = (name: string | RegExp) => dialog().getByRole("checkbox", { name })
 const summary = () =>
   document.querySelector("[data-import-summary]")?.textContent
 
@@ -448,20 +448,48 @@ describe("importing MIDI", () => {
     })
   })
 
-  it("keeps the preview in view while the options scroll under it", async () => {
+  it("scrolls the scale, the preview and the options as one page, not the options in a strip", async () => {
     setup()
     await openImport()
-    const options = document.querySelector("[data-import-options]")
-    const preview = document.querySelector("[data-preview]")
-    expect(options?.contains(preview)).toBe(false)
-    expect(
-      document.querySelector("[data-import-preview]")?.contains(preview),
-    ).toBe(true)
-    // the options, and the filter, are what scrolls
-    expect(options?.contains(box("Lead · ch 1"))).toBe(true)
-    expect(
-      options?.contains(dialog().getByRole("button", { name: /MIDI filter/ })),
-    ).toBe(true)
+    const page = document.querySelector("[data-import-scroll]")
+    expect(page?.className).toContain("overflow-y-auto")
+    for (const part of ["scale", "preview", "options"]) {
+      const inside = document.querySelector(`[data-import-${part}]`)
+      expect(page?.contains(inside)).toBe(true)
+      // nothing in the page scrolls on its own
+      expect(inside?.className).not.toContain("overflow-y-auto")
+    }
+    expect(box("Lead · ch 1").closest("fieldset")?.className).not.toContain(
+      "overflow-y-auto",
+    )
+  })
+
+  it("fills the window under the top bar, leaving the menus in view", async () => {
+    setup()
+    await openImport()
+    const panel = screen.getByRole("dialog", { name: /Import MIDI/ })
+    expect(panel.parentElement?.className).toContain("top-12")
+    expect(panel.className).toContain("size-full")
+  })
+
+  it("saves an import setting changed in the dialog, and this import takes it", async () => {
+    setup()
+    await openImport()
+    expect(box("Drums · ch 10")).not.toBeChecked()
+    await interact.click(dialog().getByRole("button", { name: /MIDI Import/ }))
+    const defaults = within(
+      document.querySelector("[data-import-defaults]") as HTMLElement,
+    )
+    await interact.click(
+      defaults.getByRole("checkbox", { name: "Leave out the drum channel" }),
+    )
+    expect(rootStore.importSettings.skipDrums).toBe(false)
+    expect(box("Drums · ch 10")).toBeChecked()
+    await interact.click(
+      defaults.getByRole("checkbox", { name: "Bring in the file's CCs" }),
+    )
+    expect(rootStore.importSettings.ccs).toBe(true)
+    expect(box(/^CC 74/)).toBeChecked()
   })
 
   it("folds the options away, saying what they come to", async () => {

@@ -16,6 +16,12 @@ import {
   VOICE_FIELDS,
 } from "../entities/schema"
 import {
+  MAX_NUMERATOR,
+  MAX_SIGNATURE_BAR,
+  MAX_SIGNATURES,
+  SIGNATURE_DENOMINATORS,
+} from "../entities/signatures"
+import {
   MAX_PATTERN_LENGTH,
   MAX_STEPS,
   PATTERN_CONDITIONS,
@@ -313,8 +319,27 @@ export const pointTime = (value: unknown): number => {
 // The ABI receiver accepts resident runtime values (including fractional CC
 // points) which are broader than saved-file schema inputs. Worker ingress stays
 // on checkPatch; no migration, rounding or coercion occurs here.
+// A patch's time signatures (signatures.ts, #457): 1 to MAX_SIGNATURES, in
+// strictly ascending bars, so the engines' meters can walk them in order.
+// Mirrors Rust validation::signatures.
+const checkSignatures = (value: unknown): void => {
+  const signatures = list(value)
+  if (signatures.length < 1 || signatures.length > MAX_SIGNATURES)
+    malformed("Signatures length")
+  let last = 0
+  for (const each of signatures) {
+    const signature = record(each)
+    const bar = integer(signature.bar, 1, MAX_SIGNATURE_BAR)
+    if (bar <= last) malformed("Signatures out of order")
+    last = bar
+    integer(signature.numerator, 1, MAX_NUMERATOR)
+    choice(signature.denominator, SIGNATURE_DENOMINATORS)
+  }
+}
+
 export const checkRuntimePatch = (value: unknown): void => {
   const patch = record(value)
+  optional(patch, "signatures", checkSignatures)
   integer(patch.size, 1, 64)
   integer(patch.maxNotesPerStep, 1, 16)
   choice(patch.pace, Object.keys(PACE_BEATS))

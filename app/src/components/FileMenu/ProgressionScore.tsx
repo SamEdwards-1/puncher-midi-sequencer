@@ -13,8 +13,9 @@ export const ProgressionScore: FC<{
   sounding: number | null
   selected: number | null
   off?: string
-  onChoose: (index: number) => void
+  onChoose?: (index: number) => void
 }> = ({ plan, tokens, label, sounding, selected, off, onChoose }) => {
+  const Cell = onChoose ? "button" : "span"
   const format = useFormat()
   const viewport = useRef<HTMLDivElement>(null)
   const reveal = sounding ?? selected
@@ -42,8 +43,9 @@ export const ProgressionScore: FC<{
         <ol data-chord-strip className="progression-score">
           {plan.steps.map(({ step, name, notes }, index) => (
             <li key={step}>
-              <button
-                type="button"
+              <Cell
+                role={onChoose ? undefined : "img"}
+                type={onChoose ? "button" : undefined}
                 aria-label={label(index)}
                 aria-current={sounding === index ? "true" : undefined}
                 aria-pressed={
@@ -51,7 +53,7 @@ export const ProgressionScore: FC<{
                 }
                 disabled={!!off && selected === null}
                 title={off ?? notes.map(noteNumberToName).join(" · ")}
-                onClick={() => onChoose(index)}
+                onClick={onChoose && (() => onChoose(index))}
               >
                 <span className="score-meta">
                   {format("sequencer-step-number", { step: step + 1 })}
@@ -60,7 +62,7 @@ export const ProgressionScore: FC<{
                 <span className="score-degree">
                   {chordNumeral(tokens[index])}
                 </span>
-              </button>
+              </Cell>
             </li>
           ))}
         </ol>

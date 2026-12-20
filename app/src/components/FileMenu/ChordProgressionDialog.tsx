@@ -22,6 +22,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { usePlatformUI } from "../../platform/PlatformUI"
 import { scaleLabel, TONICS } from "../../theory/scales"
 import { Button, ButtonGroup, ToolbarButton } from "../ui/Button"
 import { Dialog } from "../ui/Dialog"
@@ -121,6 +122,7 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
   }
   const plan = chordImportPlan(patch, options)
   const audition = useProgressionAudition(options)
+  const { progressionAudition } = usePlatformUI()
   const offReason = audition.disabled
     ? localized["sequencer-chord-import-off-playing"]
     : undefined
@@ -303,22 +305,24 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
                   : localized[progressionNameKey(progression)]}
               </h3>
             </div>
-            <Tooltip content={offReason ?? playLabel}>
-              <ToolbarButton
-                aria-label={playLabel}
-                active={audition.running}
-                stateInLabel
-                disabled={audition.disabled || !plan?.fits}
-                onClick={audition.running ? audition.stop : audition.play}
-              >
-                {audition.running ? (
-                  <StopIcon size={14} />
-                ) : (
-                  <PlayIcon size={14} />
-                )}
-                {playLabel}
-              </ToolbarButton>
-            </Tooltip>
+            {progressionAudition && (
+              <Tooltip content={offReason ?? playLabel}>
+                <ToolbarButton
+                  aria-label={playLabel}
+                  active={audition.running}
+                  stateInLabel
+                  disabled={audition.disabled || !plan?.fits}
+                  onClick={audition.running ? audition.stop : audition.play}
+                >
+                  {audition.running ? (
+                    <StopIcon size={14} />
+                  ) : (
+                    <PlayIcon size={14} />
+                  )}
+                  {playLabel}
+                </ToolbarButton>
+              </Tooltip>
+            )}
           </div>
           {plan ? (
             <ProgressionScore
@@ -341,10 +345,19 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
                     })
                   : undefined)
               }
-              onChoose={(index) => {
-                if (custom) setActive(index)
-                if (!audition.disabled && plan.fits) audition.soundChord(index)
-              }}
+              onChoose={
+                !progressionAudition && !custom
+                  ? undefined
+                  : (index) => {
+                      if (custom) setActive(index)
+                      if (
+                        progressionAudition &&
+                        !audition.disabled &&
+                        plan.fits
+                      )
+                        audition.soundChord(index)
+                    }
+              }
             />
           ) : (
             <div className="progression-empty">

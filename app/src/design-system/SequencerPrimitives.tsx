@@ -84,6 +84,11 @@ export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   durationMs?: number
   /** Supply the app's audio-clock arc; null suppresses the preview arc. */
   playbackIndicator?: ReactNode
+  /**
+   * The record target's indicator (#472): shown on a recordingTarget pad in
+   * place of the playing arc, whether or not the step plays.
+   */
+  recordingIndicator?: ReactNode
   /** Fill a responsive grid cell rather than using the catalog size. */
   fluid?: boolean
   voices?: VoiceIndex[]
@@ -115,6 +120,7 @@ export function StepPad({
   progress,
   durationMs = 2000,
   playbackIndicator,
+  recordingIndicator,
   fluid = false,
   voices = [0],
   children,
@@ -183,7 +189,8 @@ export function StepPad({
             {String(step).padStart(2, "0")}
           </span>
         )}
-        {active &&
+        {!(recordingTarget && recordingIndicator !== undefined) &&
+          active &&
           (playbackIndicator !== undefined ? (
             playbackIndicator
           ) : (
@@ -199,6 +206,7 @@ export function StepPad({
             />
           ))}
       </span>
+      {recordingTarget && recordingIndicator}
       {children}
       <span className="ds-step-notes" aria-hidden="true">
         {state === "rest" && !autoRest ? (

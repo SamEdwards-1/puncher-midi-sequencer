@@ -13,12 +13,21 @@ import { Tooltip } from "../ui/Tooltip"
 import { ScaleKeys } from "./ScaleKeys"
 import { ScaleGuesses } from "./ScalePicker"
 
+// How wide the tags' column wants to be, in px like the keys: "G mixolydian"
+// and "A# minor pentatonic" fit it; a longer name (some locales') is cut short
+// by ScaleGuesses, never wrapped.
+export const SCALE_TAGS_WIDTH = 136
+// the most the column takes where there is room to spare
+const TAGS_MAX_WIDTH = "11.25rem"
+
 /**
  * The scale the sequence makes: every pitch class its steps' notes use, lit
  * on the keyboard, with no tonic; those the patch's scale leaves out lit in
  * the error colour. Beside it, the scales that best fit those notes as tags
- * to pick, wrapping onto as many lines as the room beside the grid takes (its
- * owner bounds the width). Nothing while no step has a note.
+ * to pick. Its owner bounds the width (the room left of the grid, which the
+ * panel must never reach into): the tags' column goes under the keys where it
+ * wouldn't fit beside them, and its tags are cut short with an ellipsis where
+ * even that is too narrow. Nothing while no step has a note.
  */
 export const SequenceScale: FC = () => {
   const localized = useLocalization()
@@ -48,7 +57,7 @@ export const SequenceScale: FC = () => {
     return null
   }
   return (
-    <div className="flex items-start gap-group">
+    <div className="flex flex-wrap items-start gap-group">
       <Tooltip content={localized["sequencer-sequence-scale-hint"]}>
         {/* in the tab order so the keyboard reaches its tooltip, which a
             div the focus can't land on never shows (1.4.13) */}
@@ -61,12 +70,23 @@ export const SequenceScale: FC = () => {
           />
         </div>
       </Tooltip>
-      <ScaleGuesses
-        className="max-w-[11.25rem] flex-1 gap-group"
-        guesses={guesses}
-        scale={declared}
-        onScale={editScale}
-      />
+      {/* wraps under the keys when the panel is narrower than the keys and
+          this basis together; min-w-0 lets it shrink once it is alone on its
+          line, its tags truncating. Gone where the panel (a container, its
+          owner's) is narrower than "C major" and its pill, as in a narrow
+          window with 64 steps: a stub of a name picks nothing, and the
+          Scale field in the toolbar still sets the scale. */}
+      <div
+        className="hidden min-w-0 flex-1 @min-[4.5rem]:block"
+        style={{ flexBasis: SCALE_TAGS_WIDTH, maxWidth: TAGS_MAX_WIDTH }}
+      >
+        <ScaleGuesses
+          className="gap-group"
+          guesses={guesses}
+          scale={declared}
+          onScale={editScale}
+        />
+      </div>
     </div>
   )
 }

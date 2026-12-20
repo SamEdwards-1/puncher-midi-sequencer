@@ -1,8 +1,8 @@
 import { CLOCKS_PER_BEAT } from "@midiseq/core"
 import { makeObservable, observable, runInAction } from "mobx"
+import type { Player } from "../platform/Platform"
 import { ClockFollower } from "./ClockFollower"
 import type { MIDISyncMessage } from "./MIDIInput"
-import type { SequencerPlayer } from "./SequencerPlayer"
 
 export interface ReceiveSyncSettings {
   followTempo: boolean
@@ -30,7 +30,7 @@ export class MIDITransport {
   private clocks = 0
 
   constructor(
-    private readonly player: SequencerPlayer,
+    private readonly player: Player,
     private readonly setTempo: (bpm: number) => void,
     private readonly now: () => number = () => performance.now(),
   ) {

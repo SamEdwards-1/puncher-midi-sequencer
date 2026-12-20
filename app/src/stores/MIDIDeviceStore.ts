@@ -46,7 +46,10 @@ const loadInputNames = (storage: Storage | null): string[] => {
 }
 
 /** Older versions sent the whole sequence to at most one port. */
-const loadOutputNames = (storage: Storage | null): OutputNames => {
+const loadOutputNames = (
+  storage: Storage | null,
+  builtInOutput: boolean,
+): OutputNames => {
   const empty: OutputNames = {
     all: [],
     voices: Array.from({ length: VOICE_COUNT }, () => null),
@@ -54,14 +57,20 @@ const loadOutputNames = (storage: Storage | null): OutputNames => {
   const saved = read(storage, STORAGE_KEY)
   if (saved === null || typeof saved !== "object") {
     // nothing chosen yet, so the first run is heard without a port
-    return { ...empty, all: [BUILTIN_OUTPUT] }
+    return builtInOutput ? { ...empty, all: [BUILTIN_OUTPUT] } : empty
   }
   const { all, voices } = saved as { all: unknown; voices: unknown }
+  // where there is no built-in synth (the plugin), a name saved for it
+  // routes nowhere, so it isn't kept
+  const kept = (name: string | null) =>
+    builtInOutput || name !== BUILTIN_OUTPUT ? name : null
   return {
-    all: typeof all === "string" ? [all] : names(all),
+    all: (typeof all === "string" ? [all] : names(all)).filter(
+      (name) => kept(name) !== null,
+    ),
     voices:
       Array.isArray(voices) && voices.length === VOICE_COUNT
-        ? (voices as (string | null)[])
+        ? (voices as (string | null)[]).map(kept)
         : empty.voices,
   }
 }
@@ -168,15 +177,20 @@ export class MIDIDeviceStore {
   private access: MIDIAccess | null = null
   private permissionStatus: PermissionStatus | null = null
   private disposed = false
+  // whether the "Built-in synth" output exists: false in the plugin, which
+  // has no synth
+  private readonly builtInOutput: boolean
 
   constructor(
     requestAccess: RequestMIDIAccess | null = defaultRequestAccess(),
     storage: Storage | null = defaultStorage(),
     queryPermission: QueryMIDIPermission | null = defaultQueryPermission(),
+    { builtInOutput = true }: { builtInOutput?: boolean } = {},
   ) {
     this.requestAccess = requestAccess
     this.queryPermission = queryPermission
-    this.outputNames = loadOutputNames(storage)
+    this.builtInOutput = builtInOutput
+    this.outputNames = loadOutputNames(storage, builtInOutput)
     this.inputNames = loadInputNames(storage)
     this.filter = loadFilter(storage)
     this.clock = loadClock(storage)
@@ -367,7 +381,7 @@ export class MIDIDeviceStore {
 
   get connectedOutputNames(): string[] {
     return [
-      BUILTIN_OUTPUT,
+      ...(this.builtInOutput ? [BUILTIN_OUTPUT] : []),
       ...new Set(
         this.outputs
           .filter((output) => output.state === "connected")

@@ -1,0 +1,251 @@
+# The VST3 plug-in's Windows build, tests and package (#432). Called by ci.yml
+# (job vst3-windows) and runnable by hand (Actions > VST3 Windows > Run).
+#
+# build: editor + Rust engine + C++ wrapper (dev config) -> CTest -> Steinberg
+#   validator + HostSmokeTest (all checks, through the dev probe) -> the
+#   release config (no probe; build.mjs --release runs package-check.mjs:
+#   VST3 only, bundle layout, version resource, no probe, no SoundFont/synth
+#   payload) -> validator + HostSmokeTest on it -> package.mjs -> the
+#   install script end to end into a temp folder -> artifacts.
+# sign: only on a manual run with sign=true, in the protected
+#   `release-signing` environment, and only when its secrets exist; skipped
+#   otherwise. It signs the DLL in the staged package and re-zips it, and
+#   fails first if the package's build-info.json lists any release blocker.
+#
+# Pinned: the runner image (windows-2022, never -latest), every action by
+# full commit SHA (tag in the comment; bump with a 7-day cooldown after the
+# release), Node 24, Rust from packages/engine-wasm/rust-toolchain.toml, MSVC
+# and the Windows SDK from scripts/vst3/pins.json. The image's CMake differs
+# from the pin, so builds pass --allow-cmake-drift (MSVC and SDK stay
+# enforced). No pull_request_target; the token is read-only; checkout keeps
+# no credentials.
+name: VST3 Windows
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign the package (needs the release-signing environment's secrets)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and package (Windows x64)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # job-level env cannot read the runner context
+      - name: Package folder
+        run: '"PACKAGE_DIR=$env:RUNNER_TEMP\vst3-package" >> $env:GITHUB_ENV'
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: pnpm install
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      - name: Rust toolchain (packages/engine-wasm/rust-toolchain.toml)
+        run: |
+          $channel = (Select-String -Path packages/engine-wasm/rust-toolchain.toml -Pattern '^channel = "(.+)"').Matches[0].Groups[1].Value
+          rustup toolchain install $channel --profile minimal --target wasm32-unknown-unknown,x86_64-pc-windows-msvc
+          rustup run $channel rustc --version
+
+      # The image's Visual Studio may not carry the pinned MSVC toolset; add
+      # it (and the pinned SDK) with the VS installer on this throwaway runner.
+      - name: Pinned MSVC toolset and Windows SDK
+        run: |
+          $pins = Get-Content scripts/vst3/pins.json -Raw | ConvertFrom-Json
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -version '[17.0,18.0)' -products * -latest -property installationPath
+          $msvc = $pins.toolchain.msvcFull
+          $sdk = $pins.toolchain.windowsSdk
+          $add = @()
+          if (-not (Test-Path "$vs\VC\Tools\MSVC\$msvc")) {
+            $mm = $msvc.Split('.')
+            # 14.38 ships as the "17.8" component
+            $add += "Microsoft.VisualStudio.Component.VC.$($mm[0]).$($mm[1]).17.8.x86.x64"
+          }
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Windows Kits\10\Include\$sdk")) {
+            $add += "Microsoft.VisualStudio.Component.Windows11SDK.$($sdk.Split('.')[2])"
+          }
+          if ($add) {
+            Write-Host "Adding: $($add -join ', ')"
+            $vsArgs = @('modify', '--installPath', "`"$vs`"", '--quiet', '--norestart', '--nocache') + ($add | ForEach-Object { '--add', $_ })
+            $p = Start-Process "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe" -ArgumentList $vsArgs -Wait -PassThru
+            if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "vs_installer exit $($p.ExitCode)" }
+          }
+          Get-ChildItem "$vs\VC\Tools\MSVC" | Select-Object -ExpandProperty Name
+
+      - name: Cache pinned SDKs (plugin/.deps)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: plugin/.deps
+          key: vst3-deps-${{ hashFiles('scripts/vst3/pins.json', 'scripts/vst3/fetch.mjs') }}
+
+      - name: Fetch pinned SDKs
+        run: node scripts/vst3/fetch.mjs
+
+      - name: Dev build (editor, Rust engine, C++ wrapper) and CTest
+        run: node scripts/vst3/build.mjs --allow-cmake-drift
+
+      - name: Dev bundle - SDK validator and HostSmokeTest (all checks)
+        run: node scripts/vst3/validate.mjs --no-save
+
+      - name: Release build and package-check (VST3 only, no probe, no payload)
+        run: node scripts/vst3/build.mjs --release --skip-editor --allow-cmake-drift
+
+      - name: Release bundle - SDK validator and HostSmokeTest
+        run: node scripts/vst3/validate.mjs --release --no-save
+
+      - name: Package output regression tests
+        run: node --test scripts/vst3/package.test.mjs
+
+      - name: Package
+        run: node scripts/vst3/package.mjs --out "$env:PACKAGE_DIR"
+
+      - name: Package-check the staged user package
+        run: |
+          $staged = Get-ChildItem $env:PACKAGE_DIR -Directory | Select-Object -First 1
+          node scripts/vst3/package-check.mjs --package $staged.FullName
+          "STAGED=$($staged.FullName)" >> $env:GITHUB_ENV
+
+      # Windows PowerShell 5.1, what a user runs; into a temp folder, never
+      # Program Files
+      - name: Install script - install, upgrade, rollback, uninstall
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dest = Join-Path $env:RUNNER_TEMP 'vst3-install'
+          $script = Join-Path $env:STAGED 'Install-Puncher.ps1'
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          Set-Content (Join-Path $dest 'user-patch.json') '{}'
+          foreach ($step in @(@(), @(), @('-Rollback'), @('-Uninstall'))) {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $script -Destination $dest @step
+            if ($LASTEXITCODE -ne 0) { throw "Install-Puncher.ps1 $step failed" }
+          }
+          $left = Get-ChildItem $dest | Select-Object -ExpandProperty Name
+          if (($left -join ',') -ne 'user-patch.json') { throw "left behind: $left" }
+
+      - name: Summary
+        run: |
+          $info = Get-Content (Join-Path $env:PACKAGE_DIR 'build-info.json') -Raw | ConvertFrom-Json
+          $sums = Get-Content (Join-Path $env:PACKAGE_DIR 'SHA256SUMS.txt')
+          $lines = @("### VST3 package $($info.version) ($($info.commit))", '', '```', $sums, '```', '')
+          if ($info.releaseBlockers.Count) {
+            $lines += '**Not releasable** - known release blockers:'
+            $lines += $info.releaseBlockers | ForEach-Object { "- $_" }
+          }
+          $lines -join "`n" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload user package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vst3-package
+          path: |
+            ${{ env.PACKAGE_DIR }}/*-win64.zip
+            ${{ env.PACKAGE_DIR }}/SHA256SUMS.txt
+            ${{ env.PACKAGE_DIR }}/build-info.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload symbols (kept apart from the user package)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vst3-symbols
+          path: ${{ env.PACKAGE_DIR }}/*-symbols.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload staged package (input to the signing job)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vst3-staged
+          path: ${{ env.STAGED }}
+          if-no-files-found: error
+          retention-days: 3
+
+  sign:
+    name: Sign and re-package (manual, protected)
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.sign
+    runs-on: windows-2022
+    timeout-minutes: 20
+    environment: release-signing
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vst3-staged
+          path: ${{ runner.temp }}/staged
+
+      # A package that build-info.json says still carries dev-only code (the
+      # #422 status page, the test generator: package-check.mjs's markers) is
+      # never signed, with or without credentials. A missing list counts as a
+      # blocker: package.mjs always writes one.
+      - name: Refuse a package with release blockers
+        run: |
+          $info = Get-Content -Raw (Join-Path $env:RUNNER_TEMP 'staged/build-info.json') | ConvertFrom-Json
+          if ($null -eq $info.releaseBlockers) { throw 'build-info.json has no releaseBlockers list; refusing to sign.' }
+          if (@($info.releaseBlockers).Count -gt 0) {
+            $info.releaseBlockers | ForEach-Object { Write-Host "::error::release blocker: $_" }
+            throw "Refusing to sign: $(@($info.releaseBlockers).Count) release blocker(s) in build-info.json."
+          }
+
+      - name: Check for signing credentials
+        id: creds
+        env:
+          HAS_CERT: ${{ secrets.PUNCHER_SIGNING_PFX_BASE64 != '' && secrets.PUNCHER_SIGNING_PFX_PASSWORD != '' }}
+        run: |
+          "present=$env:HAS_CERT" >> $env:GITHUB_OUTPUT
+          if ($env:HAS_CERT -ne 'true') {
+            Write-Host "::notice::Signing skipped: the release-signing environment has no PUNCHER_SIGNING_PFX_BASE64 / PUNCHER_SIGNING_PFX_PASSWORD secrets."
+          }
+
+      - name: Authenticode sign and timestamp the DLL
+        if: steps.creds.outputs.present == 'true'
+        env:
+          PFX_BASE64: ${{ secrets.PUNCHER_SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.PUNCHER_SIGNING_PFX_PASSWORD }}
+          TIMESTAMP_URL: ${{ vars.PUNCHER_TIMESTAMP_URL }}
+        run: ./scripts/vst3/package-sign.ps1 -Staged "$env:RUNNER_TEMP/staged"
+
+      - name: Re-zip and re-hash the signed package
+        if: steps.creds.outputs.present == 'true'
+        run: node scripts/vst3/package.mjs --repack "$env:RUNNER_TEMP/staged" --out "$env:RUNNER_TEMP/signed" --signed
+
+      - name: Upload signed package
+        if: steps.creds.outputs.present == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vst3-package-signed
+          path: |
+            ${{ runner.temp }}/signed/*.zip
+            ${{ runner.temp }}/signed/SHA256SUMS.txt
+            ${{ runner.temp }}/signed/build-info.json
+          if-no-files-found: error
+          retention-days: 14

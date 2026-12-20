@@ -10,6 +10,8 @@ import { runInAction } from "mobx"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { StoreContext } from "../hooks/useStores"
 import { LocalizationContext } from "../localize/useLocalization"
+import { BROWSER_UI } from "../platform/browserUI"
+import { PlatformUIContext } from "../platform/PlatformUI"
 import RootStore from "../stores/RootStore"
 
 /**
@@ -81,9 +83,11 @@ export function SequencerStoryScope({
   return (
     <Provider>
       <StoreContext.Provider value={root}>
-        <LocalizationContext.Provider value={{ language: "en" }}>
-          {children}
-        </LocalizationContext.Provider>
+        <PlatformUIContext.Provider value={BROWSER_UI}>
+          <LocalizationContext.Provider value={{ language: "en" }}>
+            {children}
+          </LocalizationContext.Provider>
+        </PlatformUIContext.Provider>
       </StoreContext.Provider>
     </Provider>
   )

@@ -7,7 +7,7 @@ import { EngineEvent } from "../engine/events"
 import { playableSteps, stepCount } from "../engine/loopRange"
 import { stepEvents } from "../engine/stepPreview"
 import { modulationForCC, stepPace } from "../entities/modulation"
-import { paceBeats } from "../entities/paces"
+import { patchMeter, patchPaceLength } from "../entities/signatures"
 import {
   ModSource,
   ModulationTarget,
@@ -125,14 +125,20 @@ export const passSteps = (patch: PatchJSON): number =>
 
 /**
  * How long an export runs, in beats: each pass every step its loop plays,
- * each as long as its pace. Unflipped, a position is its stored step.
+ * each as long as its pace from where it lands (a pace in bars follows the
+ * time signatures, so passes may differ). Unflipped, a position is its
+ * stored step.
  */
-export const exportBeats = (patch: PatchJSON, passes: number): number =>
-  passes *
-  playableSteps(patch, false).reduce(
-    (beats, step) => beats + paceBeats(stepPace(patch, step)),
-    0,
-  )
+export const exportBeats = (patch: PatchJSON, passes: number): number => {
+  const steps = playableSteps(patch, false)
+  let beats = 0
+  for (let pass = 0; pass < passes; pass++) {
+    for (const step of steps) {
+      beats += patchPaceLength(patch, stepPace(patch, step), beats)
+    }
+  }
+  return beats
+}
 
 // just short of a beat, so a render stops before whatever falls on it
 const BEAT_EPSILON = 1e-9
@@ -269,7 +275,17 @@ const midiFrom = (
           })),
           ...(ccs === null ? [] : [{ name: "CCs", events: ccs }]),
         ]
-  return writeMidiFile({ ppq: MIDI_FILE_PPQ, bpm: patch.tempo, tracks })
+  // each change of signature the events reach, from the start
+  const end = events.reduce((last, event) => Math.max(last, event.beat), 0)
+  const signatures = patchMeter(patch).filter(
+    (span) => span.beat === 0 || span.beat <= end,
+  )
+  return writeMidiFile({
+    ppq: MIDI_FILE_PPQ,
+    bpm: patch.tempo,
+    tracks,
+    signatures,
+  })
 }
 
 const patchName = (patch: PatchJSON) =>

@@ -131,6 +131,12 @@ hold the saved domains (gate 0.1–1, velocity 1–127, transpose −24–24,
 maxNotesPerStep 1–4). Pace/rule/direction/scale/structural changes use a
 patch or runtimePatch.
 
+A patch's optional `signatures` (#457) is resident engine state: 1–64 of
+`{bar, numerator, denominator}`, bars 1–9999 strictly ascending, numerator
+1–99, denominator 1/2/4/8/16/32 (TS `checkSignatures`, Rust
+`validation::signatures`). Absent is 4/4 throughout. It has no delta field:
+the app's `diffPatch` resyncs a changed list as a whole patch.
+
 Default TS codec ingress is `receiver: "worker"`, which rejects 19, 20 and 21;
 only `receiver: "wasm"` admits them. Tags 22 and 23 are admitted by both
 receivers. Both engine receivers reject the worker-only pause, resume, window,
