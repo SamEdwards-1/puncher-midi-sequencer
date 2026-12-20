@@ -1,0 +1,14 @@
+.voicing-detail { overflow-wrap: anywhere; }
+.voicing-detail p { line-height: 1.5; font-size: .8rem; }
+.voicing-diagram { display: block; width: 100%; margin-block: .8rem; overflow: visible; }
+.voicing-diagram text { fill: var(--midiseq-fg); font: 600 11px var(--midiseq-mono-font); }
+.voicing-axis { stroke: var(--midiseq-fg); stroke-width: 1.5; fill: none; }
+.voicing-tick { stroke: var(--midiseq-fg-secondary); stroke-width: 1; opacity: .4; }
+.voicing-selected-guide { stroke: var(--midiseq-fg); stroke-dasharray: 3 3; opacity: .6; }
+.voicing-diagram .voicing-axis-label { font-size: 9px; fill: var(--midiseq-fg-secondary); }
+.voicing-note-list { font-family: var(--midiseq-mono-font); }
+.voicing-neighbors { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.voicing-neighbors dt { color: var(--midiseq-fg-secondary); font-size: .7rem; }
+.voicing-neighbors dd { margin: .25rem 0; font: 600 .9rem var(--midiseq-mono-font); }
+.voicing-current dd { text-decoration: underline; text-underline-offset: .3em; }
+.voicing-jump { border-inline-start: 2px dashed var(--midiseq-fg); padding-inline-start: .6rem; }
