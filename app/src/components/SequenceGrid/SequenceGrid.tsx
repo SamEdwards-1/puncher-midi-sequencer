@@ -317,7 +317,7 @@ const SHARED_HEIGHT_WIDTH = 46
 // What the scale's keys and names take beside the grid, in px: the inset, the
 // keys, and the longest usual name on one line. Pads grow no wider than
 // leaves it, or they would run under the names.
-const SCALE_ROOM = 176
+export const SCALE_ROOM = 176
 const rootFontSize = () =>
   Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 
