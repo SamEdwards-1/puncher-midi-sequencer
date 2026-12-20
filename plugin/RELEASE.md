@@ -140,5 +140,5 @@ generated per build (`scripts/vst3/package-notices.mjs`).
    optional `PUNCHER_TIMESTAMP_URL` variable (default DigiCert). An EV key on
    a hardware token or cloud HSM needs a different signing step.
 4. The clean-machine pass (`qualification/packaging/`, P1-P7) and the Live
-   11 matrix (#431).
+   11 pass (`qualification/HOST-MATRIX.md`).
 5. The user's authorization for the concrete artifact (#433).

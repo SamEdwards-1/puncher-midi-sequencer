@@ -1,7 +1,7 @@
 # VST3 plugin implementation plan
 
 Updated 2026-10-24 against main `a612ac668278a4e51936cd00390c03bcaea1efcf`;
-status and open decisions updated 2026-10-25 for the release candidate.
+status, outstanding work and decisions updated 2026-11-12.
 
 | | |
 | --- | --- |
@@ -10,7 +10,7 @@ status and open decisions updated 2026-10-25 for the release candidate.
 | Primary host | **Ableton Live 11** on Windows 11 x64 |
 | Reference host | REAPER (diagnostics and second qualified host) |
 | First release | Windows x64 VST3, MIDI only, no audio |
-| Status | **Release candidate, awaiting the user's DAW pass and merges.** All of #422–#432 are implemented in approved, unmerged PRs (stacks #447 and #444, joined with this plan in the release-candidate PR). No DAW compatibility is established until the user's pass: next step [qualification/HOST-MATRIX.md](qualification/HOST-MATRIX.md). #433 (beta, release) has not started. |
+| Status | **Built and running in Live 11; not merged to main, not released.** #422–#432 are merged into `feature/vst3-plugin`. Ten later pull requests are open in a stack on top of it. What is left is in [Outstanding work](#outstanding-work), just below. #433 (beta, release) has not started. |
 
 **How to read this.** This file is the design and the working agreement for
 the plugin. The GitHub issues are the execution spec: each child issue owns
@@ -19,7 +19,51 @@ where they disagree. Fix the disagreement in the same PR that finds it.
 Repository-wide rules (checks, lanes, landmines) live in the root
 `AGENTS.md`; this file only adds what is different for plugin work.
 
-Contents: [Provenance](#provenance-and-changes) ·
+## Outstanding work
+
+As of 2026-11-12. This section is the list; the rest of the file is the
+design behind it. When an item is done, delete it here in the same PR.
+
+**1. Merge what is built** (the user's go-ahead, then the orchestrator).
+
+- `vst3/516-voice-ports` holds every open plug-in pull request: #467 → #469
+  → #471 → #474 → #475 → #477, then #502, #514 and #515 on #477, then #519
+  on their join (`vst3/live-test-base`). Merging that one branch into
+  `feature/vst3-plugin` lands all ten; merge it through #519 retargeted to
+  `feature/vst3-plugin`, and close the other nine as landed with it. #515's
+  commit is in it as a copy, not by its own hash.
+- #439 is already inside `feature/vst3-plugin` (through #447's stack) and
+  only needs closing.
+- Merge main into `feature/vst3-plugin`: it is 41 commits behind and the
+  merge conflicts. Then `pnpm test:all`.
+- #434 (`feature/vst3-plugin` → main) is the last merge, after the Live 11
+  pass. The plug-in issues (#422–#432, #450–#476, #499, #513, #516) close
+  with it: their pull requests merged into branches other than main, so
+  GitHub left them open.
+
+**2. Build.**
+
+| Issue | What | Blocked by |
+| --- | --- | --- |
+| #569 | Each instance keeps its own theme, saved in its state chunk. Today every instance shares one (the web view's local storage) | — |
+| #454 | The editor remembers its window size across close and reopen | — |
+| #484 | Chord progressions: audition the candidate patch in the plug-in | Chord progressions (#478) reaching main, then the integration branch |
+| #494 | Pages of steps in the plug-in | The pages work (#485), not started |
+
+**3. The user's Live 11 pass:** 18 checks in
+[qualification/HOST-MATRIX.md](qualification/HOST-MATRIX.md), on a build
+of the merged work. Nothing else is asked of a pass: no REAPER, no debug
+switches, no freeze or export.
+
+**4. Decisions**, in [Open decisions](#open-decisions). None blocks the
+pass; the release ones block #433.
+
+**5. Release (#433):** the decisions, a code-signing certificate, the
+clean-machine packaging pass and the user documentation.
+[RELEASE.md](RELEASE.md) has the list.
+
+Contents: [Outstanding work](#outstanding-work) ·
+[Provenance](#provenance-and-changes) ·
 [Product scope](#product-scope) ·
 [Target host: Ableton Live 11](#target-host-ableton-live-11) ·
 [Architecture](#architecture) · [Repository map](#repository-map) ·
@@ -62,12 +106,21 @@ instrument picker is back for that. Voices remain independent musical
 lanes with notes, channels, patterns, mutes and CC envelopes. The plug-in
 sends no program change for a voice's instrument.
 
+**No audio export, anywhere.** The editor's File menu has Export MIDI and
+no audio render (`pluginEditor.test.tsx`, `scripts/vst3/absence.mjs` and
+the bundle check fail if it comes back). The plug-in also makes no claim
+about the host's own offline render: Live's Export Audio/Video and Freeze
+of a Puncher track are not supported, tested or a release gate. To keep a
+part, record the receiving track in real time or export MIDI.
+
 In scope for the first release:
 
 - Windows x64 VST3, one host event input and one event output bus, with
   each voice on its own MIDI channel.
 - Musical editing, undo/redo, themes, localization, patch/pattern files,
   MIDI files and recording, each as qualified in the host matrix.
+- **A theme per instance** (#569): several Punchers in one set each keep
+  the theme chosen in their own editor, saved with the instance.
 - The browser application keeps every capability it has today, including
   its audio. Plugin work must not regress it.
 
@@ -125,9 +178,13 @@ The user-facing docs (#433) teach exactly this setup, with screenshots.
 
 ### Live 11 risks to settle in #422
 
-Each row is a question #422 must answer with evidence in Live 11 before
-dependent work relies on it. "Reported" means community reports, not
-Ableton documentation; treat it as a warning, not a fact.
+Each row is a question #422 had to answer with evidence in Live 11 before
+dependent work relied on it. "Reported" means community reports, not
+Ableton documentation; treat it as a warning, not a fact. **The answers
+are in [qualification/live11/RESULTS.md](qualification/live11/RESULTS.md)**
+(2026-10-26, Live 11.3.43): L1 needed the silent output; L2, L3, L6, L7
+and L10 pass; L4 passes for every CC and message type tried; L5 is no (so
+voice ports, #516); L8 was dropped; L9 is checks 13 and 14 of the pass.
 
 | # | Question | What is known | If it fails |
 | --- | --- | --- | --- |
@@ -175,8 +232,9 @@ Two behaviours shape the daily dev loop rather than the product:
 
 The webview is never in the timing path. An asynchronous round trip to the
 UI cannot add events to a block after the callback returns. Playback and
-state save/restore work with the editor closed or never opened, and during
-faster-than-real-time offline processing (Live's Export and Freeze).
+state save/restore work with the editor closed or never opened. Nothing in
+the engine depends on real time, but the host's offline render and freeze
+are not claimed or tested (Product scope).
 
 Real-time rules for the process thread: no allocation or free, locks, JSON,
 logging, file access, webview calls or waits. Do not reuse WASM
@@ -280,7 +338,7 @@ Most work never needs Live. Pick the cheapest loop that proves the change.
 | --- | --- | --- | --- |
 | **Browser** | Editor UI, plugin composition, bridge client logic | The `midiseq-app` preview, or a plugin-entry dev config added by #425, with a **fake native bridge** (as `verify:shot` fakes Web MIDI) | Preview URL; `pnpm verify:shot` screenshots |
 | **Native, headless** | Rust engine, C ABI, C++ shell, state chunks, bridge protocol | `cargo test`, C++ unit tests, the Steinberg SDK `validator` on the built `.vst3` | Command output in the PR |
-| **DAW** | Routing, transport, editor-in-host, recall, offline render | Install the build, run the Live 11 checklist (REAPER first when isolating a fault) | Filled checklist rows, exact versions, screenshots or captured MIDI |
+| **DAW** | Routing, transport, editor-in-host, recall | Install the build, run the Live 11 checklist (REAPER first when isolating a fault) | Filled checklist rows, exact versions, screenshots or captured MIDI |
 
 The fake bridge is part of the product, not a test toy: #425/#426 keep it
 in step with the real protocol so the browser loop stays trustworthy.
@@ -350,19 +408,11 @@ scope, dependencies and acceptance evidence.
 | 11 | [Automate reproducible builds and distributable Windows packages (#432)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/432) | #422, #423, #425, #429 | Install location Live scans; clean-machine rescan |
 | 12 | [Complete beta validation, documentation and public release (#433)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/433) | #431, #432 | The routing guide above, with screenshots |
 
-**Where it stands (2026-10-25).** #422–#432 are implemented: PR stack A
-(#436–#443, #445, #446, #447) and stack B (#444, packaging and CI), joined
-with this plan in `vst3/release-candidate`. None is merged into
-`feature/vst3-plugin` yet. Merge order if not superseded: #435, then #436 …
-#447, then #444, then the release candidate. Agent-runnable evidence is in
-`qualification/` (validator, parity, budgets, absence); every host row is
-**awaiting user pass**. The user's next step is
-[qualification/HOST-MATRIX.md](qualification/HOST-MATRIX.md), gates first
-(L1–L4), with the release-candidate package and the dev bundle. The answers
-to "Open decisions" below gate #433.
+**Where it stands.** #422–#432 are merged into `feature/vst3-plugin`
+(through the release candidate, #448). What came after, and what is left,
+is in [Outstanding work](#outstanding-work).
 
-Dependency-ready issues can run in parallel lanes. With the dependencies
-above, the waves are:
+The waves these ran in, kept for the dependency reasoning:
 
 | Wave | Issues | Notes |
 | --- | --- | --- |
@@ -385,9 +435,10 @@ The orchestrator runs `pnpm test:all` before each merge into
    another track.
 2. Native behavior matches the shared musical fixtures. Callback safety and
    bounded capacity/overflow behavior have measured evidence.
-3. Closed-editor playback, offline processing (Live's Export and Freeze),
-   timing discontinuities, note release, recording, automation and
-   independent instances pass.
+3. Closed-editor playback, timing discontinuities, note release,
+   recording, automation and independent instances (each with its own
+   theme, #569) pass. The host's offline export and freeze are not a gate
+   (Product scope).
 4. Projects and presets restore before the editor is created; migrations and
    corrupt-state handling pass; stable IDs survive a simulated upgrade of a
    saved Live set.
@@ -414,6 +465,10 @@ decision** and recorded in "Open decisions" below.
 | --- | --- |
 | Silent stereo output (L1) | Every build, dev and release, has one stereo audio output that is always silent (`PLUG_CHANNEL_IO "0-2"`, `plugin/config.h`). The user decided after testing in Live 11.3.43: the zero-bus build failed to open, with Live's Log.txt saying "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)"; the build with the silent output opened, played, and its MIDI reached a second track. `HostSmokeTest` fails on any non-zero output sample but an audition's (#466) |
 | Audition sound (#466) | A step's audition is heard on the stereo output, rendered in the editor with the browser app's synth (`app/src/audio/audition.worker.ts`, spessasynth_core, MuseScore_General 0.2.0) at the host's rate, a chunk at a time, and played by native (`plugin/AuditionSound.h`) from the next block. The PCM crosses through a WebView2 shared buffer of 4 slots (an iPlug2 source edit hands native the `ICoreWebView2`, `scripts/vst3/fetch.mjs`), never as JSON. The SoundFont ships in the bundle and loads when the editor opens; until then an audition is MIDI only. Each voice plays its own instrument (the picker is back, saved with the patch). An audition is always sent as MIDI as well (#499, which removed #466's setting; a saved `AUDN` section is skipped). Another audition, stopPreview, panic, the host starting, a reset, the editor closing and a bypassed block fade the sound out over 3 ms; Live's device off calls no `process` (nothing can fade), so on resuming after a gap the rest fades out rather than playing on. Sequencing stays MIDI only, and the output is silent apart from auditions. Measured: the first chunk leaves the editor 15–40 ms after the click |
+| CCs out (L4) | No fallback needed: CC 1, 11, 74 and 20, pitch bend and channel aftertouch all reached a second track in Live 11.3.43 (2026-10-26) |
+| A track per voice (L5) | Voice ports (#516): each voice of one Puncher can go to a MIDI port already on the computer, chosen in Settings → MIDI. Live's MIDI From offers no channel or voice of a plug-in; extra VST3 event buses and ports made by the plug-in both failed in Live 11 (`qualification/live11/RESULTS.md`); a second Puncher per voice (#464) was rejected by the user, and #514 removes its menu |
+| No audio export; host offline render not claimed | 2026-11-12, the user: audio export is not a plug-in feature. The freeze and export rows left the pass and the release gates (Product scope) |
+| A theme per instance | 2026-11-12, the user: each instance can have its own theme (#569) |
 | Transport: host, plus own play (#451, #473) | #451 made the host's Play the only one: a plug-in can't start, stop or locate the DAW, so the editor showed the host's state read only, with All notes off in Stop's place. #473 reverses that for while the host is stopped: the editor's Play and Stop (capability `ownPlay`) run the sequence on native's own clock (`EngineRunner::PlayOwn`/`OwnTime`), from beat 0 at the host's tempo (the patch's when the host reports none) and signature, from the selected step. The host starting takes over (own play's notes off, then the host's run from the host's position); the host stopping doesn't restart it. No pause. While the host plays, or record is armed, Play is off. Own play isn't saved, and plays on with the editor closed until Stop, the host starting, a panic, a reset or bypass |
 
 ## Open decisions
@@ -422,8 +477,7 @@ Owned by the user; record each answer here and in the issue that needs it.
 
 | Decision | Needed by | Options |
 | --- | --- | --- |
-| CC fallback if Live 11 drops VST3 CC output (L4) | #428 | Restrict envelopes to CC numbers Live passes; offer pitch bend/aftertouch alternatives; document the limitation |
-| Splitting voices to separate instruments (L5) | #428 | Per-channel input filter on track B if Live offers one; else one multitimbral instrument or a channel-filter device |
+| What to do with #464's voice-output code | Before #434 | #514 removes its menu but leaves the instance role, the `VOUT` chunk section and its tests in place. Remove them (and keep reading old chunks), or keep them unreachable |
 | CC input channel count | #428, #430 | Today `VST3_NUM_CC_CHANS`=0: the host sends no CC, pitch bend or aftertouch (notes only). Each channel enabled adds 130 host-visible parameters (1 → 140 in all, 16 → 2,090) |
 | Native mute/solo deviation | #430, #431 | Keep the approved deviation (a muted voice keeps running, only its output is filtered, so on unmute it resumes from a different step than the browser, which disables the voice), or match the browser |
 | Native recorder | #428, #429 | The recorder lives in the editor; native only holds input for an armed recorder while the editor is closed. A native recorder writing the patch would let a take survive a save with the editor closed |
@@ -435,10 +489,7 @@ Owned by the user; record each answer here and in the issue that needs it.
 | Branding and release identity | #432, #433 | Release name (`Puncher`), the reserved release class ID and vendor; packages use the dev identity until decided |
 | VST trademark use | #433 | Whether and how the VST compatible logo/wording is used, per Steinberg's licensing terms |
 | Bundling the WebView2 installer | #432 | Rely on the installed Evergreen Runtime (installer warns when missing), or bundle Microsoft's Evergreen Standalone Installer under its redistribution terms |
-| Second qualified host | #431 | REAPER (default), or another Windows DAW the user also uses |
-
-After #422 settles the host wording, update the host lines in #421, #422 and
-#431 (they still say "identify the user's primary DAW").
+| Second qualified host | #433 | None for the first release (the pass is Live 11 only; REAPER stays a diagnostic), or qualify REAPER or another Windows DAW before release |
 
 ## References
 

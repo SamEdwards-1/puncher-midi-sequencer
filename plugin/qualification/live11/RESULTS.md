@@ -1,8 +1,34 @@
 # Ableton Live 11 Suite results (#422)
 
-Steps are in [CHECKLIST.md](CHECKLIST.md). A row passes only on evidence
-from the user's pass; replace "awaiting user pass" with the result and a
-short note. Rerunning the pass means re-recording the versions.
+A row passes only on evidence from the user's pass. What is still open is
+the 18 checks in [HOST-MATRIX.md](../HOST-MATRIX.md), recorded under
+"Open checks" below; the long table after it is the 2026-10-26 pass, whose
+steps are in [CHECKLIST.md](CHECKLIST.md). Its rows still saying "awaiting
+user pass" are either one of the 18 or were cut, and need no separate
+answer. Rerunning a pass means re-recording the versions.
+
+## Open checks (HOST-MATRIX.md)
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Play and stop | not run |
+| 2 | Loop | not run |
+| 3 | Tempo | not run |
+| 4 | Time signature | not run |
+| 5 | The editor's own Play (#473) | not run |
+| 6 | Audition (#466, #499) | not run |
+| 7 | Record (#470, #472) | not run |
+| 8 | CCs in a recorded clip | not run |
+| 9 | Recording automation | not run |
+| 10 | Playing automation back, editor open and closed | not run |
+| 11 | Save and reopen | not run |
+| 12 | Device preset | not run |
+| 13 | Keys Live keeps | not run |
+| 14 | 150 % display scaling | not run |
+| 15 | What the editor shows (#476, #513, no audio export, no network) | not run |
+| 16 | Voice ports (#516) | not run |
+| 17 | Eight at once | not run |
+| 18 | A theme each (#569, not built yet) | not run |
 
 ## Versions
 
@@ -37,8 +63,8 @@ short note. Rerunning the pass means re-recording the versions.
 | — | Notes on B with the editor never opened | 9 | **Pass** (2026-10-26), with a caveat. Live opens the plug-in window by itself when the plug-in is loaded, so a new instance always reports `editorOpens: 1`. An instance restored from a set without opening its editor does play: see S1, and the test-loop instance in L3. |
 | — | Notes on B with the editor open | 9 | awaiting user pass |
 | — | Notes on B with the editor closed | 9 | awaiting user pass |
-| L8 | Track A frozen: B still receives / records | 10 | awaiting user pass |
-| L8 | Export Audio/Video contains the figure at the right tempo | 10 | awaiting user pass |
+| L8 | Track A frozen: B still receives / records | 10 | **Dropped** (2026-11-12): Live's offline export and freeze aren't claimed or tested (HOST-MATRIX.md, "Cut from the old matrix"). |
+| L8 | Export Audio/Video contains the figure at the right tempo | 10 | **Dropped** (2026-11-12): Live's offline export and freeze aren't claimed or tested (HOST-MATRIX.md, "Cut from the old matrix"). |
 | L9 | Keys reaching the typing box vs taken by Live | 11 | awaiting user pass |
 | L9 | 150 % DPI with and without Auto-Scale Plug-In Window | 11 | awaiting user pass |
 | L10 | WebView2 data in `%LOCALAPPDATA%\Puncher\dev\WebView2`, nothing beside Live's exe | 12 | **Pass** (2026-10-26). The real `%LOCALAPPDATA%\Puncher\dev\WebView2\EBWebView` exists (412 entries); Live's Program folder holds nothing named WebView2. |
@@ -59,8 +85,8 @@ short note. Rerunning the pass means re-recording the versions.
 | L7 T3 | Tempo automation: notes follow a 90 → 140 ramp, none doubled or missing, no seeks | 15 | awaiting user pass |
 | L7 T4 | Time-signature change (7/8 at bar 3): pattern carries on, no restart or gap | 15 | awaiting user pass |
 | L7 T5 | Playhead jumps (click, locator, scrub): no hanging note, restarts where it lands | 15 | **Pass** (2026-10-26). In Arrangement view, while playing, three clicks in the scrub strip (bars 9, 33, 17): `seeks` 0 → 3, one per jump, and `ppq` landed where clicked. `notesOn` = `notesOff` after stop, `forcedNoteOffs: 0`. (Clicks on the bar-number row itself don't move the playhead in Live 11; the strip just below does.) |
-| L8 T6 | Export (offline): same notes as a real-time recording; `offline` = 1 | 15 | awaiting user pass |
-| L8 T7 | Freeze: B gets the same notes from the frozen track | 15 | awaiting user pass |
+| L8 T6 | Export (offline): same notes as a real-time recording; `offline` = 1 | 15 | **Dropped** (2026-11-12): Live's offline export and freeze aren't claimed or tested (HOST-MATRIX.md, "Cut from the old matrix"). |
+| L8 T7 | Freeze: B gets the same notes from the frozen track | 15 | **Dropped** (2026-11-12): Live's offline export and freeze aren't claimed or tested (HOST-MATRIX.md, "Cut from the old matrix"). |
 | L3 R1 | Two-track routing with the real sequencer: B gets the pattern on channels 1–4 | 16 | **Pass, partly** (2026-10-26). Track B with MIDI From = the Puncher track and the plug-in, armed: it recorded the default pattern (157 notes in about 4 bars, 20 pitches from 36 to 79, on the 16th grid). Channels can't be checked from the clip, because Live merges them. No MIDI monitor was used. |
 | L5 R2 | Per-channel split: can track C/D take one channel of A's output? | 16 | **Answered** (2026-10-26): no. Track B's lower MIDI From chooser offers Pre FX, Post FX and the plug-in, with no channel choice. The fallback is one multitimbral synth on B, or a channel filter per track (PLAN.md open decision). |
 | — R3 | Recording track A's clip (notes only; CC input is not supported in this build) into the pattern; stopped and playing; undo | 16 | awaiting user pass |
@@ -81,7 +107,7 @@ short note. Rerunning the pass means re-recording the versions.
 | — P3 | Automation plays back (editor follows, no echo); a mute gap inside a beat | 17 | awaiting user pass |
 | — P4 | Automation and values survive save/reopen | 17 | awaiting user pass |
 | — P5 | Automation plays with the editor closed | 17 | awaiting user pass |
-| L8 P6 | Offline export/freeze follows the automation as real time does | 17 | awaiting user pass |
+| L8 P6 | Offline export/freeze follows the automation as real time does | 17 | **Dropped** (2026-11-12): Live's offline export and freeze aren't claimed or tested (HOST-MATRIX.md, "Cut from the old matrix"). |
 
 ## Host report
 
@@ -164,7 +190,7 @@ hostGestures: 0
 
 ## Bypass and unload (#431)
 
-Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) also belongs here until the table above has a line for it.
+From the 2026-10-26 pass. B4 is now check 17 in [HOST-MATRIX.md](../HOST-MATRIX.md).
 
 | # | Check | Result |
 | --- | --- | --- |
@@ -182,7 +208,7 @@ Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) 
 | Channel filter | A track set to Ch. 4 gets only voice 4 | **Fail** (2026-11-05). All voices still arrived. With a track chosen in MIDI From, the second menu names the device and offers no channel; the channel menu belongs to All Ins, which is external ports. Puncher can't change this. |
 | Virtual ports | One Puncher opens OS virtual MIDI ports ("Puncher All", "Puncher Voice 1" to "4") through teVirtualMIDI (evaluation only, branch `vst3/virtual-ports-test`, `8e741d80`), and each appears by name in MIDI From and carries its voices | **Fail** (2026-11-06, Live 11.3.43, Windows build 26300). Dropped, not merged. **Names:** WinMM lists "Puncher Voice 1", but Live shows every port on that driver as "MIDI-out (Port N)", and N follows the order ports appeared, so it can change on a reload. Live stores Track and Remote by that name. **Delivery:** with Live open, no sound on Port 5 under Puncher's play or Live's play, and a reader got 0 events on all five ports during Puncher's play. Cause not found. With Live closed all events arrived after a reboot, but delivery had died earlier with no known trigger, even without Puncher's code. **Exit:** a process using WinMM can stick unkillably on exit when ports change (3 of 13 runs in the closest setup), so a host might hang on quit; not seen in Live itself. Timing wasn't the problem: about 1.5 ms latency and 1.3 ms worst variation in the two paced runs, outside Live. |
 
-To get one voice on a track in Live 11, use a voice output (README, "Voice outputs").
+To get one voice on a track in Live 11, use voice ports (README, "Voice ports", #516).
 
 ## Decisions
 

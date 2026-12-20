@@ -81,14 +81,14 @@ When a feature is added or changed, update its row here in the same PR.
 | MIDI file import | Editor, same code as the browser | `file/midiImport.test.ts` |
 | Pattern transforms (reverse, invert, mirror, double, halve, random, clear, fill) | Editor: their results reach native as patch edits | `commands/patternTransforms.test.ts`; the edited patch is covered above |
 | Euclid generator, rhythm preset picker, saving custom presets | Editor: patch edits | `entities/euclid.test.ts`, `entities/rhythmPresets.test.ts`, `entities/modulation.test.ts` (custom presets) |
-| Undo/redo, file open/save of `.midiseq`, themes, localization | Editor; the project lives in the host's state chunk (#429) | `StateChunkTest`, HostSmokeTest saved-state checks; host matrix S rows, E rows |
+| Undo/redo, file open/save of `.midiseq`, themes, localization | Editor; the project lives in the host's state chunk (#429) | `StateChunkTest`, HostSmokeTest saved-state checks; host matrix checks 11 to 15. The theme is shared by every instance today; one per instance is #569 |
 
 ## Not in the plug-in
 
 | Feature | Why |
 | --- | --- |
 | Voice instruments, built-in SoundFont synth, instrument picker, synth mute | MIDI-only product. The plug-in drives an instrument the user picks on another track. Checked by `scripts/vst3/absence.mjs` (bundle, DLL, editor code), `pluginEditor.test.tsx` (every menu and Settings tab), `pluginBundleCheck.ts` (editor build) |
-| Audio render / audio export (WAV, MP3) | Same. Checked by the same three |
+| Audio render / audio export (WAV, MP3) | Same. Checked by the same three. Live's own Export Audio/Video and Freeze of a Puncher track aren't claimed or tested either |
 | Program changes | The browser sends them only to its synth. Native filters them (`EngineRunner.h`); HostParityTest fails on any 0xC0 |
 | MIDI clock out, transport out, external sync, clock follower | The host owns the transport (`HostTransport.h`). The setters are no-ops |
 | Per-voice output ports | VST3 gives one event output. Voices are told apart by channel (L5) |
