@@ -67,6 +67,7 @@ const rowWidth = (width: number) =>
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe("the sequence row's scale", () => {
@@ -111,6 +112,39 @@ describe("the sequence row's scale", () => {
 
     choose(row().getByLabelText("Scale"), "Chromatic")
     expect(patch().scale).toBeNull()
+  })
+
+  it("keeps the scale taken away when the grid's tab is shown again", () => {
+    // one column, the grid's tab and the voices'
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 1000,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    setup()
+    choose(row().getByLabelText("Scale"), "Chromatic")
+    expect(patch().scale).toBeNull()
+
+    fireEvent.click(screen.getByRole("tab", { name: "Voices" }))
+    fireEvent.click(screen.getByRole("tab", { name: "Grid" }))
+    expect(patch().scale).toBeNull()
+    expect(row().getByLabelText("Scale")).toHaveDisplayValue("Chromatic")
+  })
+
+  it("names the whole scale in the name's tooltip, which a narrow field cuts short", () => {
+    setup((each) => ({
+      ...each,
+      scale: {
+        tonic: 9,
+        name: "minorPentatonic",
+        steps: [0, 3, 5, 7, 10],
+        fit: "up",
+      },
+    }))
+    const name = row().getByLabelText("Scale") as HTMLInputElement
+    expect(name.value).toMatch(/pentatonic/)
+    expect(name).toHaveAttribute("title", name.value)
   })
 
   it("detects the best fitting scale with the wand, keeping the fit", () => {

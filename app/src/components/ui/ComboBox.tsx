@@ -68,6 +68,9 @@ export interface ComboBoxProps<T> {
   disabled?: boolean
   // the value's icon drawn before it in the field too, as a pace's note
   withIcon?: boolean
+  // the field's tooltip, such as the whole of a value a narrow field cuts
+  // short
+  title?: string
   className?: string
 }
 
@@ -85,6 +88,7 @@ export const ComboBox = <T,>({
   "aria-label": label,
   disabled = false,
   withIcon = false,
+  title,
   className,
 }: ComboBoxProps<T>): ReactNode => {
   const [open, setOpen] = useState(false)
@@ -284,6 +288,7 @@ export const ComboBox = <T,>({
         ref={input}
         role="combobox"
         aria-label={label}
+        title={title}
         aria-expanded={showing}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"

@@ -84,6 +84,13 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
     folded: "[data-row-more]",
   })
   const [moreOpen, setMoreOpen] = useState(false)
+  // the panel goes with its ⋯ where the row unfolds, and stays shut when
+  // it folds again
+  useEffect(() => {
+    if (inline) {
+      setMoreOpen(false)
+    }
+  }, [inline])
   const loop = useShownModulation(target("loop"))
   const loopMode =
     loop.showing === undefined

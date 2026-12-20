@@ -5,9 +5,10 @@ import {
   SequencerSetting,
 } from "@midiseq/core"
 import { comparer } from "mobx"
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
+import { useStores } from "../../hooks/useStores"
 import {
   guessScales,
   makeScale,
@@ -28,6 +29,11 @@ export const DIRECTIONS: Direction[] = [
 ]
 
 export const LOOP_MODES: LoopMode[] = ["recorded", "all", "custom"]
+
+// The app's stores whose patch has had its first look for a scale. Once an
+// app, not once a mount: the row goes and comes back with the grid's tab,
+// and a scale taken away there is to stay away.
+const defaulted = new WeakSet<object>()
 
 // a setting of the sequencer's that a CC can drive
 export const sequencerTarget = (setting: SequencerSetting) =>
@@ -80,6 +86,7 @@ export const useSequencerSettings = () => {
     comparer.shallow,
   )
   const { editScale } = usePatchEditor()
+  const stores = useStores()
   // found from every note the steps hold, among the scales offered here
   const { guesses, detected } = useMemo(() => {
     const weights = weightsOfNotes(notes.flat())
@@ -101,13 +108,12 @@ export const useSequencerSettings = () => {
     }
   }
   // on first load, a patch with no scale takes the best of those found
-  const defaulted = useRef(false)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on mount
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on the app's first mount
   useEffect(() => {
-    if (defaulted.current) {
+    if (defaulted.has(stores)) {
       return
     }
-    defaulted.current = true
+    defaulted.add(stores)
     if (settings.scale === null && best) {
       detect()
     }

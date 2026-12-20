@@ -603,7 +603,8 @@ export const SequenceGrid: FC<{
       ? fullLayer + timelineTop - smallestLayer
       : Number.POSITIVE_INFINITY
   // Once the action buttons are mostly under the grid, their icons drop
-  // into the title bar instead.
+  // into the title bar instead, or where there is none, onto a chip at the
+  // middle of the grid's pane.
   const frame = useRef<HTMLDivElement>(null)
   const actionRow = useRef<HTMLDivElement>(null)
   const [actionsAway, setActionsAway] = useState(false)

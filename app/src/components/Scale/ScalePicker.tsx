@@ -134,6 +134,11 @@ export const ScaleSelects: FC<{
         "scale",
         <ComboBox
           aria-label={localized["sequencer-scale"]}
+          // the whole name, where a narrow field cuts it short
+          title={
+            names.find((option) => option.value === (scale?.name ?? NONE))
+              ?.label
+          }
           className="min-w-0 flex-1"
           value={scale?.name ?? NONE}
           options={names}
