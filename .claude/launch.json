@@ -9,6 +9,13 @@
       "autoPort": true
     },
     {
+      "name": "midiseq-main-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", ".claude/worktrees/main-preview/app", "dev"],
+      "port": 3000,
+      "autoPort": true
+    },
+    {
       "name": "midiseq-plugin-editor",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "app", "dev:plugin"],
