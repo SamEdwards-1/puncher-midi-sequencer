@@ -57,7 +57,7 @@ export const loadLanguage = async (language: Language): Promise<void> => {
 
 // The languages the support site has guides in (site/content/i18n); the
 // rest of the editor's languages send readers to the English guides.
-const GUIDE_LANGUAGES: readonly Language[] = ["ko", "th", "fa"]
+const GUIDE_LANGUAGES: readonly Language[] = ["fr", "ja", "sk", "zh-Hans", "ko", "th", "fa"]
 
 /**
  * A page of the support site in a language: English at its root, the others

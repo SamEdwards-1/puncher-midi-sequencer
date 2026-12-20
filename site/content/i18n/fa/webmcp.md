@@ -77,7 +77,7 @@ PUNCHER نوزده ابزار عرضه می‌کند. با آن‌ها یک عا
 
 - بررسی کنید که در Google Chrome 149 یا بعد هستید، نه مرورگر دیگر.
 - ویرایشگر را با **Ctrl + Shift + R** دوباره بارگذاری کنید.
-- در DevTools، **Application ← Frames ← top** را باز کنید. زیر **Origin Trials**، کروم نشان می‌دهد توکن PUNCHER را برای WebMCP پذیرفته یا نه، و اگر نپذیرفته چرا.
+- در DevTools، **Application → Frames → top** را باز کنید. زیر **Origin Trials**، کروم نشان می‌دهد توکن PUNCHER را برای WebMCP پذیرفته یا نه، و اگر نپذیرفته چرا.
 - بیرون از punchermidi.app، از جمله روی رایانهٔ خودتان، پرچمی را که در [روشن کردنش](/docs/webmcp#turn-on) شرح داده شد روشن کنید.
 
 ## بیشتر بدانید {#learn-more}

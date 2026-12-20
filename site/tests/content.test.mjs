@@ -31,7 +31,7 @@ test("guide references and screenshot files resolve", () => {
 // Each language's guides are the English ones translated: every guide, the
 // same sections in the same order, the same screenshots, and links that
 // still lead somewhere.
-const LANGUAGES = ["ko", "th", "fa"]
+const LANGUAGES = ["fr", "ja", "sk", "zh-Hans", "ko", "th", "fa"]
 
 test("every language has every guide, and nothing else", () => {
   assert.deepEqual([...translatedLanguages()].sort(), [...LANGUAGES].sort())

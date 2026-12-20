@@ -6,7 +6,7 @@ import { docs } from "./load-docs.mjs"
 const base = process.env.SITE_TEST_URL || "http://localhost:3001"
 
 // every language's home and guides; English at the root
-const prefixes = ["", "/ko", "/th", "/fa"]
+const prefixes = ["", "/fr", "/ja", "/sk", "/zh-hans", "/ko", "/th", "/fa"]
 
 test("every guide serves its title, section anchors, and internal links", async () => {
   const routes = new Set(
