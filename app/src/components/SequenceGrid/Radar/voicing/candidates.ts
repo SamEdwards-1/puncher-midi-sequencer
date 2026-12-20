@@ -18,6 +18,7 @@ function place(
   low: number,
   high: number,
   required: number[],
+  limit: number,
 ) {
   const quota = new Int16Array(12)
   for (const [pc, group] of groups) {
@@ -72,6 +73,7 @@ function place(
   const distance = new Float64Array(nodes)
   const previousNode = new Int16Array(nodes)
   const previousEdge = new Int16Array(nodes)
+  let total = 0
   for (let flow = 0; flow < count; flow++) {
     distance.fill(Infinity)
     distance[source] = 0
@@ -103,6 +105,9 @@ function place(
         heap[i] = last
       }
       if (cost !== distance[node]) continue
+      // Only the sink path is needed. Clipping all potential updates at its
+      // settled distance keeps every residual reduced cost nonnegative.
+      if (node === sink) break
       for (let i = 0; i < graph[node].length; i++) {
         const e = graph[node][i]
         if (!e.capacity) continue
@@ -116,7 +121,10 @@ function place(
     }
     if (!Number.isFinite(distance[sink])) return null
     for (let i = 0; i < nodes; i++)
-      if (Number.isFinite(distance[i])) potential[i] += distance[i]
+      potential[i] += Math.min(distance[i], distance[sink])
+    total += potential[sink] - potential[source]
+    // Partial minimum-cost flows cannot become cheaper as more notes arrive.
+    if (total >= limit) return null
     for (let node = sink; node !== source; node = previousNode[node]) {
       const e = graph[previousNode[node]][previousEdge[node]]
       e.capacity--
@@ -129,6 +137,47 @@ function place(
 }
 
 const cache = new Map<string, readonly Notes[]>()
+// Earliest/latest feasible octave placement bounds every sorted target rank.
+// Unlike an endpoint-only bound this includes all inner voices and the exact
+// pitch-class quotas. It ignores transport interactions, so it can only prune
+// intervals that cannot improve the already-known exact minimum.
+function intervalBound(
+  original: number[],
+  groups: Map<number, number[]>,
+  low: number,
+  high: number,
+  required: number[],
+) {
+  const earliest = [...required],
+    latest = [...required]
+  for (const [pc, group] of groups) {
+    const count = group.length - required.filter((n) => n % 12 === pc).length
+    if (count < 0) return Infinity
+    const first = low + ((pc - (low % 12) + 12) % 12)
+    const last = high - (((high % 12) - pc + 12) % 12)
+    if (
+      (last - first) / 12 + 1 - required.filter((n) => n % 12 === pc).length <
+      count
+    )
+      return Infinity
+    let a = first,
+      b = last
+    for (let i = 0; i < count; i++) {
+      while (required.includes(a)) a += 12
+      while (required.includes(b)) b -= 12
+      earliest.push(a)
+      latest.push(b)
+      a += 12
+      b -= 12
+    }
+  }
+  earliest.sort((a, b) => a - b)
+  latest.sort((a, b) => a - b)
+  return original.reduce(
+    (sum, n, i) => sum + Math.max(earliest[i] - n, n - latest[i], 0),
+    0,
+  )
+}
 export function octaveCandidates(
   notes: Notes,
   locks: Locks,
@@ -155,7 +204,15 @@ export function octaveCandidates(
   ])
   const bass = original[0]
   const add = (low: number, high: number, ends: number[]) => {
-    const proposal = place(original, groups, low, high, ends)
+    const target = metric === "spread" ? high - low : high
+    const proposal = place(
+      original,
+      groups,
+      low,
+      high,
+      ends,
+      best.get(target)?.distance ?? Infinity,
+    )
     if (!proposal) return
     const value =
       metric === "spread"
@@ -174,7 +231,6 @@ export function octaveCandidates(
     ends: number[]
     bound: number
   }[] = []
-  const top = original[original.length - 1]
   for (let high = locks.bass ? bass : 0; high <= 127; high++) {
     if (!groups.has(high % 12)) continue
     if (metric === "top-line") {
@@ -182,7 +238,13 @@ export function octaveCandidates(
         low: locks.bass ? bass : 0,
         high,
         ends: locks.bass && high !== bass ? [bass, high] : [high],
-        bound: Math.abs(high - top),
+        bound: intervalBound(
+          original,
+          groups,
+          locks.bass ? bass : 0,
+          high,
+          locks.bass && high !== bass ? [bass, high] : [high],
+        ),
       })
     } else {
       for (let low = locks.bass ? bass : 0; low <= high; low++) {
@@ -192,17 +254,19 @@ export function octaveCandidates(
           low,
           high,
           ends: low === high ? [low] : [low, high],
-          bound:
-            original.length === 1
-              ? Math.abs(low - bass)
-              : Math.abs(low - bass) + Math.abs(high - top),
+          bound: intervalBound(
+            original,
+            groups,
+            low,
+            high,
+            low === high ? [low] : [low, high],
+          ),
         })
       }
     }
   }
-  // Visit close endpoint pairs first. Their mandatory bottom/top movement is
-  // a lower bound on sorted distance, so more expensive intervals cannot beat
-  // an existing choice. This keeps a full 64-step wheel responsive.
+  // Visit the cheapest inner-rank envelopes first. More expensive intervals
+  // cannot beat an existing choice, including dense imported voicings.
   intervals.sort((a, b) => a.bound - b.bound)
   for (const interval of intervals) {
     const value =
@@ -211,8 +275,8 @@ export function octaveCandidates(
     add(interval.low, interval.high, interval.ends)
   }
   const result = [...best.values()].map((v) => v.notes)
-  // Shared ranking visits every step eagerly; reuse repeated chords, with a
-  // bounded cache that cannot retain an editing session's entire history.
+  // Reuse repeated chords, with a bounded cache that cannot retain an editing
+  // session's entire history.
   if (cache.size >= 64) cache.delete(cache.keys().next().value as string)
   cache.set(key, result)
   return result
