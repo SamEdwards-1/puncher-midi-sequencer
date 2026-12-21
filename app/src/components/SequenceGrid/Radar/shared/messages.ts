@@ -10,6 +10,8 @@ const shared = {
     "wheel-range": "Displayed steps",
     "wheel-steps": "Steps {start}–{end}",
     "wheel-jump-chords": "Show jumps",
+    "wheel-reading":
+      "Read the steps clockwise from the top, one per spoke. For {metric}, the inner ring marks {inner} and the outer ring marks {outer}.",
     "wheel-rewind": "Rewind to beginning",
     "wheel-edit": "Edit chord notes",
     "wheel-stopped": "Select a normal step while stopped to edit.",
@@ -34,6 +36,8 @@ const shared = {
     "wheel-range": "Pas affichés",
     "wheel-steps": "Pas {start}–{end}",
     "wheel-jump-chords": "Afficher les sauts",
+    "wheel-reading":
+      "Lisez les pas dans le sens horaire à partir du haut, un par rayon. Pour {metric}, le cercle intérieur vaut {inner} et le cercle extérieur {outer}.",
     "wheel-rewind": "Revenir au début",
     "wheel-edit": "Modifier les notes de l’accord",
     "wheel-stopped":
@@ -61,6 +65,8 @@ const shared = {
     "wheel-range": "Zobrazené kroky",
     "wheel-steps": "Kroky {start}–{end}",
     "wheel-jump-chords": "Zobraziť skoky",
+    "wheel-reading":
+      "Začnite hore a čítajte kroky v smere hodinových ručičiek, jeden na každom lúči. Pre {metric} označuje vnútorný kruh hodnotu {inner} a vonkajší {outer}.",
     "wheel-rewind": "Späť na začiatok",
     "wheel-edit": "Upraviť tóny akordu",
     "wheel-stopped": "Po zastavení vyberte bežný krok.",
@@ -87,6 +93,8 @@ const shared = {
     "wheel-range": "表示するステップ",
     "wheel-steps": "ステップ {start}–{end}",
     "wheel-jump-chords": "ジャンプを表示",
+    "wheel-reading":
+      "上から時計回りに、放射線ごとに1ステップずつ読みます。{metric}の内側の円は{inner}、外側の円は{outer}を示します。",
     "wheel-rewind": "先頭へ戻る",
     "wheel-edit": "コードの音を編集",
     "wheel-stopped": "停止中に通常のステップを選択してください。",
@@ -111,6 +119,8 @@ const shared = {
     "wheel-range": "표시 스텝",
     "wheel-steps": "스텝 {start}–{end}",
     "wheel-jump-chords": "점프 표시",
+    "wheel-reading":
+      "맨 위에서 시계 방향으로 방사선마다 한 스텝씩 읽습니다. {metric}의 안쪽 원은 {inner}, 바깥쪽 원은 {outer}을 나타냅니다.",
     "wheel-rewind": "처음으로 돌아가기",
     "wheel-edit": "코드 음 편집",
     "wheel-stopped": "정지 상태에서 일반 스텝을 선택하세요.",
@@ -135,6 +145,8 @@ const shared = {
     "wheel-range": "显示步数",
     "wheel-steps": "第 {start}–{end} 步",
     "wheel-jump-chords": "显示跳转",
+    "wheel-reading":
+      "从顶部开始顺时针读图，每条辐线代表一步。{metric}的内圈表示 {inner}，外圈表示 {outer}。",
     "wheel-rewind": "回到开头",
     "wheel-edit": "编辑和弦音符",
     "wheel-stopped": "停止后选择普通步以编辑。",
@@ -159,6 +171,8 @@ const shared = {
     "wheel-range": "گام‌های نمایان",
     "wheel-steps": "گام‌های {start}–{end}",
     "wheel-jump-chords": "نمایش پرش‌ها",
+    "wheel-reading":
+      "از بالا در جهت عقربه‌های ساعت بخوانید. هر شعاع یک گام است. برای {metric} حلقهٔ درونی مقدار {inner} و حلقهٔ بیرونی مقدار {outer} را نشان می‌دهد.",
     "wheel-rewind": "بازگشت به آغاز",
     "wheel-edit": "ویرایش نت‌های آکورد",
     "wheel-stopped": "پس از توقف، یک گام عادی برگزینید.",
@@ -184,6 +198,8 @@ const shared = {
     "wheel-range": "ขั้นที่แสดง",
     "wheel-steps": "ขั้น {start}–{end}",
     "wheel-jump-chords": "แสดงการข้าม",
+    "wheel-reading":
+      "อ่านตามเข็มนาฬิกาจากด้านบน แต่ละรัศมีแทนหนึ่งสเต็ป สำหรับ {metric} วงในแสดงค่า {inner} และวงนอกแสดงค่า {outer}",
     "wheel-rewind": "กลับไปจุดเริ่มต้น",
     "wheel-edit": "แก้ไขโน้ตในคอร์ด",
     "wheel-stopped": "หยุดแล้วเลือกขั้นปกติเพื่อแก้ไข",

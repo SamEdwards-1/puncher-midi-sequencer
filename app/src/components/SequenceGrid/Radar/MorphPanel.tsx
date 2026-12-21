@@ -2,9 +2,9 @@ import { chordOfNotes, inScale, noteNumberToName } from "@midiseq/core"
 import { Fragment } from "react"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
 import { Button, ToolbarButton } from "../../ui/Button"
-import { Checkbox } from "../../ui/Checkbox"
 import { AlertIcon, PlayIcon } from "../../ui/mdi"
 import { Stepper } from "../../ui/Stepper"
+import { LabeledToggle } from "../../ui/Toggle"
 import { MiniRoll, pitchColor } from "./shared/MiniRoll"
 import { contextFor, displayScore } from "./shared/metrics"
 
@@ -45,6 +45,12 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
     )
   }
   const name = (pitches: readonly number[]) => chordOfNotes(pitches)?.name
+  const chord = name(notes) ?? "—"
+  const previous = changed ? name(original[selected]) : undefined
+  const compare = previous && previous !== chord
+  const previousPitches = changed
+    ? original[selected].map(noteNumberToName).join(" ")
+    : undefined
   const label = text[metric.label]
   const destination = (i: number) =>
     [
@@ -54,17 +60,24 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
     ].join(" ")
   return (
     <section className="morph-panel grid gap-1.5 text-small">
-      <div className="radar-heading flex min-w-0 flex-wrap items-center gap-x-strip gap-y-1">
-        <span className="text-small text-fg-secondary">
+      <div className="radar-heading flex min-w-0 items-center gap-x-strip">
+        <span className="shrink-0 text-small text-fg-secondary">
           {format("sequencer-step-number", {
             step: String(selected + 1).padStart(2, "0"),
           })}
         </span>
-        <strong className="text-lg text-fg" dir="ltr">
-          {changed && name(original[selected]) !== name(notes) && (
-            <>{name(original[selected])} → </>
+        <strong
+          className="flex h-7 min-w-0 flex-wrap-reverse content-end overflow-hidden text-lg leading-7 text-fg"
+          dir="ltr"
+          title={compare ? `${previous} → ${chord}` : chord}
+        >
+          {/* If the pair doesn't fit, the last line (the draft) stays visible. */}
+          {compare && (
+            <span className="whitespace-pre text-sm leading-7 text-fg-secondary">
+              {`${previous} → `}
+            </span>
           )}
-          {name(notes) ?? "—"}
+          <span className="truncate">{chord}</span>
         </strong>
         <ToolbarButton
           className="ms-auto"
@@ -81,12 +94,15 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
         aria-live="polite"
         dir="ltr"
       >
-        {changed && (
-          <del className="text-fg-secondary text-small">
-            {original[selected].map(noteNumberToName).join(" ")}
+        {previousPitches && (
+          <del
+            className="truncate text-fg-secondary text-small"
+            title={previousPitches}
+          >
+            {previousPitches}
           </del>
         )}
-        <div>
+        <div className="min-w-0 overflow-x-auto whitespace-nowrap pb-1 [scrollbar-width:none]">
           {notes.map((note, i) => (
             <Fragment key={note}>
               {i > 0 && " "}
@@ -137,14 +153,16 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
                   ? text["wheel-pitches-block"]
                   : text["morph-none"]}
       </p>
-      <div className="wheel-locks flex flex-wrap items-center gap-x-3">
-        <Checkbox
+      <div className="wheel-locks flex flex-wrap items-center gap-x-4 gap-y-1">
+        <LabeledToggle
+          className="min-h-7 flex-row-reverse"
           disabled={!active}
           checked={locks.bass}
           label={text["wheel-bass"]}
           onChange={(bass) => editor.changeLocks({ ...locks, bass })}
         />
-        <Checkbox
+        <LabeledToggle
+          className="min-h-7 flex-row-reverse"
           disabled={!active}
           checked={locks.pitches}
           label={text["wheel-pitches"]}

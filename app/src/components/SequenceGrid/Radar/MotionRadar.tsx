@@ -69,6 +69,9 @@ export const MotionRadar = ({
   const ring =
     editor?.ring ??
     Math.max(1, Math.ceil(Math.max(0, ...values.map((v) => v ?? 0)) / 4))
+  const ceiling = floor + 4 * ring
+  // For small integer scales (Gravity 0–3), put a ring at each attainable score.
+  const divisions = Math.min(4, Math.max(1, Math.ceil(ceiling - floor)))
   const points = Array.from({ length: count }, (_, i) => {
     const value = values[start + i]
     return value === null
@@ -138,12 +141,12 @@ export const MotionRadar = ({
             aria-hidden="true"
             className="motion-chart"
           >
-            {[0, 1, 2, 3, 4].map((n) => (
+            {Array.from({ length: divisions + 1 }, (_, n) => (
               <circle
                 key={n}
                 cx="300"
                 cy="300"
-                r={zeroRadius + n * ringSpacing}
+                r={zeroRadius + (n * 4 * ringSpacing) / divisions}
                 className="motion-ring"
               />
             ))}
@@ -216,11 +219,23 @@ export const MotionRadar = ({
               {center}
             </text>
             {editor?.active &&
-              editor.options[selected]?.map((o) => {
+              editor.options[selected]?.map((o, i, stops) => {
+                const current = values[selected]
+                // Keep crowded octave and fractional choices off the selected ring.
+                const spacing = ringSpacing / ring
+                const nearest = Math.min(
+                  o.value - (stops[i - 1]?.value ?? -Infinity),
+                  (stops[i + 1]?.value ?? Infinity) - o.value,
+                )
+                const radius =
+                  o.notes === editor.original[selected]
+                    ? 6
+                    : Math.min(3, (nearest * spacing) / 3)
                 if (
                   selected < start ||
                   selected >= start + count ||
-                  o.value === values[selected]
+                  current === null ||
+                  Math.abs(o.value - current) * spacing < 9 + radius
                 )
                   return null
                 const [x, y] = position(
@@ -233,7 +248,8 @@ export const MotionRadar = ({
                     key={o.value}
                     cx={x}
                     cy={y}
-                    r={o.notes === editor.original[selected] ? 6 : 3}
+                    r={Math.max(1, radius)}
+                    style={radius < 3 ? { strokeWidth: 1 } : undefined}
                     className="morph-stop"
                   />
                 )
@@ -242,10 +258,13 @@ export const MotionRadar = ({
           {editor?.active &&
             points.map((point, i) => {
               const index = start + i
-              const choices = editor.options[index]
-              if (!point || choices.length < 2) return null
-              const current = choices.find((o) => o.value === values[index])
-              if (!current) return null
+              if (!point || !metric.candidates) return null
+              // Unselected fixed-scale points only need edits on pointer down.
+              if (
+                (index === selected || !metric.limits) &&
+                editor.options[index].length < 2
+              )
+                return null
               return (
                 <div
                   key={index}
@@ -254,6 +273,12 @@ export const MotionRadar = ({
                   style={{ left: `${point[0] / 6}%`, top: `${point[1] / 6}%` }}
                   onPointerDown={(event) => {
                     if (event.button !== 0 || drag.current) return
+                    const choices = editor.options[index]
+                    const current = choices.find(
+                      (o) => o.value === values[index],
+                    )
+                    if (index !== selected) onSelect(index)
+                    if (!current || choices.length < 2) return
                     event.currentTarget.setPointerCapture(event.pointerId)
                     drag.current = {
                       pointer: event.pointerId,
@@ -264,7 +289,6 @@ export const MotionRadar = ({
                       last: current,
                       options: choices,
                     }
-                    if (index !== selected) onSelect(index)
                   }}
                   onPointerMove={(event) => {
                     const d = drag.current
@@ -272,7 +296,7 @@ export const MotionRadar = ({
                       !d ||
                       d.pointer !== event.pointerId ||
                       d.index !== index ||
-                      d.options !== choices ||
+                      d.options !== editor.options[index] ||
                       selected !== index
                     )
                       return
@@ -288,7 +312,7 @@ export const MotionRadar = ({
                       (event.clientY - d.y) * (y - 300)
                     const target =
                       d.value + (((delta * 600) / width) * ring) / ringSpacing
-                    const nearest = choices.reduce((a, b) =>
+                    const nearest = d.options.reduce((a, b) =>
                       Math.abs(b.value - target) < Math.abs(a.value - target)
                         ? b
                         : a,
@@ -338,7 +362,7 @@ export const MotionRadar = ({
       <p className="sr-only">
         {metric === movement
           ? format("motion-rings", { count: ring })
-          : `${ring} ${text[metric.unit]} × 4`}
+          : `${(ceiling - floor) / divisions} ${text[metric.unit]} × ${divisions}`}
       </p>
       <ol className="sr-only">
         {points.map((_, i) => (
