@@ -33,6 +33,6 @@ Les anciens fichiers convertissent leurs règles en pourcentage en Toujours avec
 
 ## Lire les sauts dans la grille {#read-the-grid}
 
-Un saut porte deux points de même couleur : en haut à droite de la source et en bas à droite de la destination. Suivez la paire pour lire le trajet. Plusieurs paires peuvent coexister.
+Repérez la même lettre et la même couleur sur deux pas. Le départ est en haut à droite et la cible en bas à droite. Plusieurs sauts peuvent viser le même pas.
 
-![Les points de même couleur relient la source et la destination du saut.](/screenshots/grid.png)
+![Les deux H bleus indiquent le saut du pas 8 au pas 1.](/screenshots/grid.png)

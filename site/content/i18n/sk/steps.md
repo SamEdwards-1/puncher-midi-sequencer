@@ -29,6 +29,12 @@ V C dur skúste na kroku 13 **F3 A3 C4 E4** a na kroku 14 **F3 G#3 C4 D4**. Tón
 
 Diagramy analyzujú všetky uložené noty vrátane tých nad limitom prehrávania. Prázdne kroky, pomlčky, preskočené kroky a kroky iba s CC si ponechávajú označenia stavu. Pohľad mení čítanie sekvencie; nastavenia hlasov naďalej určujú, čo počujete.
 
+## Výpočet napätia {#tension}
+
+Zastavte prehrávanie a vo vedení hlasov potiahnite bod kroku. Pohyb závisí od predošlého akordu. Napätie určujú len intervaly vo vybranom akorde. Pred použitím si zmenu vypočujte.
+
+Oktávové zdvojenia vynechajte. Malá sekunda, veľká septima a tritón pridajú po 2 body, veľká sekunda a malá septima po 1 bode. Ostatné dvojice majú 0 bodov. Cmaj7 má 2 body za B–C, C7 má spolu 3.
+
 ## Viac krokov naraz {#select-several}
 
 **Shift + klik** vyberie rozsah od aktuálneho kroku. Alebo ťahajte obdĺžnik z priestoru medzi krokmi či okolo nich. Zo samotného kroku sa nezačína, lebo ťahanie von exportuje MIDI. Editor ukazuje prvý vybraný krok.

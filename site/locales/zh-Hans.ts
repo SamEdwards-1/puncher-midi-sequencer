@@ -60,10 +60,9 @@ const zhHans: SiteStrings = {
   },
   home: {
     eyebrow: "PUNCHER / 文档",
-    // the headline's three lines: "A few notes." / "Four ways" / "to play."
-    title: ["几个音符。", "四种", "玩法。"],
+    title: ["编写你的", "第一段 MIDI", "音序"],
     description:
-      "认识你的音序器。编排一段乐句，给每个声部各自的节奏，看看下一步会把你带向何方。",
+      "输入一个和弦，用内置合成器试听。让一个声部重复低音，另一个声部同时演奏琶音。",
     firstSequence: "制作你的第一个音序",
     startHere: "从这里开始",
     workspace: "工作区",
@@ -74,8 +73,8 @@ const zhHans: SiteStrings = {
     // after the big "04" and "01"
     independentVoices: "独立声部",
     sharedSequence: "共享音序",
-    startEyebrow: "从第一个音符到完成的工程",
-    startTitle: "找到你的起点。",
+    startEyebrow: "入门",
+    startTitle: "PUNCHER 基本操作",
     lookAround: "四处看看",
     cards: [
       {
@@ -94,32 +93,31 @@ const zhHans: SiteStrings = {
         label: "探索包络",
       },
     ],
-    deepEyebrow: "表层之下",
-    deepTitle: "一种不一样的音序。",
+    deepEyebrow: "节奏型与调制",
+    deepTitle: "声部如何演奏和弦",
     // two lines
-    deepAside: ["步承载音符。", "接下来怎么演奏，由声部决定。"],
+    deepAside: ["每步最多放四个音。", "每个声部一次选一个音来演奏。"],
     voicesAlt: "声部1横向展开至钢琴卷帘全宽，显示节奏圆点、声部设置和圆点选项",
     voicesEyebrow: "节奏 / 音符选择",
-    voicesTitle: "一个和弦，四种视角。",
-    voicesText:
-      "每个声部都按自己的步速读取当前步。把一个和弦变成低音线、琶音和旋律，它们时而交汇，时而分离。",
+    voicesTitle: "让低音和琶音同时响起",
+    voicesText: "让声部 1 重复最低音，再让声部 2 从低到高依次演奏和弦中的音。",
     voicesLink: "了解声部",
     modulationAlt: "以十六个数值改变声部1门限时长的阶梯式 MIDI CC 包络",
     modulationEyebrow: "控制 / 变化",
-    modulationTitle: "支持完整的 MIDI CC 自动化。",
+    modulationTitle: "改变每个音的时长",
     modulationText:
-      "绘制和编辑包络来调制音序器的设置。也可以创建任意 CC 包络，随 MIDI 路由一起发送。",
+      "点击门长旁的齿轮，画一条包络线。线条越高，音就持续得越久。",
     modulationLink: "使用调制",
     references: "实用参考",
-    exportTitle: "带走你的作品",
+    exportTitle: "导出音序",
     exportText: "导出 MIDI、WAV 或 MP3",
     jumpsTitle: "改变路线",
     jumpsText: "重复、绕道与随机",
-    shortcutsTitle: "双手不停",
+    shortcutsTitle: "键盘快捷键",
     shortcutsText: "键盘快捷键参考",
     helpEyebrow: "声音不对劲时",
-    helpTitle: "让你马上玩起来。",
-    helpText: "检查信号路径或查找遗漏的设置。",
+    helpTitle: "听不到声音？",
+    helpText: "请检查已启用的声部和 MIDI 输出。",
     troubleshooting: "故障排除",
   },
 }

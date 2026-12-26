@@ -1,25 +1,27 @@
 ---
 title: Patches & MIDI import
 group: Files & recording
-description: Keep an editable patch or use an existing MIDI file as material for a sequence.
+description: Save your work, bring in a MIDI passage, or insert a chord progression.
 order: 13
 ---
 
 ## Save an editable patch {#patch-files}
 
-**File → Save** writes a `.midiseq.json` file. In Chrome and Edge, saving can write back to the file you opened; other browsers download a copy. **Save as** suggests a copy with one extra word, such as `Bitter Flare Prism.midiseq.json`. The patch name stays the same.
+Choose **File → Save** to write a `.midiseq.json` file. Chrome and Edge can update the file you opened. Other browsers download a copy. **Save as** adds a word to the suggested filename, such as `Bitter Flare Prism.midiseq.json`, and keeps the original patch name.
 
 The browser keeps a working copy every ten seconds. New, Open, and closing the tab warn about unsaved changes. Save a patch file for anything you want to keep outside this browser.
 
 ## Import MIDI into steps {#import-midi}
 
-Choose **File → Import MIDI…**. Select the tracks and CCs, then set the starting step and notes per step. Drag the preview ruler to zoom or scroll, or use the zoom buttons over the keys; use the range handles, or the **Start bar** and **End bar** steppers beside **Snap**, to select the passage to import.
+Choose **File → Import MIDI…**. Pick the tracks and controllers you want, then set the starting step and number of notes per step.
 
-Notes enter steps in start-time order. Chords are ordered from low to high, and a key is stored only once per step. Note lengths do not determine how the resulting sequence plays: the sequencer and voices do that.
+Drag the handles in the preview to select a passage, or set **Start bar** and **End bar** beside **Snap**. Drag the ruler vertically to zoom or sideways to scroll. The zoom buttons sit above the piano keys.
 
-![The preview shows which notes enter each step and which extend beyond the grid.](/screenshots/import-midi.png)
+PUNCHER groups notes by start time and sorts simultaneous notes from low to high. It stores each pitch only once per step. Your voice patterns and pace settings determine how long the notes play.
 
-## Filter and fit the material {#filter-and-fit}
+![Three tracks selected for import. The preview shows where their notes fall across two bars.](/screenshots/import-midi.png)
+
+## Choose which notes to keep {#filter-and-fit}
 
 Choose channels, note range, transposition, minimum velocity, and CCs. The filter begins with your MIDI input settings, but changes here apply to this import. Choose a scale and Up, Down, Exclude, or Ignore for out-of-scale notes.
 
@@ -33,22 +35,31 @@ One undo restores the state before the import. Set default import options in **S
 
 ## Insert a chord progression {#chord-progressions}
 
-Choose **Sequence toolbar → Insert chord progression…** to give a sequence a harmonic start in one move. Pick a progression, a **Key** and how it should land, listen if you like, and press **Insert**. It is one undo; **Cancel** changes nothing.
+Select a step and click **Insert chord progression** on the sequence toolbar or right-click the step and choose **Insert chord progression…**. Each chord takes one step.
 
-Notes go on steps, not on a voice: each chord fills one step, and the voices choose from its notes by their [rule](/docs/voices#note-rules). Reach for the rules and [rhythm presets](/docs/voices#rhythm-presets) next, to turn the chords into arpeggios or a bass line.
+Choose a progression under **Presets**, or open **Custom** and add chords from the palette in the order you want. You can move or remove a chord without starting over. The chart below the chords shows how each note moves.
 
-Inserting leaves the sequencer's pace and the voices as they are, so they decide how long each chord lasts and which of its notes you hear. A new patch has only voice 1 on, so it plays each chord's lowest note until you turn on more voices.
+Click a chord to hear it or press **Play** to preview the progression. Stop the main sequence first. Inserting chords leaves the tempo, pace, and voices alone. If you hear only the lowest note in a new patch, enable another voice or change Voice 1’s [note rule](/docs/voices#note-rules) to **Up**. Try a [rhythm preset](/docs/voices#rhythm-presets) to change the timing.
 
-- **Key** starts at the patch's tonic, or C. Whether the chords are major or minor comes from the progression.
-- **Notes a step** gives each chord that many different notes, and becomes the patch's **Notes per step**: 1 is the root, 2 adds the third, 3 adds the fifth (a seventh chord takes its seventh instead), and 4 adds the seventh, or a triad's lowest note an octave up.
-- **Voicing**: **Smooth** takes each chord in the inversion that moves least from the one before. **Root position** keeps the root lowest, so chords jump but voice 1 plays a bass line.
-- **Octave** sets the key note's octave. Lowest notes stay near the key note, so a long progression doesn't climb.
+- **Key** defaults to the patch’s tonic, or C if none is set. The preset determines the mode.
+- **Notes a step** also sets the patch’s **Notes per step**. One note gives you the root. Two add the third. With three notes you get the fifth, or the seventh in a seventh chord. Four gives you the full seventh chord or doubles the bottom note of a triad an octave higher.
+- For **Voicing**, choose **Smooth** to minimize movement between chords or **Root position** to keep the root in the bass.
+- **Octave** sets the register of the key note. The bass stays near that register throughout the progression.
 
-**Insert chord progression…** is on the sequence toolbar and on a step's right-click menu, and both follow the selection. With one step selected it goes in straight after it, and later steps move along with the jumps that lead to them, so no notes are replaced. With several selected it replaces them: it goes where the first was, and later steps move to fit, so the sequence shrinks if the progression is shorter. This works after the grid's last step too, and a sequence can grow from any of these, even an empty one. An empty sequence fills from step 1. Chords landing on empty steps fill them in place; only steps with something on them move along, so the sequence grows only then. An empty selected step takes the first chord itself. The dialog says where it will go and what happens to the length. If the result would have too many steps, it says so and **Insert** is off until you choose a shorter progression. A new chord step plays and has no jump or CC envelopes of its own.
+### Where the chords go
 
-Click a chord in the strip to hear it, or press **Play** to go through them all, as they would sound. Both are off while the sequence plays.
+| Selection | First chord |
+| --- | --- |
+| Empty sequence | Step 1 |
+| One empty step | The selected step |
+| One occupied step | The following step, even at the end of the grid |
+| Several steps | The first selected step. The progression replaces the selection. |
 
-![The chord progression dialog at Pop axis in C, with the chord strip and what the insert will do.](/screenshots/chord-progression.png)
+Empty steps fill in place. When later steps move, jumps to them move too. Replacing a long selection with fewer chords can shorten the sequence. New chord steps have no jumps or CC envelopes.
+
+Check the step numbers in the preview before pressing **Insert**. If the result would exceed 64 steps, shorten the progression. **Cancel** leaves the patch alone. **Undo** reverses the entire insertion.
+
+![Pop axis in C fills steps 2–5. The lines show how the four notes move from C to G, Am, and F.](/screenshots/chord-progression.png)
 
 ## The chord progressions {#progression-list}
 
@@ -91,4 +102,4 @@ Click a chord in the strip to hear it, or press **Play** to go through them all,
 | Minor vamp | Modal vamps | i ♭VI | minor | Cm Ab |
 | Suspended vamp | Modal vamps | Isus4 I | major | Csus4 C |
 
-The chords are written as Roman numerals counted from the major scale, whatever the progression's mode, so ♭VI is 8 semitones above the key note in major and minor alike.
+Read the Roman numerals against the major scale, even in minor keys. For example, ♭VI is eight semitones above the tonic in either mode.

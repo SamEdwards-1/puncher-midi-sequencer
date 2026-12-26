@@ -29,7 +29,7 @@ Presety sú v skupine s dĺžkou patternu, tempom, pravidlom a dynamikou. Oba pa
 
 ## Body vzoru {#pattern-dots}
 
-Štyri dráhy pod editorom zdieľajú 16 stĺpcov. Farebný bod hrá, sivý mlčí, vyblednutý je za koncom krátkeho vzoru. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Pás ukáže [dosiahnuté body](/docs/voices#pace-bands), ikony prepojenia vpravo dole pri bodoch [kolízie](/docs/voices#collisions), číslo **2× / ¼×** počet obehov za krok.
+Štyri dráhy pod editorom zdieľajú 16 stĺpcov. Farebný bod hrá, sivý mlčí, vyblednutý je za koncom krátkeho vzoru. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Pás ukáže [dosiahnuté body](/docs/voices#pace-bands), ikony prepojenia vpravo dole pri bodoch [kolízie](/docs/voices#collisions).
 
 Číslo hlasu alebo nástroj otvára a zatvára kartu. **Stlmiť** a **Sólo** sú dočasné ovládanie počúvania. Automatizovateľný prepínač **Zapnutý** je prvý nad bodkami; presety sú v skupine s dĺžkou, tempom patternu, pravidlom a dynamikou. Šípky **Patterny** importujú a exportujú štyri hlasy. Pozrite [Zapnutie a Sólo](/docs/voices#enable-and-solo) a [Úprava patternu](/docs/voices#pattern-dots).
 
@@ -64,6 +64,8 @@ Pod 768 px sú karty **Mriežka / Krok**. Hore je pri prehrávaní jedno menu pr
 ## Prehrávanie a tempo {#transport}
 
 **Prehrať** začína na výbere alebo začiatku slučky, ak je výber mimo. **Skúšanie kroku** je dostupné až po zastavení. **Nahrávať** pripraví MIDI od vybraného kroku. Tempo **20–400 BPM** zadáte, potiahnete zvislo alebo upravíte ±.
+
+Kliknutím na **4/4** vedľa tempa nastavíte takt alebo pridáte zmenu od konkrétneho taktu. Počítadlo zobrazuje takt, dobu a šestnástinu. **1.2.1** označuje začiatok druhej doby prvého taktu.
 
 Pri problémoch čítajte správu vľavo dole; presunie sa hore, ak by zakryla ovládač, a Esc ju skryje. Hlási chýbajúce trasy, vstupy, načítanie syntetizátora a chýbajúce Web MIDI.
 

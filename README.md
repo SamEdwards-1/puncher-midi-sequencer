@@ -89,7 +89,7 @@ If it says the browser blocked MIDI, allow MIDI devices in the site's
 settings (the icon at the left of the address bar), then press **Try again**.
 Until an output is ticked, the top bar says nothing is routed.
 
-<img src="screenshots/settings-midi.png" width="738" alt="Settings → MIDI: a keyboard ticked under Inputs; the built-in synth and a loopMIDI port, midiseq out, ticked under Outputs; a port for each voice; modulation CCs; MIDI clock">
+<img src="screenshots/settings-midi.png" width="738" alt="Settings → MIDI with a keyboard selected, the built-in synth and midiseq out enabled, and individual voice outputs set to None">
 
 ## Using it
 
@@ -530,7 +530,7 @@ out the drum channel, bringing in CCs, looping, taking the tempo, the softest
 note that goes in, and what the stretch snaps to — is set in
 **Settings → MIDI Import**.
 
-<img src="screenshots/import-midi.png" width="738" alt="The Import MIDI dialog: A minor with notes outside it moved up, the scales detected from the file, and a preview zoomed in on its last bars, where the numbered steps run out at 64 and the notes past them show red; below, the tracks, CCs and steps">
+<img src="screenshots/import-midi.png" width="738" alt="Import MIDI with three tracks selected and a two-bar preview in C major">
 
 **Export MIDI.** **File → Export MIDI…** writes the sequence as a standard
 MIDI file, as it plays from its start. Tick the voices to include — each on
@@ -566,7 +566,7 @@ it. Chance and the random rules are rolled afresh, as for an export; the
 choices are kept for next time.
 
 <p>
-  <img src="screenshots/export-midi.png" width="418" alt="The Export MIDI dialog: four voices with their channels and instruments, two CCs, one of them driving Voice 1's pace, a track per voice, and one pass of 15 steps">
+  <img src="screenshots/export-midi.png" width="418" alt="Export MIDI with four voices and CC 74 on one track for one pass of 15 steps">
   <img src="screenshots/render-audio.png" width="418" alt="The Render Audio dialog: file name, WAV at 44.1 kHz, 16-bit, stereo, one pass, a two-second tail, and Normalize">
 </p>
 

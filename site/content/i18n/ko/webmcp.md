@@ -15,7 +15,7 @@ WebMCP는 W3C Web Machine Learning Community Group의 초안입니다. API는 �
 
 ## 에이전트가 할 수 있는 일 {#tools}
 
-PUNCHER는 열아홉 가지 도구를 제공합니다. 에이전트는 이 도구로 시퀀스 전체를 읽고, 손으로 바꿀 수 있는 거의 모든 것을 바꿀 수 있습니다.
+편집하기 전에 `get_sequence`로 현재 패치를 확인하세요.
 
 | 도구 | 하는 일 |
 | --- | --- |

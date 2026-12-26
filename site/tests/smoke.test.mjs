@@ -49,7 +49,13 @@ test("every guide serves its title, section anchors, and internal links", async 
     for (const section of doc?.sections || []) assert.ok(html.includes(`id="${section.id}"`), `${route}#${section.id}`)
     for (const [, href] of html.matchAll(/href="(\/[^"?]*)"/g)) {
       if (href.startsWith("/_next") || href.startsWith("/icon.svg") || href === "/apple-icon.png" || href === "/edit") continue
-      assert.ok(routes.has(href.split("#")[0]), `${route} links to unknown route ${href}`)
+      if (href.startsWith("/showcase/") && href.endsWith(".png")) {
+        const image = await fetch(`${base}${href}`, { method: "HEAD" })
+        assert.equal(image.status, 200, href)
+        assert.match(image.headers.get("content-type") || "", /^image\/png/, href)
+      } else {
+        assert.ok(routes.has(href.split("#")[0]), `${route} links to unknown route ${href}`)
+      }
     }
   }
 })

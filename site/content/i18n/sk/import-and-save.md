@@ -17,7 +17,7 @@ Vyberte **Súbor → Importovať MIDI…**, stopy, CC, počiatočný krok a poč
 
 Noty vstupujú podľa začiatku, akordy od najnižšej a každá klávesa len raz na krok. Pôvodná dĺžka neurčuje prehrávanie; to robia sekvencer a hlasy.
 
-![Náhľad MIDI importu s vybranými stopami a rozsahom.](/screenshots/import-midi.png)
+![Ukážka troch vybraných stôp a nôt v dvoch taktoch.](/screenshots/import-midi.png)
 
 ## Filtrovanie a prispôsobenie materiálu {#filter-and-fit}
 
@@ -33,7 +33,7 @@ Jedno Späť obnoví stav. Predvoľby sú v **Nastavenia → MIDI import**.
 
 ## Vloženie akordického postupu {#chord-progressions}
 
-Cez **Panel nástrojov sekvencie → Vložiť akordický postup…** dáte sekvencii harmonický základ jedným krokom. Vyberte postup, **Tóninu** a spôsob vloženia, prípadne si ho vypočujte, a stlačte **Vložiť**. Vráti sa jedným späť; zrušenie nič nezmení.
+Na paneli sekvencie otvorte **Vložiť postupnosť akordov**. Vyberte predvoľbu alebo zostavte vlastný sled z palety akordov. Pred vložením môžete akordy presúvať aj odstrániť.
 
 Noty idú na kroky, nie na hlas: každý akord vyplní jeden krok a hlasy si z jeho nôt vyberajú podľa svojho [pravidla](/docs/voices#note-rules). Potom siahnite po pravidlách a [rytmických predvoľbách](/docs/voices#rhythm-presets), ktoré z akordov urobia arpeggiá alebo basovú linku.
 
@@ -48,7 +48,7 @@ Vloženie nechá tempo krokov sekvencéra a hlasy tak, ako sú, takže ony urču
 
 Kliknutím na akord v páse ho začujete a **Prehrať** prejde všetky tak, ako by zneli. Počas prehrávania sekvencie sú oba vypnuté.
 
-![Dialóg na Popovej osi v C s pásom akordov a tým, čo vloženie urobí.](/screenshots/chord-progression.png)
+![Pop axis v C na krokoch 2 až 5. Čiary ukazujú pohyb tónov medzi C, G, Am a F.](/screenshots/chord-progression.png)
 
 ## Akordické postupy {#progression-list}
 

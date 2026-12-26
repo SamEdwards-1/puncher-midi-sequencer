@@ -20,13 +20,13 @@ Sous **Réglages → SoundFont**, vous pouvez ajouter des fichiers **SF2, SF3 ou
 3. Dans PUNCHER, cochez le même port sous **Réglages → MIDI → Sorties**.
 4. Faites correspondre les instruments qui reçoivent aux canaux MIDI des voix. Chaque voix a un canal différent.
 
-Une sortie cochée reçoit toute la séquence. **Sorties par voix** permet d’envoyer certaines voix vers des ports supplémentaires. Pour séparer complètement les voix, laissez les sorties partagées décochées et assignez un port à chaque voix. Les CC des pas et l’horloge ne vont qu’aux sorties partagées cochées.
+Une sortie cochée reçoit toute la séquence. **Sorties par voix** permet d’envoyer certaines voix vers des ports supplémentaires. Pour séparer complètement les voix, laissez les sorties partagées décochées et assignez un port à chaque voix. Les CC de pas vont aux sorties communes. L’horloge et le transport ont leurs propres réglages.
 
 ![Les sorties partagées transportent toutes les voix. Les sorties par voix ajoutent des routages individuels.](/screenshots/settings-midi.png)
 
 ## Windows : ports virtuels avec loopMIDI {#loopmidi}
 
-Windows n’a aucun moyen intégré de faire passer du MIDI d’une application à une autre. [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html), un utilitaire gratuit de Tobias Erichsen, crée des ports MIDI virtuels vers lesquels toute application peut envoyer, ou depuis lesquels elle peut recevoir.
+[loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) crée des ports MIDI virtuels pour relier deux applications Windows.
 
 1. Téléchargez et installez loopMIDI, puis ouvrez-le.
 2. Tapez un nom pour le port, par exemple `PUNCHER out`, et appuyez sur **+**.
@@ -57,6 +57,6 @@ Si le navigateur bloque l’accès, autorisez les appareils MIDI dans les autori
 
 ## Horloge MIDI {#clock}
 
-PUNCHER peut envoyer l’horloge MIDI, le départ et l’arrêt à chaque sortie cochée. Une pause envoie un arrêt, et la reprise de la lecture envoie un message de reprise. L’horloge envoie 24 impulsions par temps. Vous pouvez la désactiver dans **Réglages → MIDI**.
+Dans **Réglages → MIDI → Horloge**, choisissez les sorties de synchronisation. Par défaut, ce sont celles des notes. L’horloge envoie 24 impulsions par noire. Activez séparément les commandes Start, Stop et Continue pour piloter l’autre séquenceur.
 
-PUNCHER peut aussi suivre le **tempo** d’une horloge reçue sur une entrée activée. Les messages de départ et d’arrêt entrants sont ignorés : vous gardez la main sur le transport de PUNCHER.
+Pour suivre une autre machine, choisissez son entrée. Vous pouvez suivre le tempo, les commandes de transport ou les deux. En cas de perte de l’horloge pendant 500 ms, la lecture se met en pause. Envoyez Start ou Continue pour repartir.

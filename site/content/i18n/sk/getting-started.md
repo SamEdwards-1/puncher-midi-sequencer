@@ -9,7 +9,7 @@ order: 2
 
 Otvorte PUNCHER v prehliadači, ktorý [podporuje Web MIDI](/docs/introduction#browser-support), napríklad v Chrome, Edge, Opere alebo Firefoxe. Vstavaný syntetizátor môžete používať aj bez MIDI klávesov či externého nástroja. Keď ho prvýkrát zapnete, aplikácia stiahne SoundFont a uloží ho vo vašom prehliadači.
 
-PUNCHER má dve časové roviny, na ktoré treba myslieť: sekvencér sa posúva po **krokoch**, zatiaľ čo každý **hlas** hrá noty z aktuálneho kroku vlastnou rýchlosťou. Krok môže obsahovať najviac štyri noty. Tieto noty sú materiál; hlasy rozhodujú, ako ho zahrajú.
+Zadajte jeden akord. Prvý hlas bude hrať jeho rozklad a druhý zopakuje basový tón na každú dobu.
 
 ## 1. Vyberte zvuk {#choose-a-sound}
 
@@ -25,7 +25,7 @@ Zvoľte **Súbor → Nový**, aby ste mali prázdny patch, a potom v mriežke kl
 
 Nastavte v sekvencéri **Veľkosť** na **4**, **Rýchlosť** na **1 takt** a v poli **Slučka** zvoľte **Nahraté**. Nahratá slučka končí posledným krokom, ktorý obsahuje noty, CC alebo pomlčku. Keď je vyplnený iba krok 1, tento akord sa opakuje.
 
-![Editor kroku zobrazuje noty vybraného kroku. Tento príklad ukazuje akord so štyrmi notami a pravidlo skoku.](/screenshots/step-editor.png)
+![Krok 1 s tónmi C3, E3 a G3. Editor rozpoznal akord C dur.](/screenshots/first-chord.png)
 
 ## 3. Vytvorte rytmus {#give-it-a-rhythm}
 

@@ -1,19 +1,19 @@
 ---
 title: Your first sequence
 group: Start here
-description: Set up a sound, enter a chord, and let four voices play it their own way.
+description: Play a C major arpeggio over a bass line using just one step.
 order: 2
 ---
 
 ## Before you start {#before-you-start}
 
-Open PUNCHER in a browser that [supports Web MIDI](/docs/introduction#browser-support), such as Chrome, Edge, Opera, or Firefox. You can use the built-in synth without a MIDI keyboard or external instrument. The first time you enable it, the app downloads a SoundFont and keeps it in your browser.
+Save any patch you want to keep, then choose **File → New** in PUNCHER. You’ll use the built-in synth for this example. You only need [Web MIDI](/docs/introduction#browser-support) if you want to connect a MIDI device.
 
-PUNCHER has two clocks to think about: the sequencer moves between **steps**, while each **voice** plays notes from the current step at its own pace. A step can hold up to four notes. Those notes are the material; the voices decide how to play them.
+You’ll enter one chord and play it two ways. Voice 1 will pick out the notes one at a time. Voice 2 will play the bass.
 
 ## 1. Choose a sound {#choose-a-sound}
 
-Open **Settings → MIDI** and tick **Built-in synth** under Outputs. Wait for the SoundFont to finish loading. Click **1** at the start of Voice 1's lane to open its card, and choose an **Instrument** in the strip across its top.
+In **Settings → MIDI → Outputs**, tick **Built-in synth**. The first time you use it, wait for the SoundFont to download. Close Settings, then click **1** at the left of the first voice and choose an **Instrument**.
 
 If you want to send MIDI to a DAW or hardware instead, follow [Connect MIDI](/docs/midi).
 
@@ -21,27 +21,27 @@ If you want to send MIDI to a DAW or hardware instead, follow [Connect MIDI](/do
 
 ## 2. Enter a chord {#enter-a-chord}
 
-Choose **File → New** for an empty patch, then click **step 1** in the grid. In the step editor, use **+ Add note** to add three notes, then set them to **C3**, **E3**, and **G3**. You can type note names into the fields.
+Click **step 1** in the grid. In the editor below it, use **+ Add note** three times. Type **C3**, **E3**, and **G3** into the three note fields.
 
-Set the sequencer's **Size** to **4**, **Pace** to **1 Bar**, and **Loop** to **Recorded**. The recorded loop ends at the last step containing notes, CCs, or a rest. With only step 1 filled, that chord repeats.
+Above the grid, set **Size** to **4**, **Pace** to **1 Bar**, and **Loop** to **Recorded**. The loop ends at the last step with notes, controllers, or a rest. For now, you’ll hear just step 1.
 
-![The step editor lists the selected step's notes. This example shows a four-note chord and a jump rule.](/screenshots/step-editor.png)
+![Step 1 with C3, E3, and G3. The editor shows C beside the keyboard when it recognizes the chord.](/screenshots/first-chord.png)
 
 ## 3. Give it a rhythm {#give-it-a-rhythm}
 
-Open **Voice 1**, turn **Enable** on, set **Pace** to **8th** and **Rule** to **Up**. Turn Enable off for the other voices so you can hear this one clearly.
+In **Voice 1**, turn on **Enable**. Set **Pace** to **8th** and **Rule** to **Up**. Leave the other voices off.
 
-Click a dot once to select it, then click the selected dot again to turn it off or on. Selecting another dot leaves the rhythm unchanged. Press **Play**: Voice 1 cycles through C, E, and G on its active dots. Change its pace to hear the pattern speed up or slow down. See [Edit the pattern](/docs/voices#pattern-dots).
+Press **Play**. You should hear C, E, and G in order. The chord lasts a bar, but the voice plays a note every eighth note. To leave a gap, select a colored dot and click it again to switch it off. [More about pattern dots](/docs/voices#pattern-dots)
 
 ## 4. Add a second voice {#add-a-second-voice}
 
-Enable **Voice 2**. Choose **Lowest**, set its pace to **4th** (a quarter note), and lower its pitch with the voice's **Transpose** control. Give it a different instrument and a sparse pattern.
+Enable **Voice 2** and set its **Rule** to **Lowest**, **Pace** to **4th**, and **Transpose** to **−12**. Try a bass instrument.
 
-Voice 1 now plays an arpeggio while Voice 2 returns to the bottom note. Both read the same step. Add notes to steps 2–4 to hear the voices follow a chord progression.
+Listen for a low C on each beat under the arpeggio. Add chords to steps 2–4 and both parts will follow the changes.
 
 ## 5. Save your patch {#save-your-patch}
 
-Choose **File → Save** to write a `.midiseq.json` patch. This preserves the steps, voice settings, patterns, and modulation. Use [Export MIDI or audio](/docs/export) when you want a performance you can bring into another app.
+Choose **File → Save** to keep an editable `.midiseq.json` file. It includes your notes, voice settings, patterns, and modulation.
 
-The browser also keeps a working copy, but a saved patch is the copy you can keep, move, and reopen.
+To use what you hear in another app, [export MIDI or audio](/docs/export).
 

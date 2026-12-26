@@ -5,6 +5,7 @@ import collisions from "../public/screenshots/collisions.png"
 import controlMovement from "../public/screenshots/control-movement.png"
 import envelopeEditor from "../public/screenshots/envelope-editor.png"
 import exportMidi from "../public/screenshots/export-midi.png"
+import firstChord from "../public/screenshots/first-chord.png"
 import grid from "../public/screenshots/grid.png"
 import homepage from "../public/screenshots/homepage.png"
 import importMidi from "../public/screenshots/import-midi.png"
@@ -32,6 +33,7 @@ export const screenshots = {
   "control-movement.png": controlMovement,
   "envelope-editor.png": envelopeEditor,
   "export-midi.png": exportMidi,
+  "first-chord.png": firstChord,
   "grid.png": grid,
   "homepage.png": homepage,
   "import-midi.png": importMidi,

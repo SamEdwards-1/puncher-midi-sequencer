@@ -25,8 +25,6 @@ La **Cadence** du séquenceur à l’entrée du pas fixe sa durée. **Sync des v
 
 Les actions **Hold**, **Sync**, **Flip** et **Transpose** acceptent des enveloppes Off/On via leurs engrenages, y compris les petites icônes au-dessus de la grille. Hold et Flip sont lus en fin de pas, Sync à l’entrée et Transpose à chaque note. Hold laissé sur On à la fin peut répéter le pas indéfiniment.
 
-**Activer** est l’interrupteur enregistré au début des outils du motif, au-dessus des points. Son engrenage relie l’automation CC, lue à chaque point.
-
 L’automatisation d’**Activer** est lue à chaque pastille. L’interrupteur Activer change la valeur enregistrée ; **Solo** isole l’écoute indépendamment, sans engrenage d’automatisation. **Canal** change le canal des nouvelles notes. **Instrument** envoie un changement de programme avant la note suivante si nécessaire, puis reprend la valeur enregistrée sur un pas sans enveloppe. Les exports MIDI incluent ces programmes.
 
 **Taille**, **Direction**, **Boucle**, **Gamme**, tonique, **Transposition** et **Ajustement à l’enregistrement** du séquenceur ne sont plus modulables. À l’ouverture, les anciens patches perdent ces liaisons mais gardent leurs enveloppes comme CC ordinaires. La transposition et l’ajustement à la gamme propres à chaque voix restent modulables.

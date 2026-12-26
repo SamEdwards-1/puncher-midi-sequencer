@@ -1,25 +1,25 @@
 ---
 title: Introduction
 group: Start here
-description: What PUNCHER is, how it plays, and which browsers can run it.
+description: How steps and voices work, what you need for sound, and when you need Web MIDI.
 order: 1
 ---
 
 ## What PUNCHER is {#what-it-is}
 
-PUNCHER is a MIDI step sequencer that runs in your browser. There is nothing to install: open the page and start entering notes. Your work stays in the browser until you save a patch or export a MIDI file.
+PUNCHER is a MIDI step sequencer you can play in your browser. Try the built-in synth first. You can enter notes with a mouse or touchscreen and listen without connecting a keyboard.
 
-The sequencer moves through a grid of up to 64 steps, and each step holds a chord of up to four notes. Four **voices** read the current step and play it their own way, each with its own rhythm pattern, pace, note rule, and instrument. One chord can become a bass line, an arpeggio, and a pad at the same time.
+A sequence has up to 64 **steps**. Each step holds up to four notes. The four **voices** share those notes, but each has its own rhythm and instrument. For example, one voice can play the lowest note of a chord on every beat while another cycles through the notes twice as fast.
 
-Conditional jumps change the route through the grid as it plays. Velocity and CC envelopes shape each step, and modulation lets a step's envelope change the voices' and the sequencer's settings.
+To repeat a phrase, add a [jump](/docs/jumps) from its last step back to its first. To change how a step sounds as it plays, draw a [velocity or controller envelope](/docs/envelopes).
 
-## What you can play it through {#sound}
+## Instruments and MIDI {#sound}
 
-PUNCHER has a **built-in synth** that plays General MIDI instruments from a SoundFont, so you can hear a sequence without any MIDI hardware. It can also send MIDI to a DAW, a hardware synth, or another app, and record from a MIDI keyboard. See [Connect MIDI](/docs/midi).
+The **built-in synth** plays General MIDI instruments from a SoundFont. You can also [send MIDI](/docs/midi) to a hardware synth or a track in your DAW, or record notes from a MIDI keyboard.
 
 ## Browser support {#browser-support}
 
-PUNCHER reaches MIDI devices through **Web MIDI**. These browsers support it:
+To use a MIDI device, choose a browser with **Web MIDI** support.
 
 | Browser | Version |
 | --- | --- |
@@ -28,8 +28,8 @@ PUNCHER reaches MIDI devices through **Web MIDI**. These browsers support it:
 | Opera | 30 or later |
 | Mozilla Firefox | 108 or later |
 
-The first time PUNCHER asks for MIDI, the browser asks for your permission. Firefox asks you to add a site permission add-on.
+Allow MIDI access when the browser asks. Firefox may also ask you to install a site permission add-on.
 
-Safari has no Web MIDI of its own. It needs a [third-party extension](https://triglavmodular.hu/mods/safari-webmidi/). See [Safari](/docs/midi#safari).
+For MIDI devices in Safari, see [the Safari extension instructions](/docs/midi#safari).
 
-In a browser without Web MIDI, PUNCHER shows a warning when it opens. The built-in synth still plays, but MIDI ports and keyboards can't be reached.
+If you see a Web MIDI warning, you can still use the built-in synth.

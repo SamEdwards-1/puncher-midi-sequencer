@@ -33,6 +33,6 @@ Staré percentuálne pravidlá sa otvoria ako Vždy s danou pravdepodobnosťou. 
 
 ## Čítanie skokov {#read-the-grid}
 
-Dva body rovnakej farby sú vpravo hore na zdroji a vpravo dole na cieli. Páry ukazujú cestu a môže ich byť viac.
+Hľadajte rovnaké písmeno a farbu. Značka vpravo hore označuje začiatok skoku, terč vpravo dole jeho cieľ. Na jeden krok môže smerovať viac skokov.
 
-![Rovnaké farby spájajú zdroj a cieľ skoku.](/screenshots/grid.png)
+![Modré H označuje skok z kroku 8 na krok 1.](/screenshots/grid.png)
