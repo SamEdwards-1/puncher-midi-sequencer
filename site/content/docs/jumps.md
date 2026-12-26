@@ -1,7 +1,7 @@
 ---
 title: Conditional jumps
 group: Build a sequence
-description: Repeat a phrase, take a detour, or let chance choose the next step.
+description: Repeat a phrase on every pass, every few passes, or at random.
 order: 7
 ---
 
@@ -9,13 +9,13 @@ order: 7
 
 Select a step, then choose **+ Jump rule** beside **+ Add note**. Set a rule, a probability and a destination. Use the crosshair to pick a destination directly from the grid. Each step can have one jump.
 
-When the rule passes and the probability roll succeeds, playback moves to the destination. When it fails, it follows the normal route or the **normal** step you specify. Use **X** to remove the jump.
+Playback jumps only if both tests pass. Otherwise it goes to **Next** or to the step you set under **Normal**. Click **×** to remove the jump.
 
 ![This step jumps to step 1 half the time and otherwise continues normally.](/screenshots/step-editor.png)
 
 ## Jump rules {#rules}
 
-The rules are the same cycles a voice's [dot conditions](/docs/voices#dot-conditions) use, and the rule menu draws each one's first eight visits: ● passes, ○ fails.
+The menu previews the first eight visits to the step. A filled dot (●) means the rule passes. An empty dot (○) means it fails. [Dot conditions](/docs/voices#dot-conditions) use the same cycles.
 
 | Rule | Passes when… |
 | --- | --- |
@@ -25,15 +25,15 @@ The rules are the same cycles a voice's [dot conditions](/docs/voices#dot-condit
 
 ## Probability {#probability}
 
-**Probability** sits beside the rule, from 10% to 100%. Each time the rule passes, a new roll decides whether the jump is taken, so a 2:2 rule at 50% jumps on half of its every-second visits.
+Set **Probability** from 10% to 100%. PUNCHER checks the rule first. With **2:2** at **50%**, visits 1, 3, and 5 always follow the normal route. On visits 2, 4, and 6, the jump has a fresh 50% chance.
 
-For a simple variation, give the end of a phrase an Always jump at **50%** back to its start. Some passes repeat the phrase; others continue to the next section.
+To repeat a phrase at random, set a jump on its last step. Choose **Always**, set **Probability** to **50%**, and target the first step of the phrase.
 
-Files saved before jumps had a probability open with each percentage rule as an Always rule at that probability. Their Last and Not last rules, which followed whichever jump came before anywhere in the sequence, open as Always.
+In older files, percentage rules open as **Always** with the same probability. The former **Last** and **Not last** jump rules open as **Always**.
 
 ## Read jumps in the grid {#read-the-grid}
 
-A jump has two dots in the same color: one at the source's top right and one at the destination's bottom right. Follow the pair to see its route. Several pairs can coexist across the grid.
+Look for the same letter and color on two steps. The badge at the top right marks the step with the rule. The matching target at the bottom right marks the destination. A step can receive more than one jump.
 
-![The matching colored dots connect a jump's source and destination.](/screenshots/grid.png)
+![The blue H badges show the jump from step 8 back to step 1.](/screenshots/grid.png)
 

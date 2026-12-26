@@ -29,7 +29,7 @@ Les préréglages sont groupés avec la longueur du motif, la cadence, la règle
 
 ## Les pastilles des motifs {#pattern-dots}
 
-Sous l’éditeur, quatre pistes partagent seize colonnes. Une pastille colorée joue, une grise se tait ; les pastilles estompées dépassent la longueur du motif. Cliquez ou touchez une pastille pour la sélectionner et ouvrir sa voix sans changer le rythme. Cliquez ou touchez de nouveau la pastille sélectionnée pour l’activer ou la désactiver. Le clic droit ou l’appui long sélectionne sans basculer. Une bande marque les [pastilles atteintes](/docs/voices#pace-bands) et des icônes de lien en bas à droite des pastilles les [collisions](/docs/voices#collisions). À droite, **2×** ou **¼×** indique le nombre de tours du motif par pas.
+Sous l’éditeur, quatre pistes partagent seize colonnes. Une pastille colorée joue, une grise se tait ; les pastilles estompées dépassent la longueur du motif. Cliquez ou touchez une pastille pour la sélectionner et ouvrir sa voix sans changer le rythme. Cliquez ou touchez de nouveau la pastille sélectionnée pour l’activer ou la désactiver. Le clic droit ou l’appui long sélectionne sans basculer. Une bande marque les [pastilles atteintes](/docs/voices#pace-bands) et des icônes de lien en bas à droite des pastilles les [collisions](/docs/voices#collisions).
 
 Cliquez sur le numéro ou l’instrument pour ouvrir ou fermer la carte. **Muet** et **Solo** servent à l’écoute temporaire. L’interrupteur automatisable **Activer** commence les outils au-dessus des points ; les préréglages sont groupés avec la longueur, la cadence, la règle et la vélocité. Les flèches **Motifs** importent et exportent les quatre voix. Voir [Activer et Solo](/docs/voices#enable-and-solo) et [Modifier le motif](/docs/voices#pattern-dots).
 
@@ -64,6 +64,8 @@ Sous 768 px, les onglets sont **Grille** et **Pas**. Un seul menu réunit Fichie
 ## Transport et tempo {#transport}
 
 **Lecture** démarre au pas sélectionné, ou au début de la boucle s’il est hors de celle-ci. **Pré-écoute** reste désactivée tant que la séquence n’est pas arrêtée. **Enregistrement** arme l’entrée MIDI à partir du pas sélectionné. Réglez le tempo de **20 à 400 BPM** au clavier, par glissement vertical ou avec moins et plus.
+
+Cliquez sur **4/4** à côté du tempo pour changer de mesure ou ajouter un changement à une mesure précise. Le compteur indique la mesure, le temps et la double croche. **1.2.1** marque le début du deuxième temps de la première mesure.
 
 En cas de silence ou d’enregistrement impossible, lisez le message en bas à gauche. Il passe en haut à gauche pour ne pas cacher la commande survolée ; Échap le ferme. Il signale les routages ou entrées manquants, le chargement du synthé et l’absence de Web MIDI.
 

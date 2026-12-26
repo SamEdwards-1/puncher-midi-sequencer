@@ -20,13 +20,13 @@ order: 4
 3. 在 PUNCHER 中，在「**设置 → MIDI → 输出**」下勾选同一个端口。
 4. 让接收端的乐器与各声部的 MIDI 通道对应。每个声部使用不同的通道。
 
-勾选的输出会接收整个音序。**声部输出**可以把单个声部发送到额外的端口。要把声部完全分开，请不要勾选共享输出，并为每个声部分配一个端口。步 CC 和时钟只会发送到共享的、已勾选的输出。
+勾选的输出会接收整个音序。**声部输出**可以把单个声部发送到额外的端口。要把声部完全分开，请不要勾选共享输出，并为每个声部分配一个端口。 乐步的 CC 只发送到共享输出。时钟和播放控制可单独设置输出。
 
 ![共享输出承载所有声部。声部输出添加单独的路由。](/screenshots/settings-midi.png)
 
 ## Windows：使用 loopMIDI 创建虚拟端口 {#loopmidi}
 
-Windows 没有内置在应用之间传递 MIDI 的方式。[loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) 是 Tobias Erichsen 开发的免费工具，可以创建虚拟 MIDI 端口，任何应用都可以向其发送或从中接收。
+[loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) 可以创建虚拟 MIDI 端口，连接 Windows 上的两个应用。
 
 1. 下载并安装 loopMIDI，然后打开它。
 2. 为端口输入一个名称，例如 `PUNCHER out`，然后按 **+**。
@@ -57,6 +57,6 @@ Safari 不支持 Web MIDI。要在 Safari 中使用 MIDI 设备，请安装第�
 
 ## MIDI 时钟 {#clock}
 
-PUNCHER 可以向每个已勾选的输出发送 MIDI 时钟、开始和停止消息。暂停时发送停止，继续播放时发送继续。时钟每拍发送 24 个脉冲。你可以在「**设置 → MIDI**」中关闭此功能。
+在**设置 → MIDI → 时钟**中选择同步输出。默认使用音符输出。每个四分音符发送 24 个时钟脉冲。要控制另一台音序器的播放，请另行启用 Start、Stop 和 Continue 消息。
 
-它还可以跟随已启用输入上收到的时钟的**速度**。传入的开始和停止消息会被忽略：PUNCHER 的走带仍由你控制。
+要跟随外部设备，请选择同步输入。可以只跟随速度、只跟随播放控制，也可以两者都选。时钟中断 500 毫秒后播放暂停。发送 Start 或 Continue 即可恢复。

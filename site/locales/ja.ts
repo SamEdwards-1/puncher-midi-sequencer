@@ -60,10 +60,9 @@ const ja: SiteStrings = {
   },
   home: {
     eyebrow: "PUNCHER / ドキュメント",
-    // the headline's three lines: "A few notes." / "Four ways" / "to play."
-    title: ["いくつかの音。", "鳴らし方は", "4 通り。"],
+    title: ["はじめての", "MIDI", "シーケンス"],
     description:
-      "シーケンサーに慣れましょう。パターンを組み、ボイスごとにリズムを与えて、次のステップがどこへ向かうかを確かめてください。",
+      "コードを入力し、内蔵シンセで聴いてみましょう。同じステップで、ベースとアルペジオを別々のボイスに割り当てられます。",
     firstSequence: "最初のシーケンスを作る",
     startHere: "ここから",
     workspace: "ワークスペース",
@@ -74,8 +73,8 @@ const ja: SiteStrings = {
     // after the big "04" and "01"
     independentVoices: "独立したボイス",
     sharedSequence: "共通のシーケンス",
-    startEyebrow: "最初の音から完成したパッチまで",
-    startTitle: "出発点を見つけましょう。",
+    startEyebrow: "基本操作",
+    startTitle: "音を出すには",
     lookAround: "ひととおり見てみる",
     cards: [
       {
@@ -94,34 +93,37 @@ const ja: SiteStrings = {
         label: "エンベロープを見る",
       },
     ],
-    deepEyebrow: "その奥にあるもの",
-    deepTitle: "ひと味違うシーケンス。",
+    deepEyebrow: "パターンと変調",
+    deepTitle: "コードの音をボイスに割り当てる",
     // two lines
-    deepAside: ["ステップはノートを持つだけ。", "その先はボイス次第です。"],
+    deepAside: [
+      "1ステップに最大4音を入力できます。",
+      "各ボイスはその中から1音ずつ鳴らします。",
+    ],
     voicesAlt:
       "ボイス1をピアノロール全幅に展開し、パターンのドット、ボイス設定、ドットのオプションを表示",
     voicesEyebrow: "リズム / ノートの選択",
-    voicesTitle: "1 つのコード、4 つの視点。",
+    voicesTitle: "ベースとアルペジオを重ねる",
     voicesText:
-      "各ボイスは、現在のステップを自分のレートで読み取ります。1 つのコードが、ベースライン、アルペジオ、メロディーになり、重なっては離れていきます。",
+      "ボイス1で最低音を繰り返し、ボイス2でコードの音を低い順に鳴らします。",
     voicesLink: "ボイスを理解する",
     modulationAlt:
       "ボイス1のゲートを16種類の値で変化させるステップ型MIDI CCエンベロープ",
     modulationEyebrow: "コントロール / 動き",
-    modulationTitle: "MIDI CC オートメーションに完全対応。",
+    modulationTitle: "音の長さを変える",
     modulationText:
-      "エンベロープを描いて編集し、シーケンサーの設定をモジュレーションできます。任意の CC エンベロープを作って、MIDI の送信先へ一緒に送ることもできます。",
+      "ゲートの歯車を開いてエンベロープを描きます。線が高いほど音が長く続きます。",
     modulationLink: "モジュレーションを使う",
     references: "便利なリファレンス",
-    exportTitle: "持ち出す",
+    exportTitle: "シーケンスの書き出し",
     exportText: "MIDI、WAV、MP3 で書き出す",
     jumpsTitle: "ルートを変える",
     jumpsText: "繰り返し、寄り道、偶然",
-    shortcutsTitle: "手を止めずに",
+    shortcutsTitle: "キーボードショートカット",
     shortcutsText: "キーボードのリファレンス",
     helpEyebrow: "音がおかしいときは",
-    helpTitle: "演奏できるようにしましょう。",
-    helpText: "信号経路や不足している設定を確認しましょう。",
+    helpTitle: "音が出ないときは",
+    helpText: "有効なボイスとMIDIの出力先を確認してください。",
     troubleshooting: "トラブルシューティング",
   },
 }

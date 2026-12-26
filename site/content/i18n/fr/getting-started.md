@@ -9,7 +9,7 @@ order: 2
 
 Ouvrez PUNCHER dans un navigateur qui [prend en charge Web MIDI](/docs/introduction#browser-support), comme Chrome, Edge, Opera ou Firefox. Vous pouvez utiliser le synthé intégré sans clavier MIDI ni instrument externe. La première fois que vous l’activez, l’application télécharge une SoundFont et la conserve dans votre navigateur.
 
-PUNCHER a deux horloges à garder en tête : le séquenceur passe d’un **pas** à l’autre, tandis que chaque **voix** joue les notes du pas en cours à sa propre cadence. Un pas peut contenir jusqu’à quatre notes. Ces notes sont la matière ; les voix décident de la façon de les jouer.
+Vous allez saisir un seul accord. La voix 1 en jouera les notes en arpège et la voix 2 répétera la basse.
 
 ## 1. Choisir un son {#choose-a-sound}
 
@@ -25,7 +25,7 @@ Choisissez **Fichier → Nouveau** pour un patch vide, puis cliquez sur le **pas
 
 Réglez la **Taille** du séquenceur sur **4**, sa **Cadence** sur **1 mesure** et sa **Boucle** sur **Enregistrée**. La boucle enregistrée s’arrête au dernier pas qui contient des notes, des CC ou un silence. Avec seulement le pas 1 rempli, cet accord se répète.
 
-![L’éditeur de pas liste les notes du pas sélectionné. Cet exemple montre un accord de quatre notes et une règle de saut.](/screenshots/step-editor.png)
+![Pas 1 avec les notes C3, E3 et G3. L’éditeur reconnaît un accord de do majeur.](/screenshots/first-chord.png)
 
 ## 3. Lui donner un rythme {#give-it-a-rhythm}
 

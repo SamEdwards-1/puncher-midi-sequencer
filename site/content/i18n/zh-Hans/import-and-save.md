@@ -17,7 +17,7 @@ order: 13
 
 音符按起始时间进入，和弦从低到高，同一琴键每步只存一次。原音长不决定播放，音序器与声部决定它。
 
-![MIDI导入预览所选轨道和范围。](/screenshots/import-midi.png)
+![已选择三条音轨，预览显示两个小节的音符。](/screenshots/import-midi.png)
 
 ## 过滤并适配素材 {#filter-and-fit}
 
@@ -33,7 +33,7 @@ order: 13
 
 ## 插入和弦进行 {#chord-progressions}
 
-使用「**序列工具栏 → 插入和弦进行…**」一步为序列打下和声基础。选择进行、**调**和落点方式,可先试听,然后按**插入**。一次撤销即可恢复;取消不会改变任何内容。
+在音序工具栏打开**插入和弦进行**。选择预设，或切换到自定义，从面板依次添加和弦。插入前可以调整顺序或移除和弦。
 
 音符放在步上,而不是声部上:每个和弦填满一步,声部按各自的[规则](/docs/voices#note-rules)从中选音。接下来可用规则和[节奏预设](/docs/voices#rhythm-presets)把和弦变成琶音或低音线。
 
@@ -48,7 +48,7 @@ order: 13
 
 点击和弦条中的和弦可试听,按**播放**可按实际声音依次听完。序列播放时两者都不可用。
 
-![选中 C 调流行轴的对话框,显示和弦条和插入将做的事。](/screenshots/chord-progression.png)
+![C 调 Pop axis 占第 2 至 5 步，连线显示各音在 C、G、Am 和 F 之间的移动。](/screenshots/chord-progression.png)
 
 ## 和弦进行列表 {#progression-list}
 

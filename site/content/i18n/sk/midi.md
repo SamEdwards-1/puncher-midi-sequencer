@@ -20,13 +20,13 @@ V časti **Nastavenia → SoundFont** môžete pridať súbory **SF2, SF3 alebo 
 3. V aplikácii PUNCHER zaškrtnite ten istý port v časti **Nastavenia → MIDI → Výstupy**.
 4. Nastavte prijímajúce nástroje na MIDI kanály hlasov. Každý hlas má iný kanál.
 
-Zaškrtnutý výstup dostáva celú sekvenciu. **Výstupy hlasov** môžu posielať jednotlivé hlasy na ďalšie porty. Ak chcete hlasy úplne oddeliť, nechajte spoločné výstupy nezaškrtnuté a každému hlasu priraďte port. CC krokov a hodiny idú iba na spoločné zaškrtnuté výstupy.
+Zaškrtnutý výstup dostáva celú sekvenciu. **Výstupy hlasov** môžu posielať jednotlivé hlasy na ďalšie porty. Ak chcete hlasy úplne oddeliť, nechajte spoločné výstupy nezaškrtnuté a každému hlasu priraďte port. CC krokov idú na spoločné výstupy. Hodiny a ovládanie prehrávania môžete smerovať samostatne.
 
 ![Spoločné výstupy nesú všetky hlasy. Výstupy hlasov pridávajú samostatné trasy.](/screenshots/settings-midi.png)
 
 ## Windows: virtuálne porty s loopMIDI {#loopmidi}
 
-Windows nemá vstavaný spôsob, ako si aplikácie môžu posielať MIDI. [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html), bezplatný nástroj od Tobiasa Erichsena, vytvára virtuálne MIDI porty, do ktorých môže ktorákoľvek aplikácia posielať alebo z nich prijímať.
+[loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) vytvára virtuálne MIDI porty na prepojenie aplikácií vo Windowse.
 
 1. Stiahnite a nainštalujte loopMIDI a potom ho otvorte.
 2. Zadajte názov portu, napríklad `PUNCHER out`, a stlačte **+**.
@@ -57,6 +57,6 @@ Ak prehliadač prístup zablokuje, povoľte MIDI zariadenia v povoleniach strán
 
 ## MIDI hodiny {#clock}
 
-PUNCHER dokáže posielať MIDI hodiny, štart a stop na každý zaškrtnutý výstup. Pozastavenie pošle stop a pokračovanie v prehrávaní pošle continue. Hodiny posielajú 24 tikov na dobu. Vypnúť to môžete v časti **Nastavenia → MIDI**.
+V časti **Nastavenia → MIDI → Hodiny** vyberte výstupy synchronizácie. Predvolene sú rovnaké ako pre noty. Hodiny vysielajú 24 impulzov na štvrťovú notu. Na ovládanie iného sekvencera zapnite aj odosielanie Start, Stop a Continue.
 
-Dokáže tiež preberať **tempo** z hodín prijatých na zapnutom vstupe. Prichádzajúce správy štart a stop sa ignorujú: prehrávanie aplikácie PUNCHER stále ovládate vy.
+Ak má PUNCHER sledovať iné zariadenie, vyberte vstup a zapnite sledovanie tempa, ovládania prehrávania alebo oboch. Po 500 ms bez impulzu sa prehrávanie pozastaví. Obnovíte ho správou Start alebo Continue.

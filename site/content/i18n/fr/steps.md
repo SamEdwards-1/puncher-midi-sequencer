@@ -29,6 +29,12 @@ En do majeur, essayez **F3 A3 C4 E4** au pas 13 et **F3 G#3 C4 D4** au pas 14. C
 
 Les diagrammes analysent toutes les notes mémorisées, y compris au-delà de la limite de lecture. Les pas vides, silences, pas sautés ou contenant uniquement des CC gardent leurs indications d’état. La vue change la façon de lire la séquence ; les réglages des voix continuent de déterminer ce que vous entendez.
 
+## Calcul de la tension {#tension}
+
+À l’arrêt, déplacez le point du pas dans **Conduite des voix**. Le mouvement mesure le déplacement depuis l’accord précédent. La tension dépend uniquement des intervalles dans l’accord choisi. Écoutez le résultat avant de l’appliquer au pas.
+
+Ignorez les doublures à l’octave. Comptez 2 points par demi-ton, septième majeure ou triton, 1 par ton ou septième mineure et 0 pour les autres paires. Cmaj7 vaut 2 points pour B–C. C7 en vaut 3.
+
 ## Sélectionner plusieurs pas {#select-several}
 
 **Maj + clic** sélectionne tous les pas entre le pas courant et celui visé. On peut aussi dessiner un rectangle depuis l’espace autour des pas ; commencer sur un pas lance son export MIDI hors du navigateur. L’éditeur garde le premier pas sélectionné.

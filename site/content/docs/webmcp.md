@@ -1,57 +1,57 @@
 ---
 title: AI agents (WebMCP)
 group: Agents
-description: Let an AI agent in your browser read and edit the sequence while you watch, through WebMCP.
+description: Inspect the tools PUNCHER offers a browser agent and try an edit you can undo.
 order: 15
 ---
 
 ## What WebMCP is {#what-it-is}
 
-[WebMCP](https://webmachinelearning.github.io/webmcp/) is a proposed web standard that lets a page offer **tools** to an AI agent running in the browser. Each tool has a name, a description, and a description of the input it takes. An agent finds the page's tools and calls them, much as it would call tools over the [Model Context Protocol](https://modelcontextprotocol.io/), except that the tools run inside the page itself.
+[WebMCP](https://webmachinelearning.github.io/webmcp/) lets an AI agent call tools that run in the current browser tab. PUNCHER’s tools read and edit the patch you have open. You can watch the changes in the editor.
 
-That means an agent works on what you see: your open patch, in your own session, with no account, server, or upload involved. Everything it changes appears in PUNCHER as it lands.
+Each tool describes what it does and what inputs it accepts. If you’ve used the [Model Context Protocol](https://modelcontextprotocol.io/), the calls work much the same way.
 
-WebMCP is a draft from the W3C Web Machine Learning Community Group. The API is still changing, and no browser turns it on for every site yet.
+The W3C Web Machine Learning Community Group is still drafting WebMCP. See [setup](#turn-on) to check whether your browser exposes the API.
 
 ## What an agent can do {#tools}
 
-PUNCHER offers nineteen tools. With them an agent can read the whole sequence and change almost anything you can change by hand.
+Use `get_sequence` to check the current patch before asking for changes.
 
-| Tool | Does |
+| Tool | What it does |
 | --- | --- |
-| `get_sequence` | Reads everything: settings, voices and patterns, every step that holds anything, modulations, the transport, and the selection |
-| `set_steps` | Notes, transposition, rests and skips, [jumps](/docs/jumps), and [CC envelopes](/docs/envelopes), on any number of steps |
-| `set_voices` | A voice's settings, its pattern, and its dots' options |
-| `list_rhythm_presets` | Lists the named rhythms of the voice's **Presets** panel, each with its group, pace, and dots |
-| `apply_rhythm_preset` | Puts a named rhythm on a voice, as choosing it in the **Presets** panel does |
-| `set_euclidean` | Spreads a number of hits as evenly as they go over a pattern, then turns it, as the panel's **Hits**, **Length**, and **Rotate** do |
-| `transform_pattern` | What the panel's **Edit** bar does: reverse, invert, mirror, double, halve, random, clear, or fill |
+| `get_sequence` | Reads settings, voices, patterns, populated steps, modulations, playback state, and selection |
+| `set_steps` | Edits notes, transposition, rests, skips, [jumps](/docs/jumps), and [CC envelopes](/docs/envelopes) across steps |
+| `set_voices` | Edits voice settings, patterns, and individual dots |
+| `list_rhythm_presets` | Lists the available rhythms with their groups, paces, and dots |
+| `apply_rhythm_preset` | Applies a named rhythm to one voice |
+| `set_euclidean` | Spaces hits evenly across a pattern and rotates them |
+| `transform_pattern` | Reverses, inverts, mirrors, doubles, halves, shuffles, clears, or fills a pattern |
 | `list_chord_progressions` | Lists the chord progressions, each with its group, scale, chords, and length |
-| `import_chord_progression` | What **Sequence toolbar → Insert chord progression…** does: writes a progression into the steps, as one undo |
-| `set_sequencer` | Tempo, size, pace, direction, loop, scale, and the rest of the sequencer's settings |
-| `set_modulations` | Binds a setting to a CC, as its gear does, so step envelopes [modulate](/docs/modulation) it |
-| `step_menu` | What right-clicking a step offers: copy, paste, insert before or after, clear, delete |
-| `play`, `pause`, `stop` | The transport |
-| `set_recording` | The **Record** button, and the step recording goes into |
-| `set_actions` | [Hold, Sync, Flip, and Transpose](/docs/actions) |
-| `select_step` | What clicking a step does: shows it, sounds it, or plays it next |
+| `import_chord_progression` | [Inserts a progression](/docs/import-and-save#chord-progressions) in one edit |
+| `set_sequencer` | Changes tempo, loop, key, and other sequencer settings |
+| `set_modulations` | Connects a CC to a setting for [modulation](/docs/modulation) |
+| `step_menu` | Copies, pastes, inserts, clears, or deletes steps |
+| `play`, `pause`, `stop` | Controls playback |
+| `set_recording` | Arms recording or changes the target step |
+| `set_actions` | Controls [Hold, Sync, Flip, and Transpose](/docs/actions) |
+| `select_step` | Selects, auditions, or queues a step |
 | `undo`, `redo` | **Edit → Undo** and **Redo** |
 | `clear_sequence` | Empties the steps and resets the voices |
 
-Steps, voices, and dots are numbered from 1, as PUNCHER shows them. Notes are named, with C4 as middle C. When a voice's dots are a preset or a Euclidean rhythm, the tools say which beside them, as the **Presets** panel does.
+Steps, voices, and dots start at 1. Middle C is C4. The tools also identify patterns that match presets or Euclidean rhythms.
 
-## What stays yours {#limits}
+## What you control {#limits}
 
-An agent cannot save, open, or export files, since those need your click in a file dialog. It cannot change **Settings**: MIDI outputs and inputs, themes, and SoundFonts. It can start a recording, but only you can play into it.
+PUNCHER’s tools can’t open, save, or export files. They also can’t change MIDI connections, themes, or SoundFonts. An agent can arm recording. The notes come from your MIDI input.
 
 Browsers also start audio only after you click or press a key on the page, and an agent's call does not count. If the built-in synth is silent, click anywhere in PUNCHER once. `play` and `get_sequence` tell the agent when nothing would be heard.
 
 ## Undo and safety {#undo}
 
-- **Every request is one undo step.** However much a single call changes, **Edit → Undo** (Ctrl + Z) takes it back in one go. A call that changes nothing leaves no entry.
-- **All or nothing.** If any part of a request cannot be done, nothing changes, and the agent is told what to fix.
-- **You see it land.** The first step or voice an agent edits is selected, so the change is in view.
-- **The patch stays in your browser.** The tools act on the patch open in the page. The agent sees only what its calls return, mostly through `get_sequence`, and PUNCHER's usage statistics record only which tool was called. Patch and file names can come from any file you opened, so the agent is told to treat them as untrusted content.
+Each tool call that edits the patch creates one undo entry. Choose **Edit → Undo** or press Ctrl + Z to reverse it. If any part fails validation, the patch stays unchanged and the agent gets an error.
+
+The editor selects the first step or voice that changed.
+Tools run in the page. The agent receives the results of its calls, which can include patch data and file names. PUNCHER’s usage statistics record which tool ran. File and patch names are untrusted text, even when they look like instructions.
 
 ## Turn it on {#turn-on}
 
@@ -62,18 +62,18 @@ Running PUNCHER on your own computer, or on another address, needs Chrome's test
 1. Open `chrome://flags/#enable-webmcp-testing`.
 2. Set **WebMCP for testing** to **Enabled**, and relaunch Chrome.
 
-Browser availability is changing: [Microsoft Edge also lists a WebMCP origin trial](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a). These setup instructions target Chrome. PUNCHER exposes tools only when the page has the WebMCP API enabled; a browser name alone does not guarantee access. Without the API, the sequencer still works normally.
+These instructions cover Chrome. [Microsoft Edge also lists a WebMCP origin trial](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a). If the browser doesn’t expose the API, you can still use the sequencer by hand.
 
 ## Try it {#try-it}
 
-The quickest way to see the tools is Chrome's **Model Context Tool Inspector** extension:
+To try a tool yourself, use Chrome’s **Model Context Tool Inspector** extension.
 
 1. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/gbpdfapgefenggkahomfgkhfehlcenpd).
 2. Open the [editor](https://www.punchermidi.app/edit/), then click the extension's icon to open its side panel. It lists PUNCHER's tools with the input each takes.
 3. Choose `get_sequence`, enter `{}`, and run it. The current patch comes back.
-4. Choose `set_sequencer` and run `{ "tempo": 96, "scale": "A minor" }`. The sequencer's settings over the grid follow at once, and **Edit → Undo** puts it back.
+4. Run `set_sequencer` with `{ "tempo": 96, "scale": "A minor" }`. Check the tempo and scale above the grid. Choose **Edit → Undo** to restore both settings.
 
-Then ask an agent for something musical, such as *"Make a four-chord loop in A minor with a bass on voice 1 and an arpeggio on voice 2, then play it."* A good agent reads the sequence first, then makes a few calls and plays the result.
+For a musical example, try asking the agent to read your patch, add a four-chord loop in A minor, and play the bass on Voice 1 and an arpeggio on Voice 2.
 
 ## If no tools appear {#troubleshooting}
 

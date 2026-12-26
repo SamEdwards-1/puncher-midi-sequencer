@@ -1,7 +1,7 @@
 ---
 title: Connect MIDI
 group: Start here
-description: Route the voices to an instrument, record a keyboard, or use PUNCHER's built-in sound.
+description: Listen in your browser, send notes to a DAW, or sync two sequencers.
 order: 4
 ---
 
@@ -15,18 +15,20 @@ Under **Settings → SoundFont**, you can add **SF2, SF3, or DLS** files. The se
 
 ## Send MIDI to another instrument {#external-output}
 
-1. Connect your MIDI hardware, or create a virtual MIDI port for another app: with [loopMIDI](#loopmidi) on Windows, or the [IAC Driver](#macos) on a Mac.
+1. Connect the hardware. For another app on the same computer, set up a virtual port with [loopMIDI](#loopmidi) on Windows or the [IAC Driver](#macos) on a Mac.
 2. In your DAW or instrument, enable that port as an input. Arm or monitor the receiving track as needed.
 3. In PUNCHER, tick the same port under **Settings → MIDI → Outputs**.
 4. Match the receiving instruments to the voices' MIDI channels. Each voice has a different channel.
 
-A ticked output receives the whole sequence. **Voice outputs** can send individual voices to additional ports. To separate the voices completely, leave the shared outputs unticked and assign a port to each voice. Step CCs go only to shared outputs; clock and transport have their own routing under **Clock**.
+Every ticked **Output** receives all four voices. Use **Voice outputs** to send a single part to an extra port. For four separate routes, untick the shared outputs and give each voice its own port.
+
+Step CCs go only to shared outputs. Set up MIDI clock and transport separately under **Clock**.
 
 ![Shared outputs carry all voices. Voice outputs add individual routes.](/screenshots/settings-midi.png)
 
-## Windows: virtual ports with loopMIDI {#loopmidi}
+## Set up loopMIDI on Windows {#loopmidi}
 
-Windows has no built-in way to pass MIDI between apps. [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html), a free utility by Tobias Erichsen, creates virtual MIDI ports that any app can send to or receive from.
+[loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) lets two Windows apps share a virtual MIDI cable. Create one port per connection.
 
 1. Download and install loopMIDI, then open it.
 2. Type a name for the port, such as `PUNCHER out`, and press **+**.
@@ -35,9 +37,9 @@ Windows has no built-in way to pass MIDI between apps. [loopMIDI](https://www.to
 
 loopMIDI must be running for its ports to exist. Turn on its option to start with Windows if you use it often.
 
-## macOS: Audio MIDI Setup {#macos}
+## Set up the IAC Driver on macOS {#macos}
 
-A Mac manages MIDI devices in **Audio MIDI Setup**, in **Applications → Utilities**. Choose **Window → Show MIDI Studio** to see the connected devices. Apple's guide explains how to [set up MIDI devices](https://support.apple.com/guide/audio-midi-setup/set-up-midi-devices-ams875bae1e0/mac).
+Open **Applications → Utilities → Audio MIDI Setup** and choose **Window → Show MIDI Studio**. For help with hardware, see [Apple’s MIDI setup guide](https://support.apple.com/guide/audio-midi-setup/set-up-midi-devices-ams875bae1e0/mac).
 
 To send MIDI to another app on the same Mac, use the built-in **IAC Driver**:
 
@@ -47,7 +49,7 @@ To send MIDI to another app on the same Mac, use the built-in **IAC Driver**:
 
 ## Safari {#safari}
 
-Safari does not support Web MIDI. To use MIDI devices in Safari, install the third-party [Safari WebMIDI extension](https://triglavmodular.hu/mods/safari-webmidi/) and allow it on this site. Without it, only the built-in synth is available. Edge, Chrome, Opera, and Firefox support Web MIDI directly; see [Browser support](/docs/introduction#browser-support).
+To use a MIDI device in Safari, install the third-party [Safari WebMIDI extension](https://triglavmodular.hu/mods/safari-webmidi/) and allow it on this site. You can play the built-in synth without the extension. See [Browser support](/docs/introduction#browser-support) for browsers with built-in Web MIDI.
 
 ## Receive notes and controllers {#midi-input}
 
@@ -61,23 +63,23 @@ Open **Settings → MIDI → Clock** to choose how PUNCHER synchronizes with har
 
 ### Send clock and transport
 
-**Send MIDI clock** sends 24 ticks per quarter note while playing. **Send Start / Stop / Continue** controls the receiving sequencer independently: Play starts it, Pause stops it, and resuming sends Continue. Start and Continue are scheduled with playback, so the first clock shares the notes' timing.
+**Send MIDI clock** sends 24 ticks per quarter note during playback. Turn on **Send Start / Stop / Continue** to control the other sequencer too. Play starts it, Pause stops it, and resuming sends Continue. Start and Continue line up with the first clock tick.
 
-Enable **Send song position on start and resume** for receivers that support Song Position Pointer. Position is measured in sixteenth notes of elapsed playback, rather than grid step numbers: steps can have different lengths, jumps, and repeats. A fresh local Play defines position zero at the selected starting step.
+If the receiver supports Song Position Pointer, enable **Send song position on start and resume**. The selected starting step counts as zero. Position advances in sixteenth notes of elapsed playback, including repeats and jumps.
 
 By default, sync uses the note outputs. Untick **Use note outputs for sync** to select dedicated sync outputs, including devices that receive no notes. The built-in synth does not receive MIDI sync.
 
 ### Follow another sequencer
 
-Choose a **Sync input**. A named sync input works without enabling it for note recording. **First active enabled input** listens to the enabled note inputs and locks to the first one sending clock or transport; other sources are ignored until the sync settings change. This prevents two clocks from doubling the tempo.
+Pick a **Sync input** to receive timing from one device. You can leave that port off for recording. **First active enabled input** listens to your enabled note inputs and follows the first to send clock or transport. To switch sources, change the sync settings.
 
 - Enable **Take tempo from MIDI clock** alone to follow BPM while controlling playback yourself.
 - Enable **Follow MIDI transport** alone to receive Start, Stop, and Continue while keeping the local tempo.
-- Enable both for phase and tempo synchronization, including Song Position Pointer while stopped. Start resets to the sequence's beginning. Stop holds position; Continue resumes from it. Start and Continue take effect on the next clock tick.
+- Enable both to follow the tempo and transport together. PUNCHER accepts Song Position Pointer while stopped. Start returns to the beginning. Stop holds your place and Continue resumes from there. Start and Continue take effect on the next clock tick.
 
-While following tempo, the transport shows MIDI and the received BPM instead of an editable tempo field. The Clock settings show the source and whether clock is waiting, arriving, locked, or lost. **Sync offset** adjusts external playback by −100 to +100 ms; negative plays earlier and positive later, relative to PUNCHER's normal output buffering delay.
+When you follow another device’s tempo, the BPM field shows **MIDI** and the incoming tempo. Check **Clock** for the source and its status. If the parts sound out of time, adjust **Sync offset** from −100 to +100 ms. Negative values play earlier, positive values later.
 
-If clock stops arriving for 500 ms or the source disconnects, externally synchronized playback pauses and silences its notes. Send a fresh Start or Continue to resume. Clock reception alone never restarts playback after a dropout. A changed sync mode or source resets the input lock.
+If the source disconnects or no clock arrives for 500 ms, playback pauses and the notes stop. Send Start or Continue from the other device to resume. Clock ticks alone won’t restart playback.
 
 Sending clock is suspended while following tempo, and sending transport is suspended while following transport. This prevents a MIDI feedback loop. Local emergency Stop remains available.
 

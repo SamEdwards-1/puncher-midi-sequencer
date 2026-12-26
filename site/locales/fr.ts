@@ -64,10 +64,9 @@ const fr: SiteStrings = {
   },
   home: {
     eyebrow: "PUNCHER / DOCUMENTATION",
-    // the headline's three lines: "Quelques notes." / "Quatre façons" / "de jouer."
-    title: ["Quelques notes.", "Quatre façons", "de jouer."],
+    title: ["Votre", "première", "séquence MIDI"],
     description:
-      "Faites connaissance avec votre séquenceur. Construisez un motif, donnez à chaque voix son propre rythme, et voyez où le pas suivant vous emmène.",
+      "Entrez un accord et écoutez-le sur le synthé intégré. Faites jouer la basse à une voix et l’arpège à une autre.",
     firstSequence: "Créer votre première séquence",
     startHere: "COMMENCEZ ICI",
     workspace: "L’ESPACE DE TRAVAIL",
@@ -78,8 +77,8 @@ const fr: SiteStrings = {
     // after the big "04" and "01"
     independentVoices: "voix indépendantes",
     sharedSequence: "séquence partagée",
-    startEyebrow: "DE LA PREMIÈRE NOTE AU PATCH FINI",
-    startTitle: "Trouvez votre point de départ.",
+    startEyebrow: "PREMIERS PAS",
+    startTitle: "Les bases de PUNCHER",
     lookAround: "Faire le tour",
     cards: [
       {
@@ -98,34 +97,37 @@ const fr: SiteStrings = {
         label: "Découvrir les enveloppes",
       },
     ],
-    deepEyebrow: "SOUS LA SURFACE",
-    deepTitle: "Un autre genre de séquence.",
+    deepEyebrow: "MOTIFS ET MODULATION",
+    deepTitle: "Comment les voix jouent un accord",
     // two lines
-    deepAside: ["Les pas contiennent les notes.", "La suite dépend des voix."],
+    deepAside: [
+      "Un pas contient jusqu’à quatre notes.",
+      "Chaque voix en joue une à la fois.",
+    ],
     voicesAlt:
       "La voix 1 déployée sur le piano roll, avec les points du motif, les réglages de voix et les options du point visibles",
     voicesEyebrow: "RYTHME / CHOIX DES NOTES",
-    voicesTitle: "Un accord. Quatre points de vue.",
+    voicesTitle: "Une basse et un arpège",
     voicesText:
-      "Chaque voix lit le pas en cours à sa propre cadence. Faites d’un accord une ligne de basse, un arpège et une mélodie qui se rejoignent puis s’éloignent.",
+      "Faites répéter la note la plus grave par la première voix. Réglez la deuxième pour qu’elle joue les notes de l’accord de bas en haut.",
     voicesLink: "Comprendre les voix",
     modulationAlt:
       "Une enveloppe MIDI CC en paliers fait varier le Gate de la voix 1 sur seize valeurs",
     modulationEyebrow: "CONTRÔLE / MOUVEMENT",
-    modulationTitle: "Automation complète des CC MIDI.",
+    modulationTitle: "Varier la durée des notes",
     modulationText:
-      "Dessinez et modifiez des enveloppes pour moduler les réglages du séquenceur. Ou créez des enveloppes de CC libres, à envoyer dans votre routage MIDI.",
+      "Ouvrez la roue dentée du Gate et dessinez une enveloppe. Plus la courbe monte, plus les notes durent.",
     modulationLink: "Travailler avec la modulation",
     references: "Références utiles",
-    exportTitle: "Emportez votre musique",
+    exportTitle: "Exporter la séquence",
     exportText: "Exporter en MIDI, WAV ou MP3",
     jumpsTitle: "Changer de parcours",
     jumpsText: "Répétitions, détours et hasard",
-    shortcutsTitle: "Gardez les mains en mouvement",
+    shortcutsTitle: "Raccourcis clavier",
     shortcutsText: "Les raccourcis clavier",
     helpEyebrow: "QUAND QUELQUE CHOSE SONNE MAL",
-    helpTitle: "On vous remet en selle.",
-    helpText: "Vérifiez le trajet du signal ou cherchez un réglage manquant.",
+    helpTitle: "Vous n’entendez rien ?",
+    helpText: "Vérifiez les voix actives et les sorties MIDI.",
     troubleshooting: "Dépannage",
   },
 }
