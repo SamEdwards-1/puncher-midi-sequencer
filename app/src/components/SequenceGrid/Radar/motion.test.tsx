@@ -46,7 +46,7 @@ describe("voice leading", () => {
     const steps = Array.from({ length: 64 }, (_, i) => [60 + i])
     expect(motionInto(steps, 0)?.total).toBe(63)
     expect(motionInto(steps, 16)?.previous).toBe(15)
-    expect(motionInto([[60]], 0)?.total).toBe(0)
+    expect(motionInto([[60]], 0)).toBeNull()
   })
   it("places the range and final-page rewind below the wheel", () => {
     const { container } = render(
@@ -66,7 +66,7 @@ describe("voice leading", () => {
       screen.getByRole("button", { name: "Rewind to beginning" }),
     ).toBeEnabled()
   })
-  it("keeps the stacked comparison collapsed until the step route is opened", () => {
+  it("keeps both stacked routes readable without opening an inner panel", () => {
     vi.stubGlobal("matchMedia", () => ({
       matches: false,
       addEventListener: vi.fn(),
@@ -75,10 +75,9 @@ describe("voice leading", () => {
     try {
       render(<MotionDetail steps={[[60], [62]]} selected={1} />)
       const route = screen.getByText(/Step 01 → Step 02/)
-      const details = route.closest("details")
-      expect(details).not.toHaveAttribute("open")
-      fireEvent.click(route)
-      expect(details).toHaveAttribute("open")
+      expect(route).toBeVisible()
+      expect(route.closest("details")).toBeNull()
+      expect(screen.getByText(/Step 02 → Step 01/)).toBeVisible()
     } finally {
       vi.unstubAllGlobals()
     }
@@ -140,6 +139,6 @@ describe("voice leading", () => {
     expect(
       screen.getByRole("button", { name: "Play in context" }),
     ).toBeDisabled()
-    expect(screen.getByText(/No comparison/)).toBeInTheDocument()
+    expect(screen.getAllByText(/No comparison/)).toHaveLength(2)
   })
 })

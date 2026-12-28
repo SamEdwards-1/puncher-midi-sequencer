@@ -1,0 +1,21 @@
+.motion-triplet { container-type: inline-size; font-variant-numeric: tabular-nums; }
+.triplet-steps, .triplet-totals { display: grid; align-items: start; text-align: center; font-size: .75rem; color: var(--midiseq-fg-secondary); }
+.triplet-steps { grid-template-columns: 24% 34% 24%; justify-content: space-between; }
+.triplet-steps strong, .triplet-totals strong { display: block; font-size: .9rem; color: var(--midiseq-fg); overflow-wrap: anywhere; }
+.triplet-steps [aria-current] strong { text-decoration: underline; text-underline-offset: .25em; }
+.triplet-plot { display: block; margin: .7rem 0; font: 600 clamp(.65rem, 4.65cqw, .85rem) var(--midiseq-mono-font); overflow: visible; }
+.triplet-plot text { text-anchor: middle; dominant-baseline: central; fill: currentColor; }
+.triplet-plot .triplet-current { font-weight: 800; fill: var(--midiseq-fg); }
+.triplet-change { stroke: var(--midiseq-background-dark); stroke-width: 6; stroke-linejoin: round; paint-order: stroke fill; }
+.triplet-totals { grid-template-columns: minmax(0,1fr) minmax(0,1fr); border-top: 1px solid var(--midiseq-highlight); padding-top: .7rem; gap: .65rem; }
+.triplet-totals > div + div { border-inline-start: 1px solid var(--midiseq-highlight); padding-inline-start: .65rem; }
+.triplet-totals strong { margin-bottom: .125rem; }
+.triplet-route { margin: 0 0 .4rem; font-size: .7rem; }
+.triplet-breakdown { text-align: start; overflow-wrap: anywhere; line-height: 1.6; }
+.triplet-breakdown p { margin: .25rem 0; }
+.triplet-explanation { font-size: .75rem; line-height: 1.6; margin-top: .75rem; }
+/* At tablet widths the full comparison follows the editor and wheel. */
+@container (44rem <= width < 61rem) {
+  .motion-radar:has(.motion-triplet) { grid-template-areas: "tools orbit" "edit orbit" "detail detail"; grid-template-rows: auto auto auto; }
+  .motion-triplet { width: 100%; }
+}

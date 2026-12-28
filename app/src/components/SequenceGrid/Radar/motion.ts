@@ -6,7 +6,7 @@ export const motionInto = (
   steps: readonly (readonly number[])[],
   selected: number,
 ): Motion | null => {
-  if (selected < 0 || selected >= steps.length) return null
+  if (steps.length < 2 || selected < 0 || selected >= steps.length) return null
   const previous = (selected + steps.length - 1) % steps.length
   const from = steps[previous]
   const to = steps[selected]
