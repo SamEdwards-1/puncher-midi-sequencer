@@ -9,6 +9,8 @@
   gap: var(--midiseq-space-strip) var(--midiseq-space-panel);
 }
 .wheel-column { grid-area:orbit; width:min(100%,var(--wheel-size)); justify-self:center; align-self:center; }
+.wheel-inspector { grid-area: detail; min-width: 0; }
+.wheel-reading { margin: 0 0 1rem; font-size: .82rem; line-height: 1.6; overflow-wrap: anywhere; }
 .motion-orbit { position:relative; width:100%; aspect-ratio:1; }
 .motion-detail { grid-area: detail; }
 .motion-detail summary { cursor: pointer; }
@@ -16,8 +18,8 @@
 .morph-panel p { margin: 0; }
 .motion-tools { grid-area: tools; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--midiseq-space-group); }
 @container (width >= 61rem) {
-  .motion-tools, .morph-panel, .motion-detail { max-width: 27rem; }
-  .motion-detail { justify-self: center; width: 100%; align-self: center; }
+  .motion-tools, .morph-panel, .wheel-inspector { max-width: 27rem; }
+  .wheel-inspector { justify-self: center; width: 100%; }
 }
 @container (width < 61rem) {
   .motion-radar {
@@ -25,7 +27,7 @@
     grid-template-areas: "tools orbit" "edit orbit" "detail orbit";
     grid-template-rows: auto auto 1fr;
   }
-  .motion-detail { padding-block: var(--midiseq-space-strip); }
+  .wheel-inspector { padding-block: var(--midiseq-space-strip); }
 }
 @container (width < 44rem) {
   .motion-radar {
@@ -60,7 +62,18 @@
 .morph-hit:hover, .morph-hit:active { box-shadow:inset 0 0 0 1px var(--radar-ink); }
 .morph-hit:active { cursor: grabbing; }
 .morph-stop { fill: var(--midiseq-background); stroke: var(--radar-ink); stroke-width: 2; }
-.morph-pitches { word-spacing:.4em; min-height:1.3em; }
+.morph-panel .radar-heading button { padding-inline: .375rem; }
+.morph-pitches {
+  --pitch-gap: .75rem;
+  display: flex;
+  align-items: baseline;
+  gap: var(--pitch-gap);
+  word-spacing: .4em;
+  line-height: 1.1rem;
+  min-height: 1.35rem;
+}
+/* Give the underlined draft priority over the struck-through original. */
+.morph-pitches del + div { flex-shrink: 0; max-width: calc(100% - var(--pitch-gap)); }
 /* Only the plot enters on a page change. Pad targets and keyboard focus stay put. */
 @media (prefers-reduced-motion: no-preference) {
   .motion-chart {
@@ -83,7 +96,6 @@
   to { transform: scale(1); opacity: 1; }
 }
 
-.wheel-locks .ds-checkbox-label {font-size: .8rem; gap:.4rem}
 .polar-navigation { display:flex; flex-direction:column; align-items:center; }
 .window-range { box-sizing:border-box; user-select:none; touch-action:none; cursor:pointer; }
 .window-track { position:relative; border-radius:999px; background:var(--midiseq-background-dark); box-shadow:0 0 0 1px var(--midiseq-divider); }
@@ -155,7 +167,6 @@
 .mini-scroll::-webkit-scrollbar {display:none}
 .mini-edit .text-error {display:flex; align-items:center; color:inherit;gap:.2rem}
 .mini-pitch {padding-bottom:1px}
-.morph-panel .morph-pitches {display:flex;column-gap:12px;align-items:baseline;flex-wrap:wrap}
 .morph-panel {align-content:start; grid-template-columns:minmax(0,1fr)}
 .mini-grid {position:relative;isolation:isolate}
 .mini-lines {position:absolute;inset:0 0 0 var(--key-width);z-index:-1;pointer-events:none}

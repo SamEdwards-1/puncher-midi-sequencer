@@ -31,8 +31,8 @@
 .radar-orbit .motion-point:not(.motion-point-selected) { fill: var(--radar-ink); }
 .radar-detail .motion-rise { color: var(--radar-ink); }
 .radar-detail .motion-fall { color: var(--midiseq-step-ring); }
-@media (min-width: 768px) and (max-width: 840px) {
-  .step-view-heading .step-view-tabs > button {
+@media (min-width: 768px) and (max-width: 960px) {
+  .step-view-heading .step-view-tabs button {
     padding-inline: var(--midiseq-space-label);
   }
 }
@@ -41,7 +41,7 @@
   flex-wrap: wrap;
 }
 @media (max-width: 440px) {
-  .step-view-mobile .step-view-tabs > button {
+  .step-view-mobile .step-view-tabs button {
     padding-inline: 0.28rem;
   }
 }

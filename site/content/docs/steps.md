@@ -19,7 +19,7 @@ Audition step also makes the editor follow playback. Turn it off to keep a parti
 
 ## Read the notes with Radar {#radar}
 
-Choose **Grid**, **Pitch classes**, **Intervals** or **Voice leading** from the tabs above the steps. Grid opens first. With the tabs focused, use the arrow keys to switch views or Home and End to jump to the first or last tab. Your selection, saved edits, playback and undo history stay in place. On small screens the detail sits below the chart.
+The tabs above the steps open **Grid**, **Pitch classes**, **Intervals**, **Voice leading**, **Voicing** and **Harmony**. Grid opens first. With the tabs focused, use the arrow keys to switch views or Home and End to jump to the first or last tab. Your selection, saved edits, playback and undo history stay in place. On small screens the detail sits below the chart.
 
 - **Pitch classes** places C at the top and connects the notes clockwise. Choose **Chromatic / Fifths** for semitone or perfect-fifth order. Octave doubles share a point; one pitch is a dot and two form a line. An extra ring marks the chord root. A slash and color mark notes outside the selected scale; without a scale there are no exceptions. The detail names notes shared with the previous step and any scale exceptions.
 - **Intervals** counts pairs of distinct pitch classes on six axes, from 1 to 6 semitones. Each pair uses the shorter distance: a perfect fifth counts as 5, alongside a perfect fourth. Octave doubles add no pairs, and each tritone counts once. Select a count to read its exact note pairs. An equals sign marks steps with the same six counts; **Dm7** and **Am7** match even though their roots differ. Equal counts do not identify a unique chord. Empty and single-pitch steps have no pairs and do not match.
@@ -31,16 +31,27 @@ In **Intervals**, clicking a pad with **Audition step** on plays that step and t
 
 The diagrams analyze every stored note, including those above the playback limit. Empty, rest, skipped and CC-only steps retain their state cues. Changing a view changes how you read the sequence, while the voice settings still determine what you hear.
 
-### Shape a chord in Voice leading
+### Read the wheel
 
-Stop playback and recording. Select a numbered step, then drag its point along the spoke or use **− / +**. The inner circle means zero. Small dots show available choices, and the number in the middle shows the selected value.
+Voice leading, Voicing and Harmony share a range of up to 16 steps. Drag either handle below the wheel to resize the range, or drag the middle to pan. The dots and arrows move by one group. On the last page, rewind returns to step 1. These controls leave the playback loop alone.
 
-- **Movement** changes the octave placement or inversion while keeping the same pitch classes. Drag inward for less travel from the previous step or outward for more. The options include inversions from the chord progression builder’s Smooth setting. Watch the next point too, since its starting chord has changed.
-- **Tension** changes the intervals within the chord, usually to another chord type on the same root. Each value offers the notes closest to the ones you have. See [how tension is scored](#tension).
+The dashed line projects the next step onto the first spoke, even when that step is on another page. **Show jumps** adds curves for possible jumps between visible steps. Select a step with a jump and preview its destination to hear the alternative and see its notes, even off the page. Return to the next step to compare the usual route.
 
-For a smaller edit, use **Move one note by a semitone**. Each row holds the other notes still. Try lowering E4 in C4 E4 G4. The result is C minor, and the tension score stays at zero. A blank side means the destination pitch is occupied or outside MIDI range.
+### Shape a chord
 
-**Play in context** plays the preceding chord, the proposed chord and the following step if it has playable notes. When there’s no incoming comparison, the numbered audition button starts at the selected step. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or leaving Voice leading discards the preview.
+Stop playback and recording. Select a numbered step, then drag its point along the spoke or use **− / +**. Small dots show available choices. The center shows the selected value. A dash means there is no score.
+
+- **Movement** changes the octave placement or inversion while keeping the same pitch classes. Drag inward for less travel from the previous step or outward for more. Watch the next point too, since its starting chord has changed.
+- **Tension** changes intervals within the chord. Try a nearby pitch and listen to the result. See [how tension is scored](#tension).
+- **Continuity** counts pitches held in the same octave across a change. Two shared notes between a triad and a four-note chord give 2 out of 4, or 50%. Check both sides of your edit in the diagram.
+
+In **Voicing**, try C3 G3 B3 E4. **Spread** measures the distance between the lowest and highest notes, here 16 semitones. Move E4 down an octave and the spread becomes 11. **Top line** now follows B3, the new highest note.
+
+In **Harmony**, choose a major key. **Brightness** places the distinct notes on the circle of fifths and averages their positions. **Gravity** counts cues that suggest a return to the tonic. In C major, G in the bass, B and F each add one point. The score describes a possible resolution even if the next chord goes elsewhere. [Chromaticism](#chromaticism) works with any selected scale.
+
+Edit the center column of the piano roll. Tap to add or remove a note, or drag to move it. Dim notes show the neighboring chords. Colors identify pitch classes across octaves. **Keep bass** fixes the lowest pitch and **Keep pitch classes** preserves the set of note names. Release a lock to allow more changes.
+
+**Play in context** plays the proposed chord with its available neighbors. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or switching tabs discards the preview.
 
 ### How tension is scored {#tension}
 
@@ -69,6 +80,16 @@ The score counts clashing intervals. It doesn’t tell you how strongly a chord 
 - Your key and the surrounding chords don’t change it. G7 scores 3 in any key, though it pulls hardest toward C.
 - Spacing doesn’t change it. Two notes a semitone apart score the same when they are octaves apart, where they sound milder.
 - An augmented chord scores 0, like a major chord, though it often sounds unsettled.
+
+## Chromaticism {#chromaticism}
+
+Choose **Harmony**, then **Chromaticism**. Chromaticism measures how much of a chord falls outside the selected scale. The same note in different octaves counts once.
+
+Read the steps clockwise from the top, one per spoke. The inner ring is 0% and the outer ring is 100%. Each ring adds 25 percentage points.
+
+In this example, E♭ replaces E and takes one of three notes outside the scale.
+
+![In C major, C E G scores 0%. Lowering E to E♭ raises the score to 33%.](/screenshots/chromaticism.png)
 
 ## Select several steps {#select-several}
 

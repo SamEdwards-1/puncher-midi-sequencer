@@ -1,5 +1,6 @@
 import envelope from "../public/screenshots/cc-envelope.png"
 import chordProgression from "../public/screenshots/chord-progression.png"
+import chromaticism from "../public/screenshots/chromaticism.png"
 import collisionDots from "../public/screenshots/collision-dots.png"
 import collisions from "../public/screenshots/collisions.png"
 import controlMovement from "../public/screenshots/control-movement.png"
@@ -27,6 +28,7 @@ import voices from "../public/screenshots/voices.png"
 
 export const screenshots = {
   "cc-envelope.png": envelope,
+  "chromaticism.png": chromaticism,
   "collision-dots.png": collisionDots,
   "collisions.png": collisions,
   "control-movement.png": controlMovement,

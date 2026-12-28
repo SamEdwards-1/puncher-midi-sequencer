@@ -13,7 +13,12 @@ import { useMorph } from "./useMorph"
 import { useRadarAudition } from "./useRadarAudition"
 import "./radar.css"
 
-import { contextFor, type Mark, type WheelTab } from "./shared/metrics"
+import {
+  contextFor,
+  displayScore,
+  type Mark,
+  type WheelTab,
+} from "./shared/metrics"
 import { wheelTab } from "./shared/tabs"
 export type Lens = "pitch" | "interval" | WheelTab["id"]
 
@@ -152,18 +157,32 @@ export function RadarView({
                     selected={selected}
                     onHear={onHear}
                   />
-                  <Detail
-                    {...editor.context}
-                    range={range}
-                    comparingJump={editor.comparingJump}
-                    metric={editor.metric}
-                    ring={editor.ring}
-                    locks={editor.locks}
-                    original={original[selected]}
-                    value={editor.metric.score(
-                      contextFor(steps, selected, editor.candidate),
+                  <div className="wheel-inspector">
+                    {tab.id !== "harmony" && (
+                      <p className="wheel-reading">
+                        {format("wheel-reading", {
+                          metric: localized[editor.metric.label],
+                          inner: displayScore(editor.metric, editor.floor),
+                          outer: displayScore(
+                            editor.metric,
+                            editor.floor + 4 * editor.ring,
+                          ),
+                        })}
+                      </p>
                     )}
-                  />
+                    <Detail
+                      {...editor.context}
+                      range={range}
+                      comparingJump={editor.comparingJump}
+                      metric={editor.metric}
+                      ring={editor.ring}
+                      locks={editor.locks}
+                      original={original[selected]}
+                      value={editor.metric.score(
+                        contextFor(steps, selected, editor.candidate),
+                      )}
+                    />
+                  </div>
                 </>
               )}
             </MotionRadar>

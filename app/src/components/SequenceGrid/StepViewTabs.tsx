@@ -5,12 +5,9 @@ import type { Lens } from "./Radar/RadarView"
 
 import { tabs } from "./Radar/shared/tabs"
 export type StepView = "grid" | Lens
-const views: StepView[] = [
-  "grid",
-  "pitch",
-  "interval",
-  ...tabs.map((tab) => tab.id),
-]
+const gridViews: StepView[] = ["grid", "pitch", "interval"]
+const wheelViews = tabs.map((tab) => tab.id)
+const views = [...gridViews, ...wheelViews]
 
 interface Props {
   panelId: string
@@ -52,26 +49,35 @@ export function StepViewTabs({ panelId, value, onChange }: Props) {
       aria-label={text["sequencer-radar-view"]}
       className="step-view-tabs pointer-events-auto flex min-w-0 items-center justify-center"
     >
-      {views.map((view, index) => (
-        <button
-          key={view}
-          type="button"
-          role="tab"
-          id={`${panelId}-${view}`}
-          aria-selected={value === view}
-          aria-controls={panelId}
-          tabIndex={value === view ? 0 : -1}
-          onClick={() => onChange(view)}
-          onKeyDown={(event) => onKey(event, index)}
-          className={cn(
-            "h-8 flex-none whitespace-nowrap border-b-[0.15rem] px-3 text-small focus-visible:-outline-offset-2",
-            value === view
-              ? "border-theme text-fg"
-              : "border-transparent text-fg-secondary hover:text-fg",
-          )}
+      {/* Keep the wheel tabs together when the row wraps on a phone. */}
+      {[gridViews, wheelViews].map((group) => (
+        <div
+          key={group[0]}
+          role="presentation"
+          className="flex max-w-full flex-none flex-wrap justify-center"
         >
-          {labels[view]}
-        </button>
+          {group.map((view) => (
+            <button
+              key={view}
+              type="button"
+              role="tab"
+              id={`${panelId}-${view}`}
+              aria-selected={value === view}
+              aria-controls={panelId}
+              tabIndex={value === view ? 0 : -1}
+              onClick={() => onChange(view)}
+              onKeyDown={(event) => onKey(event, views.indexOf(view))}
+              className={cn(
+                "h-8 flex-none whitespace-nowrap border-b-[0.15rem] px-3 text-small focus-visible:-outline-offset-2",
+                value === view
+                  ? "border-theme text-fg"
+                  : "border-transparent text-fg-secondary hover:text-fg",
+              )}
+            >
+              {labels[view]}
+            </button>
+          ))}
+        </div>
       ))}
     </div>
   )

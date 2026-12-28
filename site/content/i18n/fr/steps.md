@@ -19,7 +19,7 @@ La pré-écoute fait suivre la lecture à l’éditeur. Désactivez-la pour gard
 
 ## Lire les notes avec Radar {#radar}
 
-Utilisez les onglets au-dessus des pas pour choisir **Grille**, **Classes de hauteur**, **Intervalles** ou **Conduite des voix**. La grille s’ouvre en premier. Les flèches permettent de changer d’onglet. La sélection, les modifications appliquées, la lecture et l’historique d’annulation sont conservés. Sur petit écran, le détail se trouve sous le graphique.
+Utilisez les onglets au-dessus des pas pour choisir **Grille**, **Classes de hauteur**, **Intervalles**, **Conduite des voix**, **Disposition** ou **Harmonie**. La grille s’ouvre en premier. Les flèches permettent de changer d’onglet. La sélection, les modifications appliquées, la lecture et l’historique d’annulation sont conservés. Sur petit écran, le détail se trouve sous le graphique.
 
 - **Classes de hauteur (Pitch classes)** place C en haut et relie les notes dans le sens horaire. **Chromatique / Quintes** choisit l’ordre par demi-tons ou quintes justes. Les doublures à l’octave partagent un point ; une seule hauteur donne un point, deux donnent une ligne. Un anneau supplémentaire marque la fondamentale. Les notes hors de la gamme choisie sont colorées et barrées ; sans gamme, aucune exception n’est signalée. Le détail indique les notes communes avec le pas précédent et les exceptions à la gamme.
 - **Intervalles (Intervals)** compte les paires de classes de hauteur distinctes sur six axes, de 1 à 6 demi-tons. Chaque paire utilise la plus petite distance : une quinte juste compte pour 5, comme une quarte juste. Les doublures à l’octave n’ajoutent rien ; chaque triton compte une fois. Sélectionnez un nombre pour lire les paires correspondantes. Le signe égal marque les pas dont les six nombres correspondent : **Dm7** et **Am7** correspondent malgré leurs fondamentales différentes. Ces nombres ne désignent pas un accord unique. Les pas vides ou à une seule hauteur n’ont aucune paire et ne correspondent pas.
@@ -28,6 +28,24 @@ Utilisez les onglets au-dessus des pas pour choisir **Grille**, **Classes de hau
 En do majeur, essayez **F3 A3 C4 E4** au pas 13 et **F3 G#3 C4 D4** au pas 14. Classes de hauteur signale G# hors gamme et F et C en commun. Conduite des voix montre deux notes tenues et deux descentes, de un et deux demi-tons, soit trois au total. **Écouter en contexte (Play in context)** pré-écoute les notes mémorisées du pas précédent puis du pas sélectionné avec le lecteur réel, ses motifs de voix et ses limites de notes habituels ; cette commande est disponible pour les comparaisons valides. **Pré-écoute** fonctionne aussi dans Radar.
 
 Les diagrammes analysent toutes les notes mémorisées, y compris au-delà de la limite de lecture. Les pas vides, silences, pas sautés ou contenant uniquement des CC gardent leurs indications d’état. La vue change la façon de lire la séquence ; les réglages des voix continuent de déterminer ce que vous entendez.
+
+En **Conduite des voix**, comparez le pas choisi à ses deux voisins. La continuité compte les notes gardées à la même octave, divisées par le nombre de notes de l’accord le plus fourni. Deux notes communes à un accord de trois notes et un de quatre donnent 50 %. La tension dépend des intervalles internes de l’accord.
+
+Dans **Disposition**, jouez C3 G3 B3 E4. L’écart entre les extrêmes est de 16 demi-tons. Descendez E4 d’une octave. L’écart passe à 11 et la mélodie supérieure suit désormais B3.
+
+Dans **Harmonie**, en majeur, la luminosité est la position moyenne des notes distinctes sur le cycle des quintes. La gravité estime l’attraction de la tonique. En do majeur, un sol à la basse, un si et un fa valent chacun un point. Le chromatisme indique la part des classes de hauteur hors de la gamme choisie.
+
+Faites glisser les extrémités de la plage sous la roue pour changer le nombre de pas, ou son centre pour la déplacer. Le trait en pointillés indique le pas suivant. **Afficher les sauts** trace les sauts possibles. Prévisualisez une destination sans modifier la règle. À l’arrêt, modifiez les notes de la colonne centrale du piano, puis écoutez en contexte. Appliquez la modification en une seule opération ou annulez-la avec Échap.
+
+## Chromatisme {#chromaticism}
+
+Le chromatisme mesure la proportion de notes de l’accord étrangères à la gamme choisie. Une note jouée à plusieurs octaves ne compte qu’une fois.
+
+Lisez les pas dans le sens horaire à partir du haut, un par rayon. Sur le cercle intérieur, aucune note ne sort de la gamme (0 %). Sur le cercle extérieur, elles en sortent toutes (100 %).
+
+Dans cet exemple, E♭ remplace E. Une note sur trois sort de la gamme.
+
+![En do majeur, C E G donne 0 %. Avec E♭ à la place de E, le score passe à 33 %.](/screenshots/chromaticism.png)
 
 ## Sélectionner plusieurs pas {#select-several}
 

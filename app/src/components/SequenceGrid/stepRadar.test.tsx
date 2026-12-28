@@ -48,6 +48,52 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("explains the radial scale beside the wheel without putting a symbol key over the chart", () => {
+    setup()
+    showView("Voice leading")
+    const guide = screen.getByText(/Read the steps clockwise/)
+    expect(guide.closest(".wheel-inspector")).toBeInTheDocument()
+    expect(document.querySelector(".wheel-key")).toBeNull()
+    expect(guide).toHaveTextContent(
+      /Movement.*inner ring.*0.*outer ring.*[1-9]/,
+    )
+    choose("Tension")
+    expect(guide).toHaveTextContent(/Tension.*inner ring.*0.*outer ring.*[1-9]/)
+  })
+  it("drops wheel drafts on a tab change but keeps the range, selection and each tab's metric", () => {
+    const root = setup()
+    const original = root.sequencerStore.patch
+    fireEvent.click(pad(1))
+    showView("Voice leading")
+    fireEvent.keyDown(
+      screen.getByRole("slider", { name: "Last displayed step" }),
+      {
+        key: "ArrowLeft",
+      },
+    )
+    // Visit every registered wheel, including when only part of the epic has landed.
+    const choices = tabs.map(({ label, metrics }) => ({
+      name: en[label],
+      metric: en[metrics[metrics.length - 1].label],
+    }))
+    for (const { name, metric } of choices) {
+      showView(name)
+      expect(button("Apply to step")).toBeDisabled()
+      choose(metric)
+      key(60, "ArrowUp")
+      expect(button("Apply to step")).toBeEnabled()
+    }
+    showView("Grid")
+    for (const { name, metric } of choices) {
+      showView(name)
+      expect(button(metric)).toHaveAttribute("aria-pressed", "true")
+      expect(pad(1)).toHaveAttribute("aria-pressed", "true")
+      expect(pad(14)).toBeInTheDocument()
+      expect(pad(15)).toBeNull()
+      expect(button("Apply to step")).toBeDisabled()
+    }
+    expect(root.sequencerStore.patch).toBe(original)
+  })
   it("blocks roll additions at the configured note limit but lets imported extra notes move", () => {
     const root = setup()
     act(() => {
@@ -173,7 +219,7 @@ describe("Radar step view", () => {
     act(() => root.history.undo())
     expect(root.sequencerStore.patch).toEqual(before)
   })
-  it("guards pitch locks, duplicates and the last note while retaining keyboard focus", () => {
+  it("enforces both pitch lock switches and guards duplicates and the last note while retaining focus", () => {
     const root = setup()
     act(() => {
       root.sequencerStore.patch = setStepNotes(
@@ -183,13 +229,19 @@ describe("Radar step view", () => {
       )
     })
     showView("Voice leading")
-    fireEvent.click(screen.getByLabelText("Keep bass"))
+    const bass = screen.getByRole("switch", { name: "Keep bass" })
+    const pitches = screen.getByRole("switch", { name: "Keep pitch classes" })
+    fireEvent.click(bass)
+    expect(bass).toBeChecked()
+    expect(pitches).not.toBeChecked()
     key(60, "ArrowDown")
     expect(button("Apply to step")).toBeDisabled()
-    fireEvent.click(screen.getByLabelText("Keep bass"))
+    fireEvent.click(bass)
     key(60, "ArrowUp")
     expect(button("Apply to step")).toBeDisabled()
-    fireEvent.click(screen.getByLabelText("Keep pitch classes"))
+    fireEvent.click(pitches)
+    expect(pitches).toBeChecked()
+    expect(bass).not.toBeChecked()
     key(61, "ArrowUp")
     expect(button("Apply to step")).toBeDisabled()
     key(61, "PageUp")
@@ -198,7 +250,7 @@ describe("Radar step view", () => {
     expect(document.querySelector('[data-roll-pitch="72"]')).toHaveFocus()
     key(72, "Escape")
     expect(button("Apply to step")).toBeDisabled()
-    fireEvent.click(screen.getByLabelText("Keep pitch classes"))
+    fireEvent.click(pitches)
     key(61, "Delete")
     key(60, "Delete")
     choose("Apply to step")
