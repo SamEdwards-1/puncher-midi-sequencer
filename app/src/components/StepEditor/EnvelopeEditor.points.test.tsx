@@ -5,7 +5,7 @@ import {
   PatchJSON,
 } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   openEditor,
   points,
@@ -31,6 +31,8 @@ const rightClick = (x: number, y: number) =>
 const dialog = () => screen.queryByRole("dialog", { name: /^Point / })
 
 describe("a point's value", () => {
+  afterEach(() => vi.useRealTimers())
+
   it("opens on a right-click on a point, and not elsewhere", () => {
     setup()
     rightClick(X(0.5), Y(10))
@@ -42,6 +44,10 @@ describe("a point's value", () => {
   })
 
   it("types and steps a plain CC's value, keeping the point's time", () => {
+    // HistoryStore joins edits less than 800 ms apart. On a loaded machine
+    // these take longer, so hold the clock still (Date only: the app's
+    // timers keep running).
+    vi.useFakeTimers({ toFake: ["Date"] })
     setup()
     rightClick(X(0.25), Y(32))
     const field = screen.getByLabelText("Point 1 value")
