@@ -25,7 +25,7 @@ import {
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 13
+export const FILE_VERSION = 14
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -145,6 +145,10 @@ export type ParseResult =
  *
  * 12 → 13: a voice may have its own scale. Older patches inherit the
  * sequence scale. Older readers would silently discard overrides.
+ *
+ * 13 → 14: a patch can hold time signatures (#457). A version-13 reader
+ * would silently play every bar in 4/4. The optional signatures field also
+ * loads from version 12 and 13 files written by early plug-in builds.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {

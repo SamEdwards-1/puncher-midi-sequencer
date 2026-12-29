@@ -166,6 +166,16 @@
   /* Centered on the digits, its inner edge clear of their corners. */
   .ds-step-progress { top: 50%; left: 50%; width: 2.2em; height: 2.2em; transform: translate(-50%, -50%); color: var(--midiseq-step-progress, currentColor); stroke-dashoffset: 7.5; }
   .ds-step-progress[data-animated="true"] { animation: ds-step-progress var(--midiseq-step-duration, 2000ms) linear infinite; }
+  /* #472: the record target's fill and last note (RecordArc), centred in the pad, in place of the playing arc; small enough on width alone to clear the corner label (pads are wider than tall) */
+  .ds-record-arc { position: absolute; top: 50%; left: 50%; height: max(34%, 16px); aspect-ratio: 1; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; color: var(--midiseq-step-ring, var(--midiseq-focus, var(--midiseq-theme))); pointer-events: none; container-type: size; }
+  /* A centred ring can't clear the number at its usual size on the smallest pads (the number reaches past the middle), so there the armed pad's number shrinks with the pad's width: 19cqw keeps it left of a 16px ring. */
+  .midiseq .ds-step[data-recording-target="true"] { container-type: inline-size; }
+  .midiseq .ds-step[data-recording-target="true"] .ds-step-label { font-size: min(var(--step-number-size), 19cqw); }
+  .ds-record-arc > svg { inset: 0; width: 100%; height: 100%; }
+  .ds-record-note { position: relative; font: 700 max(0.5rem, 34cqh)/1 var(--midiseq-mono-font); white-space: nowrap; color: inherit; }
+  /* Sharps and octave -1 are longer than the ring's inside (90cqh across): tightened, and only as small as it takes for the text's corners to clear it. "E4" keeps its size. */
+  .ds-record-note[data-note-length="3"] { font-size: min(max(0.5rem, 34cqh), 47cqh); letter-spacing: -0.05em; }
+  .ds-record-note[data-note-length="4"] { font-size: min(max(0.5rem, 34cqh), 37cqh); letter-spacing: -0.05em; }
   .midiseq .ds-step:enabled:hover { filter: brightness(1.12); }
   .midiseq .ds-step:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); cursor: default; }
   .ds-voice-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.55rem; border: 1px solid var(--midiseq-voice); border-radius: var(--midiseq-radius, 0.25rem); color: var(--midiseq-fg); background: color-mix(in srgb, var(--midiseq-voice) 12%, var(--midiseq-background)); font-size: 0.75rem; }

@@ -34,7 +34,7 @@ const seed = `(() => {
   midiseq.sequencerStore.patch = p;
 })()`
 const patch = (code) => run(`(() => { const p=JSON.parse(JSON.stringify(midiseq.sequencerStore.patch)); ${code}; midiseq.sequencerStore.patch=p; })()`)
-const pace = patch(`p.steps.forEach(s=>{s.notes=[60,64,67];s.state='normal';s.envelopes=[];s.jump.dest=null}); p.voices.forEach((v,i)=>{v.enabled=true;v.pace=['16th','8th','4th','2nd'][i];v.patternLength=i===1?12:16;v.rule='nth';v.pattern.forEach(d=>{d.on=true;d.articulation='none';d.ratchet=1;d.probability=100;d.condition='always';d.accent='none'})})`)
+const pace = patch(`p.syncVoices=false;p.steps.forEach(s=>{s.notes=[60,64,67];s.state='normal';s.envelopes=[];s.jump.dest=null}); p.voices.forEach((v,i)=>{v.enabled=true;v.pace=['16th','8th','4th','2nd'][i];v.patternLength=i===1?12:16;v.rule='nth';v.pattern.forEach(d=>{d.on=true;d.articulation='none';d.ratchet=1;d.probability=100;d.condition='always';d.accent='none'})})`)
 const collision = patch(`p.pace='2nd';p.steps.forEach(s=>{s.notes=[60,64,67];s.state='normal';s.envelopes=[];s.jump.dest=null});p.voices.forEach((v,i)=>{v.enabled=i<2;v.transposeAmt=0;v.pace=i===0?'16th':'8th';v.rule=i===0?'up':'lowest';v.patternLength=16;v.gate=0.5;v.pattern.forEach(d=>{d.on=true;d.articulation='none';d.ratchet=1;d.probability=100;d.condition='always';d.accent='none'})})`)
 const midi = readFileSync(join(root, "Brass Sparrow step 4.mid")).toString("base64")
 const importFile = run(`(() => { const original=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type!=='file')return original.call(this); const dt=new DataTransfer();dt.items.add(new File([Uint8Array.from(atob('${midi}'),c=>c.charCodeAt(0))],'Brass Sparrow step 4.mid',{type:'audio/midi'}));this.files=dt.files;this.dispatchEvent(new Event('change'));HTMLInputElement.prototype.click=original; }; })()`)
@@ -42,10 +42,21 @@ const coreUrl = `/@fs/${join(root, "packages/core/src/index.ts").replaceAll("\\"
 const phrases = run(`(async () => { const { withPreset } = await import('${coreUrl}'); const p=JSON.parse(JSON.stringify(midiseq.sequencerStore.patch)); p.voices=p.voices.map((v,i)=>withPreset(v,['dotted-eighths','quarters-legato','habanera','sustained'][i])); if(p.voices[0].patternLength!==16) throw new Error('Phrase preset was not applied'); midiseq.sequencerStore.patch=p; })()`)
 const noWrap = run(`for (const strip of document.querySelectorAll('[data-voice-options],[data-dot-options]')) { const children=[...strip.children].filter(e=>e.getBoundingClientRect().width>0 && !e.matches('[role=dialog],[role=menu]')); if(new Set(children.map(e=>Math.round(e.getBoundingClientRect().bottom))).size>1 || strip.scrollWidth>strip.clientWidth+1) throw new Error('Pattern tools must stay in one row'); }`)
 const recipes = [
-  { name: "midiseq", height: 1100, actions: [...select(8), ...fold, ...open(1)], aliases: ["homepage"] },
+  { name: "midiseq", height: 1430, actions: [...select(8), ...fold, ...open(1)], aliases: ["homepage"] },
   { name: "grid", actions: select(8), clip: "[data-grid-frame]" },
   { name: "sequencer", actions: [], clip: "[data-sequence-row]" },
   { name: "step-editor", actions: select(8), clip: "[data-step-editor]" },
+  { name: "first-chord", width: 860, actions: [
+    ...run(`(async () => {
+      const { createDefaultPatch } = await import('${coreUrl}');
+      const p = createDefaultPatch();
+      p.size = 4;
+      p.pace = "1bar";
+      p.steps[0].notes = [48, 52, 55];
+      midiseq.sequencerStore.patch = p;
+    })()`),
+    ...select(1),
+  ], clip: "[data-step-editor]" },
   { name: "voices", actions: [...select(8), ...fold, ...phrases, ...open(4), ...click("Voice 4 Dot 4"), ...noWrap], clip: "section[aria-label='Patterns']", aliases: ["voice-tabs"] },
   { name: "pattern-dots", actions: [...select(8), ...fold], clip: "section[aria-label='Patterns']" },
   { name: "pattern-lanes", width: 960, actions: [...select(8), ...fold, ...phrases, ...open(1), ...click("Voice 1 Dot 4"), ...click("Line voice 1 up with the roll"), ...noWrap], clip: "section[aria-label='Patterns']" },
@@ -56,11 +67,12 @@ const recipes = [
   { name: "pace-bands-wrap", actions: [...pace, ...select(2), ...fold], clip: "section[aria-label='Patterns']" },
   { name: "collision-dots", actions: [...collision, ...select(1), ...fold, ...click("Voice 1 Dot 1")], clip: "section[aria-label='Patterns']" },
   { name: "collisions", actions: [...collision, ...select(1), ...fold, ...click("Velocity 2"), "--hover", "[aria-label='Voice 2 Dot 1']"], clip: "[data-envelope-editor]" },
-  { name: "modulation", actions: [...patch(`p.modulations=[{target:{kind:'voice',voice:0,setting:'pace'},cc:3,from:'8th',to:'32nd'}];p.steps[7].envelopes=[{id:0,cc:3,channel:1,shape:'steps',points:[{time:0,value:0},{time:1,value:64},{time:2,value:127}]}]`), ...select(8), ...fold, ...click("Pace 1")], clip: "[data-envelope-editor]" },
-  { name: "control-movement", width: 960, height: 1100, actions: [...patch(`p.modulations=[{target:{kind:'voice',voice:0,setting:'gate'},cc:3,from:0.1,to:1}];p.voices.forEach((v,i)=>{v.enabled=true;v.pace=i%2?'8th':'16th';v.transposeAmt=0});p.steps[7].envelopes=[{id:0,cc:3,channel:1,shape:'steps',points:[12,100,42,120,64,20,92,48,112,32,76,124,52,8,104,68].map((value,i)=>({time:i/4,value}))}]`), ...select(8), ...fold, ...click("Gate 1")], clip: "[data-envelope-editor]" },
+  { name: "modulation", actions: [...patch(`p.modulations=[{target:{kind:'voice',voice:0,setting:'pace'},cc:3,from:'32nd',to:'8th'}];p.steps[7].envelopes=[{id:0,cc:3,channel:1,shape:'steps',points:[{time:0,value:127},{time:1,value:64},{time:2,value:0}]}]`), ...select(8), ...fold, ...click("Pace 1")], clip: "[data-envelope-editor]" },
+  { name: "control-movement", width: 960, height: 1500, actions: [...patch(`p.modulations=[{target:{kind:'voice',voice:0,setting:'gate'},cc:3,from:0.1,to:1}];p.voices.forEach((v,i)=>{v.enabled=true;v.pace=i%2?'8th':'16th';v.transposeAmt=0});p.steps[7].envelopes=[{id:0,cc:3,channel:1,shape:'steps',points:[12,100,42,120,64,20,92,48,112,32,76,124,52,8,104,68].map((value,i)=>({time:i/4,value}))}]`), ...select(8), ...fold, ...click("Gate 1")], clip: "[data-envelope-editor]" },
+  { name: "chord-progression", actions: click("Insert chord progression"), clip: "[role=dialog]" },
   { name: "export-midi", actions: [...click("File"), ...click("Export MIDI…")], clip: "[role=dialog]" },
   { name: "render-audio", actions: [...click("File"), ...click("Render Audio…")], clip: "[role=dialog]" },
-  { name: "import-midi", actions: [...importFile, ...click("File"), ...click("Import MIDI…")], clip: "[role=dialog]" },
+  { name: "import-midi", height: 1000, actions: [...importFile, ...click("File"), ...click("Import MIDI…")], clip: "[role=dialog]" },
   { name: "settings-midi", actions: [...run("midiseq.midiDeviceStore.toggleOutput('Built-in synth', true)"), ...click("Settings"), ...click("MIDI")], clip: "[role=dialog]" },
   { name: "settings-soundfont", actions: [...click("Settings"), ...click("SoundFont")], clip: "[role=dialog]" },
   { name: "phone", width: 390, height: 844, actions: [...select(8), ...open(1)] },
@@ -76,7 +88,7 @@ for (const recipe of recipes) {
   const capture = join(out, `${recipe.name}.png`)
   const command = ["--disable-warning=ExperimentalWarning", join(root,"app/scripts/verify-shot.ts"),
     "--url", option("--url"), "--out", capture, "--width", String(recipe.width ?? 1440),
-    "--height", String(recipe.height ?? 1500), "--wait", "1200", ...run(seed), ...recipe.actions]
+    "--height", String(recipe.height ?? 1500), "--wait", "3000", ...run(seed), ...recipe.actions]
   if (recipe.clip) command.push("--clip", recipe.clip)
   // Keep captures scrolled to the top unless a focused region is requested.
   if (!recipe.keepScroll) command.push(...run("window.scrollTo(0,0);document.querySelector('[data-grid-scroller]')?.scrollTo(0,0)"))

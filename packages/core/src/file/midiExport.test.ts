@@ -174,6 +174,22 @@ describe("exporting the sequence", () => {
     ])
   })
 
+  it("runs bar-paced passes in the bars of the time signature, and writes each change it reaches", () => {
+    const patch = quarter()
+    patch.pace = "1bar"
+    patch.steps[1].notes = [62]
+    patch.signatures = [{ bar: 2, numerator: 3, denominator: 4 }]
+    // bar 1 of 4/4, then bars of 3/4
+    expect(exportBeats(patch, 2)).toBe(4 + 3 + 3 + 3)
+    const file = readMidiFile(exportMidi(patch, { ...everything, voices: [0] }))
+    expect(
+      file.tracks[0].events.filter(({ data }) => data[1] === 0x58),
+    ).toEqual([
+      { tick: 0, data: [0xff, 0x58, 4, 2, 24, 8] },
+      { tick: 4 * 480, data: [0xff, 0x58, 3, 2, 24, 8] },
+    ])
+  })
+
   it("plays as many passes as asked", () => {
     const file = readMidiFile(
       exportMidi(quarter(), { ...everything, voices: [0], passes: 3 }),

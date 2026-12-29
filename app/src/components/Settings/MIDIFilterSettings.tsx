@@ -11,7 +11,11 @@ import {
 } from "@midiseq/core"
 import { FC, ReactNode, useState } from "react"
 import { useMIDIDevice } from "../../hooks/useMIDIDevice"
-import { Localized, useLocalization } from "../../localize/useLocalization"
+import {
+  LocalizationKey,
+  Localized,
+  useLocalization,
+} from "../../localize/useLocalization"
 import { Accordion } from "../ui/Accordion"
 import { Button } from "../ui/Button"
 import { Checkbox } from "../ui/Checkbox"
@@ -40,7 +44,9 @@ const parseSigned = (text: string) => {
  * keyboard rather than the music, so it is kept with the other settings and
  * never saved in a patch.
  */
-export const MIDIFilterSettings: FC = () => {
+export const MIDIFilterSettings: FC<{ hint?: LocalizationKey }> = ({
+  hint = "sequencer-filter-hint",
+}) => {
   const { filter, setFilter } = useMIDIDevice()
   return (
     <section className="flex flex-col gap-2 pt-4">
@@ -48,7 +54,7 @@ export const MIDIFilterSettings: FC = () => {
         <Localized name="sequencer-filter" />
       </h3>
       <p className="m-0 text-tiny text-fg-tertiary">
-        <Localized name="sequencer-filter-hint" />
+        <Localized name={hint} />
       </p>
       <MIDIFilterFields filter={filter} onChange={setFilter} />
     </section>

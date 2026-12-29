@@ -185,5 +185,16 @@ export const parityFixtures = (): { name: string; patch: PatchJSON }[] => {
     name: "modulation voice.preset to a custom preset",
     patch: custom,
   })
+  // #457: bar paces in the bars of changing signatures, a sequencer and a
+  // voice across a change from 7/8 to 3/4 and back to 4/4
+  const signatures = denseFixture()
+  signatures.pace = "1bar"
+  signatures.voices[1].pace = "2bar"
+  signatures.signatures = [
+    { bar: 1, numerator: 7, denominator: 8 },
+    { bar: 3, numerator: 3, denominator: 4 },
+    { bar: 6, numerator: 4, denominator: 4 },
+  ]
+  fixtures.push({ name: "time signatures and bar paces", patch: signatures })
   return fixtures
 }

@@ -1,4 +1,4 @@
-import { PACE_BEATS, PACE_GRID, PaceId } from "@midiseq/core"
+import { PACE_GRID, PaceId, paceBeatsIn } from "@midiseq/core"
 
 /**
  * The runs of dots `reach` long from `start`, as [first, count] grid spans.
@@ -68,9 +68,13 @@ export const cyclesPerStep = (
   sequencerPace: PaceId,
   voicePace: PaceId,
   patternLength: number,
+  // how long a bar is, for paces counted in bars (a multiple of 1/8 beat,
+  // so still whole 48ths)
+  barBeats = 4,
 ): Cycles => {
-  const step = Math.round(PACE_BEATS[sequencerPace] * PACE_GRID)
-  const dot = Math.round(PACE_BEATS[voicePace] * PACE_GRID) * patternLength
+  const step = Math.round(paceBeatsIn(sequencerPace, barBeats) * PACE_GRID)
+  const dot =
+    Math.round(paceBeatsIn(voicePace, barBeats) * PACE_GRID) * patternLength
   const divisor = gcd(step, dot)
   const numerator = step / divisor
   const denominator = dot / divisor

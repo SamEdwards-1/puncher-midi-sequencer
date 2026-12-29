@@ -78,13 +78,13 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       {columns === "phone" ? (
         <>
           <PhoneMenus />
-          <TransportControls compact phone />
+          <TransportControls compact phone hidden={settingsOpen} />
         </>
       ) : (
         <>
           {menus}
           {/* in a narrower window there's no room for the buttons' names */}
-          <TransportControls compact={!names} />
+          <TransportControls compact={!names} hidden={settingsOpen} />
         </>
       )}
       {settingsOpen && <SettingsDialog onClose={settingsTab.close} />}

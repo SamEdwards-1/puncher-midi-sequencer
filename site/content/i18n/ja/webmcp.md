@@ -15,7 +15,8 @@ W3C Web Machine Learning Community Groupの草案で、APIは変化中。全サ�
 
 ## できること {#tools}
 
-PUNCHERは19ツールを提供し、全体の読み取りと手操作のほぼすべてを行えます。
+編集前に `get_sequence` で現在のパッチを確認します。
+
 | ツール | 動作 |
 | --- | --- |
 | `get_sequence` | 設定、ボイス、パターン、空でない全ステップ、変調、トランスポート、選択を読む |

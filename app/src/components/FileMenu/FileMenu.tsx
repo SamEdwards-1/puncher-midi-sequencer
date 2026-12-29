@@ -8,6 +8,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { usePlatformUI } from "../../platform/PlatformUI"
 import { MidiImportSession } from "../../services/MidiImportSession"
 import { MidiImportPreview } from "../../services/midiImportProtocol"
 import { RecentFile } from "../../services/RecentFilesStorage"
@@ -22,11 +23,6 @@ const ExportMidiDialog = lazyPart(() =>
 )
 const ImportMidiDialog = lazyPart(() =>
   import("./ImportMidiDialog").then(({ ImportMidiDialog }) => ImportMidiDialog),
-)
-const RenderAudioDialog = lazyPart(() =>
-  import("./RenderAudioDialog").then(
-    ({ RenderAudioDialog }) => RenderAudioDialog,
-  ),
 )
 
 export const FileMenu: FC = () => {
@@ -56,6 +52,8 @@ export const useFileMenu = () => {
     { kind: "sequence" } | { kind: "step"; step: number } | null
   >(null)
   const [rendering, setRendering] = useState(false)
+  // the browser's slot (lazy there); the plugin has no audio export
+  const { RenderAudioDialog } = usePlatformUI()
   const [selectedStep] = useSelectedStep()
   const { load: loadMidiFile, cancel: cancelMidi } = useMidiFileLoader()
   const importRevision = useRef(0)
@@ -124,9 +122,11 @@ export const useFileMenu = () => {
       >
         <Localized name="sequencer-file-export-step-midi" />
       </MenuItem>
-      <MenuItem close={close} onSelect={() => setRendering(true)}>
-        <Localized name="sequencer-file-render-audio" />
-      </MenuItem>
+      {RenderAudioDialog !== null && (
+        <MenuItem close={close} onSelect={() => setRendering(true)}>
+          <Localized name="sequencer-file-render-audio" />
+        </MenuItem>
+      )}
       {recentPatches.length > 0 && (
         <>
           <MenuDivider />
@@ -189,7 +189,9 @@ export const useFileMenu = () => {
           onClose={() => setExporting(null)}
         />
       )}
-      {rendering && <RenderAudioDialog onClose={() => setRendering(false)} />}
+      {rendering && RenderAudioDialog !== null && (
+        <RenderAudioDialog onClose={() => setRendering(false)} />
+      )}
     </>
   )
 

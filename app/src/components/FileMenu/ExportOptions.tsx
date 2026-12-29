@@ -15,6 +15,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { usePlatformUI } from "../../platform/PlatformUI"
 import { ccKey, MAX_EXPORT_PASSES } from "../../stores/ExportSettingsStore"
 import { modulationTargetLabel } from "../Modulation/labels"
 import { Button } from "../ui/Button"
@@ -57,6 +58,7 @@ export const ExportOptions: FC<{
   const patch = usePatch()
   const settings = useExportSettings()
   const localized = useLocalization()
+  const { instrumentLabels } = usePlatformUI()
   const format = useFormat()
   const excluded = new Set(settings.excludedCCs)
   // a CC driving a setting, and nothing else, while those are left out
@@ -122,7 +124,14 @@ export const ExportOptions: FC<{
                 disabled={!plays}
                 note={
                   plays
-                    ? `${format("sequencer-channel-short", { channel: voice.channel })} · ${instrumentName(localized, voice.program)}`
+                    ? [
+                        format("sequencer-channel-short", {
+                          channel: voice.channel,
+                        }),
+                        ...(instrumentLabels
+                          ? [instrumentName(localized, voice.program)]
+                          : []),
+                      ].join(" · ")
                     : localized["sequencer-export-voice-off"]
                 }
                 onChange={(on) => settings.setVoice(index, on)}

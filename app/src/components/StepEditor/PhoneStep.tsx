@@ -22,8 +22,8 @@ import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useSelectedDot } from "../../hooks/useSequencerView"
-import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { useVoiceLabel } from "../../platform/PlatformUI"
 import { conditionLabel } from "../Modulation/labels"
 import { Sheet } from "../Sheet/Sheet"
 import { Button } from "../ui/Button"
@@ -95,6 +95,7 @@ export const PhoneStep: FC<{ className?: string }> = ({ className }) => {
 const useDotSummary = (at: VoiceDot | null) => {
   const localized = useLocalization()
   const { accentAmount } = useAccentAmount()
+  const voiceLabel = useVoiceLabel()
   const found = usePatchSelector(
     (patch) =>
       at === null
@@ -103,6 +104,7 @@ const useDotSummary = (at: VoiceDot | null) => {
             dot: patch.voices[at.voice].pattern[at.dot] as PatternStepJSON,
             velocity: patch.voices[at.voice].velocity,
             program: patch.voices[at.voice].program,
+            voice: at.voice,
           },
     [at?.voice, at?.dot],
     comparer.shallow,
@@ -110,7 +112,7 @@ const useDotSummary = (at: VoiceDot | null) => {
   if (found === null) {
     return null
   }
-  const { dot, velocity, program } = found
+  const { dot, velocity } = found
   const accent = shownAccent(velocity, accentAmount, dot)
   const parts = [
     dot.on ? null : localized["sequencer-dot-off"],
@@ -129,7 +131,7 @@ const useDotSummary = (at: VoiceDot | null) => {
   ]
   return {
     dot,
-    instrument: instrumentName(localized, program),
+    instrument: voiceLabel(found, found.voice),
     summary: parts.filter((part) => part !== null).join(" · "),
   }
 }

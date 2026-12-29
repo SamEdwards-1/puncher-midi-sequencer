@@ -1,20 +1,8 @@
-import React from "react"
-import { StoreContext } from "../../hooks/useStores"
+import { BROWSER_UI } from "../../platform/browserUI"
 import RootStore from "../../stores/RootStore"
-import { ThemeProvider } from "../../theme/ThemeProvider"
-import { RootView } from "../RootView/RootView"
-import { LocalizationProvider } from "./LocalizationProvider"
+import { AppShell } from "./AppShell"
 
+/** The browser app: the editor with the browser's store and audio UI. */
 export function App({ rootStore }: { rootStore: RootStore }) {
-  return (
-    <React.StrictMode>
-      <StoreContext.Provider value={rootStore}>
-        <ThemeProvider>
-          <LocalizationProvider>
-            <RootView />
-          </LocalizationProvider>
-        </ThemeProvider>
-      </StoreContext.Provider>
-    </React.StrictMode>
-  )
+  return <AppShell rootStore={rootStore} ui={BROWSER_UI} />
 }

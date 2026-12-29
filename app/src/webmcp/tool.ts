@@ -1,6 +1,6 @@
 import { PatchJSON, StepIndex, StepJSON, VoiceIndex } from "@midiseq/core"
 import { track } from "../services/analytics"
-import type RootStore from "../stores/RootStore"
+import type { AppStore } from "../stores/AppStore"
 import { InputError, readFields } from "./input"
 import { ModelContextTool, ToolAnnotations } from "./modelContext"
 
@@ -24,7 +24,7 @@ export interface ToolView {
 
 /** What a tool works with: the app's stores, its selection, and edits. */
 export interface ToolContext {
-  stores: RootStore
+  stores: AppStore
   view: ToolView
   // replaces the patch as one entry in the undo history
   edit: (next: PatchJSON) => void

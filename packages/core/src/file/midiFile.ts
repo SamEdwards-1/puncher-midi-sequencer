@@ -22,6 +22,13 @@ export interface MidiFileSpec {
   ppq: number
   bpm: number
   tracks: MidiFileTrack[]
+  // the time signature from each beat where it changes (quarter notes,
+  // signatures.ts); 4/4 throughout without
+  signatures?: readonly {
+    beat: number
+    numerator: number
+    denominator: number
+  }[]
 }
 
 // 480 a beat divides by the 48ths the engine reads envelopes on, and by
@@ -92,6 +99,7 @@ export const writeMidiFile = ({
   ppq,
   bpm,
   tracks,
+  signatures = [{ beat: 0, numerator: 4, denominator: 4 }],
 }: MidiFileSpec): Uint8Array<ArrayBuffer> => {
   const tempo: MidiFileTrack = {
     name: "Tempo",
@@ -101,8 +109,18 @@ export const writeMidiFile = ({
         // microseconds to a quarter note, in three bytes
         data: meta(0x51, uint32(Math.round(60_000_000 / bpm)).slice(1)),
       },
-      // 4/4, a click every quarter, eight 32nds to a quarter
-      { tick: 0, data: meta(0x58, [4, 2, 24, 8]) },
+      // the numerator, the denominator as a power of two, a click every
+      // beat of the denominator (24 MIDI clocks to a quarter), eight 32nds
+      // to a quarter
+      ...signatures.map(({ beat, numerator, denominator }) => ({
+        tick: beat * ppq,
+        data: meta(0x58, [
+          numerator,
+          Math.log2(denominator),
+          (24 * 4) / denominator,
+          8,
+        ]),
+      })),
     ],
   }
   const all = [tempo, ...tracks]

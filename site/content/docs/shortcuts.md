@@ -1,7 +1,7 @@
 ---
 title: Keyboard shortcuts
 group: Reference
-description: Common editing commands and the keys used during a performance.
+description: Look up keys for editing steps and patterns, controlling playback, and drawing envelopes.
 order: 16
 ---
 
@@ -17,12 +17,12 @@ On macOS, use **⌘** in place of **Ctrl**. Editing shortcuts leave text inputs 
 | Ctrl + Shift + S | Save patch as |
 | Ctrl + O | Open patch |
 | Ctrl + C | Copy selected step or steps |
-| Ctrl + V | Paste onto selected step, or a copied group in at it |
-| Shift + click a step | Select the steps between the selected one and it |
+| Ctrl + V | Replace the selected step, or insert a copied group before it |
+| Shift + click a step | Select a range from the current step to the one you click |
 | Ctrl + = / Ctrl + − / Ctrl + 0 | Browser zoom in / out / reset |
-| ← / →, Home / End | Previous or next dot of the open voice, or its first or last; [lined up with the roll](/docs/voices#against-the-roll), the previous or next in time |
-| Shift + click a dot, or Shift + ← / →, Home / End | [Select the dots](/docs/voices#select-dots) from the open one through it |
-| Esc | Close a dialog, menu, or popup, or else let go of selected dots, or else put lanes lined up with the roll back in their columns, or else close the open voice |
+| ← / →, Home / End | Move between dots or jump to the first or last. [Aligned lanes](/docs/voices#against-the-roll) follow time order. |
+| Shift + click a dot, or Shift + ← / →, Home / End | Extend the [dot selection](/docs/voices#select-dots) |
+| Esc | Close the current menu or dialog. In a voice, successive presses clear the dot selection, restore columns, then close the voice. |
 
 ## Performance and envelopes {#performance}
 
@@ -33,8 +33,8 @@ On macOS, use **⌘** in place of **Ctrl**. Editing shortcuts leave text inputs 
 | F | Flip |
 | T | Transpose |
 | B | Toggle Draw / Edit while the envelope graph has focus |
-| Delete / Backspace | Clear the selected steps at the end of the sequence, and remove the others, shortening the sequence, while the step grid has focus ([steps](/docs/steps)) |
-| ← / →, Shift + ← / →, ↑ / ↓, Insert, Delete, Enter | Choose, move, change, add, delete, or open a CC envelope's point while its graph has focus ([all keys](/docs/envelopes#keyboard)) |
+| Delete / Backspace | With the grid focused, [delete selected steps](/docs/steps#select-several). A range reaching the end clears in place. |
+| ← / →, Shift + ← / →, ↑ / ↓, Insert, Delete, Enter | [Edit CC points](/docs/envelopes#keyboard) while the graph has focus |
 | ← / →, + / − / 0 | Scroll or zoom the envelope view while its ruler has focus |
 | Alt | Temporarily disable grid snapping while drawing or dragging |
 

@@ -19,8 +19,6 @@ Le séquenceur choisit l’accord. Chaque pastille active choisit une note selon
 
 **Muet** (l’icône de haut-parleur d’origine) coupe temporairement la voix sans modifier Activer ni son automation. Les notes restent visibles en contours pointillés. Muet n’est pas enregistré dans le patch et ne modifie pas les exports.
 
-Les préréglages sont groupés avec la longueur du motif, la cadence, la règle et la vélocité. Les deux barres restent sur une ligne. Quand la carte rétrécit, les commandes passent progressivement dans **⋯** : les éditions de points, puis condition, probabilité, répétitions, vélocité, accent et articulation. L’image utilise les préréglages Croches pointées, Noires legato, Habanera et Soutenu pour montrer les liaisons et les tenues.
-
 **Solo** (casque) est une commande d’écoute séparée. Elle isole une voix sans modifier les activations. Passez à une autre voix ou appuyez à nouveau pour entendre toutes les voix actives. Une voix désactivée reste silencieuse tant que son interrupteur ou son automatisation ne l’active pas. Les modifications d’activation faites pendant le Solo restent après sa désactivation. Le Solo n’est ni automatisé ni enregistré dans le patch et ne modifie pas les exports MIDI ou audio.
 
 ## Choisir une règle de note {#note-rules}
@@ -170,7 +168,7 @@ Roll et vélocité montrent les mêmes notes. À l’arrêt ou en pause, survole
 
 Une **bande** ombrée marque les points joués pendant un pas. Longueur = cadence du séquenceur divisée par cadence de la voix : sur une mesure, double croche atteint 16 points, croche 8, noire 4, blanche 2, sans dépasser le motif.
 
-À droite, **1×**, **½×**, **2⅔×** indiquent les tours. Une fraction trop longue est arrondie, l’infobulle donne la valeur exacte.
+Sur téléphone, le résumé de la voix indique le nombre de tours du motif par pas. **½×** correspond à la moitié du motif et **2×** à deux tours complets.
 
 À l’arrêt, la bande suit le pas édité ; en lecture, le pas entendu. Les deux cadences la redimensionnent aussitôt ; les modulations de cadence et de longueur sont prises en compte.
 
@@ -188,9 +186,9 @@ Ici, la voix 2 joue à la cadence 1/8 sur un motif de 12 pastilles. Le pas 1 att
 
 Une **icône de lien** en bas à droite marque les points de plusieurs voix jouant une même touche simultanément. Chaque collision a sa couleur ; rejouer sa propre touche n’en est pas une. Les marques décrivent le pas édité.
 
-Sélectionnez un point marqué pour agrandir ses partenaires à 1,615 fois leur taille normale, sans cercle de sélection. Ils retrouvent leur taille normale lorsque la sélection change ou est effacée. Les liens restent immobiles et ont la même taille dans les motifs ouverts et repliés. L’infobulle nomme la touche et les autres voix.
+Sélectionnez un point marqué pour agrandir les autres points qui jouent la même note. Survolez-le pour voir la note et les voix concernées.
 
-Ici Do4–Mi4–Sol4 joue en pas d’une demi-mesure. Voix 1 monte en doubles croches, Voix 2 prend la note la plus basse en croches. Leurs premiers points jouent Do4 ensemble (rouge) ; le septième de Voix 1 revient sur Do4 avec le quatrième de Voix 2 (jaune).
+Ici Do4–Mi4–Sol4 joue en pas d’une demi-mesure. Voix 1 monte en doubles croches, Voix 2 prend la note la plus basse en croches. Leurs premiers points jouent Do4 ensemble ; le septième de Voix 1 revient sur Do4 avec le quatrième de Voix 2.
 
 ![Deux collisions sur Do4 entre les voix 1 et 2, en rouge et jaune.](/screenshots/collision-dots.png)
 

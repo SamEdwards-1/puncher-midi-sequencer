@@ -15,7 +15,9 @@ import { useStores } from "../../hooks/useStores"
  * order. Each is sounded from the patch the import would make, handed to the
  * player alone, so neither the patch nor the undo history changes. Anything
  * sounding stops when an option changes, when the sequence starts, and when
- * the dialog closes, so no note outlives what it was for.
+ * the dialog closes, so no note outlives what it was for. A dialog that
+ * sounded nothing stops nothing: in the plug-in each stopPreview reaches
+ * native, and would cut a step audition still ringing from before (#484).
  */
 export const useProgressionAudition = (options: ChordImportOptions) => {
   const { player } = useStores()
@@ -24,6 +26,7 @@ export const useProgressionAudition = (options: ChordImportOptions) => {
   const [sounding, setSounding] = useState<number | null>(null)
   const [running, setRunning] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const sounded = useRef(false)
 
   const stop = useCallback(() => {
     clearTimeout(timer.current)
@@ -41,6 +44,7 @@ export const useProgressionAudition = (options: ChordImportOptions) => {
       return
     }
     const candidate = importChordProgression(patch, options)
+    sounded.current = true
     player.previewStep(chord.step, candidate)
     setSounding(index)
     setRunning(onward)
@@ -60,12 +64,12 @@ export const useProgressionAudition = (options: ChordImportOptions) => {
     timer.current = undefined
   }, [chosen, isPlaying, stop])
 
-  // Unconditional: Import, Cancel and Escape all end here, and a chord still
-  // on its way from the player must not arrive after the dialog has gone.
+  // Import, Cancel and Escape all end here, and a chord still on its way
+  // from the player must not arrive after the dialog has gone.
   useEffect(
     () => () => {
       clearTimeout(timer.current)
-      player.stopPreview()
+      if (sounded.current) player.stopPreview()
     },
     [player],
   )

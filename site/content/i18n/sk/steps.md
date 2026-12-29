@@ -37,6 +37,12 @@ Na karte **Harmónia** sa jas v durovej tónine počíta z priemernej polohy rô
 
 Ťahaním koncov rozsahu pod kruhom zmeníte počet krokov. Potiahnutím stredu rozsah posuniete. Prerušovaná čiara smeruje k ďalšiemu kroku. **Zobraziť skoky** ukáže možné trasy. Vypočujte si cieľ bez zmeny pravidla. Po zastavení prehrávania a nahrávania upravte tóny v strednom stĺpci klavírnej mriežky. Vypočujte si ich so susednými akordmi. Návrh zrušíte klávesom Esc a použitú zmenu vrátite jediným krokom.
 
+## Výpočet napätia {#tension}
+
+Zastavte prehrávanie a vo vedení hlasov potiahnite bod kroku. Pohyb závisí od predošlého akordu. Napätie určujú len intervaly vo vybranom akorde. Pred použitím si zmenu vypočujte.
+
+Oktávové zdvojenia vynechajte. Malá sekunda, veľká septima a tritón pridajú po 2 body, veľká sekunda a malá septima po 1 bode. Ostatné dvojice majú 0 bodov. Cmaj7 má 2 body za B–C, C7 má spolu 3.
+
 ## Chromatickosť {#chromaticism}
 
 Chromatickosť udáva podiel tónov akordu mimo zvolenej stupnice. Rovnaký tón v rôznych oktávach sa počíta iba raz.

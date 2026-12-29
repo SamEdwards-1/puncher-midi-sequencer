@@ -85,7 +85,7 @@
   list-style: none;
 }
 
-.progression-score button, .chord-palette button {
+.progression-score :is(button, [role="img"]), .chord-palette button {
   display: flex;
   width: 100%;
   flex-direction: column;
@@ -97,7 +97,7 @@
   text-align: start;
 }
 
-.progression-score button { padding: 0.5rem; }
+.progression-score :is(button, [role="img"]) { padding: 0.5rem; }
 .progression-score button:hover:enabled, .chord-palette button:hover:enabled {
   background: var(--midiseq-background-secondary);
 }
@@ -169,7 +169,7 @@
   .progression-sidebar [role="option"] { flex-direction: row; }
   .chord-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .score-sheet { min-width: 100%; width: calc(var(--chords) * 4.25rem); }
-  .progression-score button { padding: 0.35rem; }
+  .progression-score :is(button, [role="img"]) { padding: 0.35rem; }
   .progression-score strong { font-size: 0.95rem; overflow-wrap: anywhere; }
   .progression-score { gap: 0.2rem; }
 }

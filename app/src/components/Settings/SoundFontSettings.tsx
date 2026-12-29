@@ -1,7 +1,7 @@
 import { ChangeEvent, FC, useId, useRef, useState } from "react"
+import { useAudio } from "../../hooks/useAudio"
 import { useMIDIDevice } from "../../hooks/useMIDIDevice"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
-import { useStores } from "../../hooks/useStores"
 import { errorMessage } from "../../localize/messages"
 import {
   Localized,
@@ -27,7 +27,7 @@ const MESSAGE = "m-0 text-small text-fg-tertiary"
  * away where the synth is in use, and is remembered for the next visit.
  */
 export const SoundFontSettings: FC = () => {
-  const { soundFonts, synthStore } = useStores()
+  const { soundFonts, synthStore } = useAudio()
   const files = useMobxGetter(soundFonts, "files")
   const selectedId = useMobxGetter(soundFonts, "selectedId")
   const synthState = useMobxGetter(synthStore, "state")

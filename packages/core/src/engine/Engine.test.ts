@@ -1126,4 +1126,29 @@ describe("Engine", () => {
       { cc: 21, value: Math.round((1 / 19) * 127), beat: 1 },
     ])
   })
+
+  describe("time signatures (#457)", () => {
+    it("lands a bar-paced step on the bar line after a change to 3/4, not a beat past it", () => {
+      patch.pace = "1bar"
+      patch.signatures = [{ bar: 2, numerator: 3, denominator: 4 }]
+      const engine = new Engine(patch)
+      engine.start(0)
+      expect(beatsOf(engine.render(10).events, "step")).toEqual([0, 4, 7, 10])
+    })
+
+    it("plays a voice paced in bars a bar of 7/8 apart", () => {
+      patch.signatures = [{ bar: 1, numerator: 7, denominator: 8 }]
+      soloVoice(patch, { pace: "1bar" })
+      const engine = new Engine(patch)
+      engine.start(0)
+      expect(beatsOf(engine.render(7).events, "dot")).toEqual([0, 3.5, 7])
+    })
+
+    it("keeps a note value's length whatever the signature", () => {
+      patch.signatures = [{ bar: 1, numerator: 7, denominator: 8 }]
+      const engine = new Engine(patch)
+      engine.start(0)
+      expect(beatsOf(engine.render(3).events, "step")).toEqual([0, 1, 2, 3])
+    })
+  })
 })

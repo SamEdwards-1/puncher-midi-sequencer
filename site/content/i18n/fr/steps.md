@@ -37,6 +37,12 @@ Dans **Harmonie**, en majeur, la luminosité est la position moyenne des notes d
 
 Faites glisser les extrémités de la plage sous la roue pour changer le nombre de pas, ou son centre pour la déplacer. Le trait en pointillés indique le pas suivant. **Afficher les sauts** trace les sauts possibles. Prévisualisez une destination sans modifier la règle. À l’arrêt, modifiez les notes de la colonne centrale du piano, puis écoutez en contexte. Appliquez la modification en une seule opération ou annulez-la avec Échap.
 
+## Calcul de la tension {#tension}
+
+À l’arrêt, déplacez le point du pas dans **Conduite des voix**. Le mouvement mesure le déplacement depuis l’accord précédent. La tension dépend uniquement des intervalles dans l’accord choisi. Écoutez le résultat avant de l’appliquer au pas.
+
+Ignorez les doublures à l’octave. Comptez 2 points par demi-ton, septième majeure ou triton, 1 par ton ou septième mineure et 0 pour les autres paires. Cmaj7 vaut 2 points pour B–C. C7 en vaut 3.
+
 ## Chromatisme {#chromaticism}
 
 Le chromatisme mesure la proportion de notes de l’accord étrangères à la gamme choisie. Une note jouée à plusieurs octaves ne compte qu’une fois.

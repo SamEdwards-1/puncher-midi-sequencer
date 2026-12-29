@@ -22,7 +22,7 @@ const DEFAULTS: Saved = {
   voices: [true, true, true, true],
   excludedCCs: [],
   modulationCCs: true,
-  layout: "perVoice",
+  layout: "combined",
   passes: 1,
 }
 
