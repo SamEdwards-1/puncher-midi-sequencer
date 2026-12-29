@@ -64,7 +64,7 @@ it("names signed fifths contributions and distinguishes a zero score from no not
     ),
   ).toBeNull()
   expect(screen.getByText("Mean: −2.75 fifths")).toBeInTheDocument()
-  expect(screen.getByText("● A♭")).toBeInTheDocument()
+  expect(screen.getByText("● G#")).toBeInTheDocument()
   view.rerender(<HarmonyDetail {...props(gravity, [48, 52, 55])} />)
   expect(screen.getByText("Total: 0/3")).toBeInTheDocument()
   view.rerender(<HarmonyDetail {...props(gravity, [])} />)
@@ -91,8 +91,8 @@ it("explains borrowed-tone counts and scale membership without changing the stor
   expect(
     screen.getByText("1/4 distinct pitch classes outside the scale · 25%"),
   ).toBeInTheDocument()
-  expect(screen.getByText("Outside tones: A♭")).toBeInTheDocument()
-  const keyboard = document.querySelector(".harmony-card svg")
+  expect(screen.getByText("Outside tones: G#")).toBeInTheDocument()
+  const keyboard = screen.getByRole("img", { name: /F D G# C.*G#/ })
   expect(keyboard?.querySelectorAll("[data-pitch]")).toHaveLength(12)
   expect(keyboard?.querySelectorAll('[data-lit="true"]')).toHaveLength(4)
   expect(

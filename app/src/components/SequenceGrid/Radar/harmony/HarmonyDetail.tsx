@@ -1,4 +1,9 @@
-import { chordOfNotes, inScale, pitchClass } from "@midiseq/core"
+import {
+  chordOfNotes,
+  inScale,
+  pitchClass,
+  pitchClassName,
+} from "@midiseq/core"
 import { docsPath } from "../../../../localize/localization"
 import {
   useCurrentLanguage,
@@ -7,7 +12,7 @@ import {
 } from "../../../../localize/useLocalization"
 import { OctaveKeys } from "../../../Scale/OctaveKeys"
 import type { DetailProps } from "../shared/metrics"
-import { distinct, fifths, gravityCues, harmonyNote, signed } from "./scoring"
+import { distinct, fifths, gravityCues, signed } from "./scoring"
 import "./harmony.css"
 
 const resolutions = [
@@ -34,7 +39,6 @@ export function HarmonyDetail({
     : ""
   const format = useFormat()
   const scale = patch.scale
-  const name = (n: number) => harmonyNote(n, scale)
   const pcs = distinct(notes)
   const outside = scale ? pcs.filter((n) => !inScale(scale, n)) : []
   const tonic = scale?.tonic ?? 0
@@ -88,7 +92,8 @@ export function HarmonyDetail({
                   </span>
                   <span>{text[label]}</span>
                   <bdi dir="ltr">
-                    {name(tonic + from)} → {name(tonic + to)}
+                    {pitchClassName(tonic + from)} →{" "}
+                    {pitchClassName(tonic + to)}
                   </bdi>
                   <strong dir="ltr">{cues[i] ? "+1" : "0"}</strong>
                 </li>
@@ -137,7 +142,7 @@ export function HarmonyDetail({
                   <li key={pc} data-active={pcs.includes(pc)}>
                     <span>
                       {pcs.includes(pc) ? "● " : "○ "}
-                      {name(pc)}
+                      {pitchClassName(pc)}
                     </span>
                     <strong>{signed(fifths[pitchClass(pc - tonic)])}</strong>
                   </li>
@@ -152,7 +157,7 @@ export function HarmonyDetail({
               declared={scale}
               mark={chordOfNotes([...notes])?.root ?? null}
               muted={false}
-              label={pcs.map(name).join(" ")}
+              label={pcs.map(pitchClassName).join(" ")}
             />
             <div>
               <strong>
@@ -165,7 +170,7 @@ export function HarmonyDetail({
               <p>
                 {outside.length
                   ? format("harmony-outside", {
-                      notes: outside.map(name).join(", "),
+                      notes: outside.map(pitchClassName).join(", "),
                     })
                   : text["harmony-all-in"]}
               </p>
