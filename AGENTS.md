@@ -24,8 +24,8 @@ the issue. The brief wins where it says otherwise.
 Reviewers, auditors and the orchestrator follow [the review pilot](REVIEW-PROCESS.md); implementers can skip it.
 
 **Setup**
-- Branch from the base the brief names (often `pattern-presets` for presets
-  work, else `main`). Never name a branch with a `claude/` prefix.
+- Branch from the base the brief names, else `main`. Never name a branch
+  with a `claude/` prefix.
 - Run `pnpm install` in the worktree first. Without its own `node_modules`,
   the app resolves `@midiseq/core` from the main checkout, not your lane.
 - Then get the built-in synth's SoundFont: copy it from the main checkout
@@ -81,7 +81,7 @@ TypeScript is the default engine. `VITE_PLAYBACK_ENGINE=wasm` (playback worker,
 `app/src/services/playback.worker.ts`) and `VITE_BATCH_ENGINE=wasm`
 (`batchEngine.ts`) opt in to the Rust engine in `packages/engine-wasm`, each
 independently, over the versioned binary protocol. Rollout gates and
-measurements: `app/src/services/PLAYBACK_INGRESS.md` and
+measurements: `performance/playback/PLAYBACK_INGRESS.md` and
 `performance/boundary/README.md` (harness: `node performance/boundary/build.mjs
 --out <scratch>/build`, then `run.mjs`; CI runs `pnpm --dir app test:ci`).
 Raw #343 captures live in a release asset, see
@@ -229,9 +229,3 @@ table in its report.
 - Keep an already-running agent through its current task rather than
   restarting completed work just to change effort. Apply the selected
   setting on the next spawn.
-
-## Worker/Rust migration checkpoint
-
-The orchestrator handles authorized merges and scheduled full-suite checks. For the
-worker/Rust migration in #261, run `pnpm test:all` after the fourth issue (#265) is
-merged, and fix regressions before continuing to #266.
