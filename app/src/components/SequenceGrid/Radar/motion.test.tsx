@@ -4,6 +4,54 @@ import { MotionDetail, MotionRadar } from "./MotionRadar"
 import { motionInto } from "./motion"
 
 describe("voice leading", () => {
+  it("keeps keyboard focus in navigation when Previous disappears on page one", () => {
+    const steps = Array.from({ length: 17 }, () => [60])
+    const wheel = (selected: number) => (
+      <MotionRadar
+        steps={steps}
+        selected={selected}
+        playing={null}
+        renderStep={() => null}
+        onSelect={vi.fn()}
+      />
+    )
+    const { rerender } = render(wheel(16))
+    const prev = screen.getByRole("button", { name: "Previous page" })
+    prev.focus()
+    fireEvent.click(prev)
+    rerender(wheel(0))
+    expect(screen.getByRole("button", { name: "Steps 1–16" })).toHaveFocus()
+  })
+  it("keeps the chart mounted on page changes and marks only the sounding spoke", () => {
+    const steps = Array.from({ length: 17 }, (_, i) => [60 + i])
+    const wheel = (playing: number) => (
+      <MotionRadar
+        steps={steps}
+        selected={0}
+        pageStep={playing}
+        playing={playing}
+        renderStep={() => null}
+        onSelect={vi.fn()}
+      />
+    )
+    const { container, rerender } = render(wheel(0))
+    const chart = container.querySelector(".motion-chart")
+    rerender(wheel(16))
+    expect(container.querySelector(".motion-chart")).toBe(chart)
+    expect(chart?.querySelectorAll(".motion-playing")).toHaveLength(1)
+    expect(chart?.querySelector(".motion-selected")).toBeNull()
+    expect(chart?.querySelector("[data-continuation]")).toHaveAttribute(
+      "data-continuation",
+      "1",
+    )
+    rerender(wheel(4))
+    expect(chart?.querySelectorAll(".motion-playing")).toHaveLength(1)
+    expect(chart?.querySelector(".motion-playing")).toHaveAttribute("cx", "486")
+    expect(chart?.querySelector(".motion-selected")).toHaveAttribute(
+      "y2",
+      "114",
+    )
+  })
   it("keeps octave doubles and sorts the parent example by rank", () => {
     const steps = [
       [64, 53, 60, 57],
