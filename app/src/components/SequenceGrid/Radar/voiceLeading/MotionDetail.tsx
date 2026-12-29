@@ -19,7 +19,6 @@ export type MotionDetailProps = {
   selected: number
   destination?: number
   continuity?: boolean
-  tension?: boolean
   onHear?: (() => void) | null
 }
 
@@ -30,7 +29,6 @@ export const MotionDetail = ({
   onHear,
   destination,
   continuity = false,
-  tension = false,
 }: MotionDetailProps) => {
   const text = useLocalization()
   const format = useFormat()
@@ -256,11 +254,6 @@ export const MotionDetail = ({
           )
         })}
       </div>
-      {tension && (
-        <p className="triplet-explanation">
-          {text["voice-tension-description"]}
-        </p>
-      )}
       <p className="sr-only">
         {text[continuity ? "voice-continuity-description" : "motion-pairing"]}
       </p>

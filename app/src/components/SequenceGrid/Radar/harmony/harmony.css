@@ -1,14 +1,6 @@
 .harmony-detail { line-height: 1.6; font-size: .82rem; overflow-wrap: anywhere; }
-.harmony-guide { margin-bottom: 1rem; }
-.harmony-guide p, .harmony-card p { margin: .65rem 0; }
-.harmony-guide p:first-child { margin-top: 0; }
-.chroma-example { margin: .9rem 0 0; }
-.chroma-example figcaption { margin-bottom: .5rem; }
-.chroma-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-.chroma-comparison > div, .chroma-step { display: flex; align-items: center; gap: .85rem; }
-.chroma-comparison > div { justify-content: center; padding: .5rem .2rem; gap: .6rem; }
-.chroma-comparison > div + div { border-inline-start: 1px solid var(--midiseq-divider); }
-.chroma-comparison strong { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.harmony-card p { margin: .65rem 0; }
+.chroma-step { display: flex; align-items: center; gap: .85rem; }
 .chroma-step > div p { margin: .3rem 0 0; }
 .harmony-card { width: 100%; box-sizing: border-box; }
 .harmony-card h3 { font-size: 1rem; margin: 0 0 .75rem; }

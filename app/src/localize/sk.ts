@@ -18,10 +18,6 @@ const sk: Translation = {
   "morph-neighbors": "Posunúť jeden tón o poltón",
   "morph-movement": "Pohyb",
   "morph-tension": "Napätie",
-  "morph-voice":
-    "Potiahnutím bodu alebo pomocou − / + zmeníte polohu hlasov pri zachovaní tónových tried.",
-  "morph-harmony":
-    "Potiahnutím bodu alebo pomocou − / + zmeníte intervaly v kroku.",
   "morph-score":
     "Každá dvojica tónových tried má hodnotu 2 za poltón alebo tritón a 1 za celý tón vrátane obratov.",
   "morph-rings":

@@ -5,7 +5,6 @@ export const messages = {
     "voice-jump": "Jump {step}",
     "voice-continuity": "Continuity",
     "voice-percent": "%",
-    "voice-continuity-hint": "Exact pitches retained",
     "voice-continuity-description":
       "Exact MIDI pitches held ÷ larger chord size, rounded to a whole percent. Octave displacement loses the match.",
     "voice-fraction": "{held} of {count} · {percent}%",
@@ -25,7 +24,6 @@ export const messages = {
     "voice-jump": "Saut {step}",
     "voice-continuity": "Continuité",
     "voice-percent": "%",
-    "voice-continuity-hint": "Hauteurs exactes conservées",
     "voice-continuity-description":
       "Hauteurs MIDI conservées ÷ taille du plus grand accord, arrondies en pourcentage. Un déplacement d’octave perd la correspondance.",
     "voice-fraction": "{held} sur {count} · {percent}%",
@@ -45,7 +43,6 @@ export const messages = {
     "voice-jump": "Skok {step}",
     "voice-continuity": "Kontinuita",
     "voice-percent": "%",
-    "voice-continuity-hint": "Zachované presné výšky",
     "voice-continuity-description":
       "Zachované MIDI výšky ÷ veľkosť väčšieho akordu, zaokrúhlené na celé percento. Posun oktávy ruší zhodu.",
     "voice-fraction": "{held} z {count} · {percent}%",
@@ -65,7 +62,6 @@ export const messages = {
     "voice-jump": "ジャンプ {step}",
     "voice-continuity": "連続性",
     "voice-percent": "%",
-    "voice-continuity-hint": "保持された正確な音高",
     "voice-continuity-description":
       "保持されたMIDI音高数を大きい方の和音の音数で割り、整数の百分率に丸めます。オクターブ移動は一致しません。",
     "voice-fraction": "{count}音中{held}音 · {percent}%",
@@ -85,7 +81,6 @@ export const messages = {
     "voice-jump": "점프 {step}",
     "voice-continuity": "연속성",
     "voice-percent": "%",
-    "voice-continuity-hint": "유지되는 정확한 음높이",
     "voice-continuity-description":
       "유지된 MIDI 음높이 수를 더 큰 코드의 음 수로 나누고 정수 백분율로 반올림합니다. 옥타브 이동은 일치하지 않습니다.",
     "voice-fraction": "{count}개 중 {held}개 · {percent}%",
@@ -105,7 +100,6 @@ export const messages = {
     "voice-jump": "跳转 {step}",
     "voice-continuity": "连续性",
     "voice-percent": "%",
-    "voice-continuity-hint": "保留的精确音高",
     "voice-continuity-description":
       "保留的MIDI音高数量除以较大和弦的音符数，四舍五入为整数百分比。八度移动不算相同。",
     "voice-fraction": "{count}个中保留{held}个 · {percent}%",
@@ -125,7 +119,6 @@ export const messages = {
     "voice-jump": "پرش {step}",
     "voice-continuity": "پیوستگی",
     "voice-percent": "%",
-    "voice-continuity-hint": "زیرایی‌های دقیق حفظ‌شده",
     "voice-continuity-description":
       "تعداد زیرایی‌های MIDI حفظ‌شده تقسیم بر اندازهٔ آکورد بزرگ‌تر، گرد شده به درصد صحیح. جابه‌جایی اکتاو تطابق را از بین می‌برد.",
     "voice-fraction": "{held} از {count} · {percent}%",
@@ -145,7 +138,6 @@ export const messages = {
     "voice-jump": "ข้าม {step}",
     "voice-continuity": "ความต่อเนื่อง",
     "voice-percent": "%",
-    "voice-continuity-hint": "ระดับเสียงตรงกันที่คงไว้",
     "voice-continuity-description":
       "จำนวนระดับเสียง MIDI ที่คงไว้หารด้วยจำนวนโน้ตของคอร์ดที่ใหญ่กว่า แล้วปัดเป็นเปอร์เซ็นต์จำนวนเต็ม การย้ายอ็อกเทฟจะไม่ตรงกัน",
     "voice-fraction": "{held} จาก {count} · {percent}%",

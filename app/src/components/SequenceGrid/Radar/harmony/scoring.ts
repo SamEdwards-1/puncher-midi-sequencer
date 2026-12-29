@@ -13,7 +13,7 @@ export const isMajor = (scale: ScaleJSON | null) =>
   scale.steps.length === 7 &&
   majorSteps.every((n) => scale.steps.includes(n))
 // Twelve positions must choose a side at the tritone boundary: use -6,
-// never +6. Thus G# and Ab both occupy Ab's -6 position in C major.
+// never +6. In C major G# occupies the -6 position.
 export const fifths = [-2, 5, 0, -5, 2, -3, 4, -1, -6, 1, -4, 3]
 export function brightnessScore(notes: Notes, scale: ScaleJSON | null) {
   if (!notes.length || !isMajor(scale) || !scale) return null
@@ -58,23 +58,5 @@ export function* harmonyCandidates(context: MetricContext, locks: Locks) {
   }
 }
 
-const tonics = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
-const letters = ["C", "D", "E", "F", "G", "A", "B"]
-const natural = [0, 2, 4, 5, 7, 9, 11]
-const relativeLetters = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6]
-/** Spell every diagram with one key-relative fifths spelling, including
- * double accidentals in remote keys, rather than mixing Ab with G#. */
-export function harmonyNote(note: number, scale: ScaleJSON | null) {
-  const tonic = scale?.tonic ?? 0
-  const root = tonics[tonic]
-  const letter =
-    (letters.indexOf(root[0]) + relativeLetters[pitchClass(note - tonic)]) % 7
-  let accidental = pitchClass(note - natural[letter])
-  if (accidental > 6) accidental -= 12
-  return (
-    letters[letter] +
-    (accidental < 0 ? "♭".repeat(-accidental) : "♯".repeat(accidental))
-  )
-}
 export const signed = (n: number) =>
   n < 0 ? `−${+Math.abs(n).toFixed(2)}` : n > 0 ? `+${+n.toFixed(2)}` : "0"

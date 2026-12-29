@@ -1,4 +1,9 @@
-import { createDefaultPatch, setStepNotes } from "@midiseq/core"
+import {
+  createDefaultPatch,
+  deleteStep,
+  insertStep,
+  setStepNotes,
+} from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { Provider } from "jotai"
 import { describe, expect, it, vi } from "vitest"
@@ -48,17 +53,38 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
-  it("explains the radial scale beside the wheel without putting a symbol key over the chart", () => {
-    setup()
+  it("keeps keyboard focus on the same chord when a preceding step is deleted and inserted", () => {
+    const { sequencerStore } = setup()
     showView("Voice leading")
-    const guide = screen.getByText(/Read the steps clockwise/)
-    expect(guide.closest(".wheel-inspector")).toBeInTheDocument()
-    expect(document.querySelector(".wheel-key")).toBeNull()
-    expect(guide).toHaveTextContent(
-      /Movement.*inner ring.*0.*outer ring.*[1-9]/,
-    )
-    choose("Tension")
-    expect(guide).toHaveTextContent(/Tension.*inner ring.*0.*outer ring.*[1-9]/)
+    const chord = pad(1)
+    act(() => chord.focus())
+    act(() => {
+      sequencerStore.patch = deleteStep(sequencerStore.patch, 0)
+    })
+    expect(pad(0)).toBe(chord)
+    expect(chord).toHaveFocus()
+    act(() => {
+      sequencerStore.patch = insertStep(sequencerStore.patch, 0)
+    })
+    expect(pad(1)).toBe(chord)
+    expect(chord).toHaveFocus()
+  })
+  it("keeps wheel instructions out of the editor while showing the active metric", () => {
+    setup()
+    for (const tab of tabs) {
+      showView(en[tab.label])
+      for (const metric of tab.metrics) {
+        choose(en[metric.label])
+        expect(document.querySelector(".morph-adjust")).toHaveTextContent(
+          en[metric.label],
+        )
+        expect(
+          screen.queryAllByText(
+            /Read the steps clockwise|Read one step per spoke|Drag to move · Tap/,
+          ),
+        ).toHaveLength(0)
+      }
+    }
   })
   it("drops wheel drafts on a tab change but keeps the range, selection and each tab's metric", () => {
     const root = setup()

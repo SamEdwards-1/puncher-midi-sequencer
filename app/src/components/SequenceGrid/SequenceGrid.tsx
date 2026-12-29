@@ -1155,7 +1155,8 @@ export const SequenceGrid: FC<{
               }
     return (
       <JumpCuePad
-        key={index}
+        // The polar wheel keys its wrapper by surviving chord, even across edits.
+        key={wheel ? undefined : index}
         index={index}
         mark={marks[index]}
         avatar={avatars && !radar ? (tiles[index] ?? undefined) : undefined}

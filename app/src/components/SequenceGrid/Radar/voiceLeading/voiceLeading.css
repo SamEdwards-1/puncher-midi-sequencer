@@ -13,7 +13,6 @@
 .triplet-route { margin: 0 0 .4rem; font-size: .7rem; }
 .triplet-breakdown { text-align: start; overflow-wrap: anywhere; line-height: 1.6; }
 .triplet-breakdown p { margin: .25rem 0; }
-.triplet-explanation { font-size: .75rem; line-height: 1.6; margin-top: .75rem; }
 /* At tablet widths the full comparison follows the editor and wheel. */
 @container (44rem <= width < 61rem) {
   .motion-radar:has(.motion-triplet) { grid-template-areas: "tools orbit" "edit orbit" "detail detail"; grid-template-rows: auto auto auto; }

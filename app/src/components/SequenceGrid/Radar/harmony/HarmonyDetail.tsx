@@ -2,7 +2,7 @@ import {
   chordOfNotes,
   inScale,
   pitchClass,
-  type ScaleJSON,
+  pitchClassName,
 } from "@midiseq/core"
 import { docsPath } from "../../../../localize/localization"
 import {
@@ -12,14 +12,7 @@ import {
 } from "../../../../localize/useLocalization"
 import { OctaveKeys } from "../../../Scale/OctaveKeys"
 import type { DetailProps } from "../shared/metrics"
-import {
-  chromaticismScore,
-  distinct,
-  fifths,
-  gravityCues,
-  harmonyNote,
-  signed,
-} from "./scoring"
+import { distinct, fifths, gravityCues, signed } from "./scoring"
 import "./harmony.css"
 
 const resolutions = [
@@ -28,56 +21,6 @@ const resolutions = [
   { label: "harmony-fourth-cue", from: 5, to: 4 },
 ] as const
 
-function ChromaticExample({ scale }: { scale: ScaleJSON }) {
-  const format = useFormat()
-  // Prefer the tonic triad. For other scales, keep two tones and move one
-  // across the nearest scale boundary without changing the user's chord.
-  const tones = [...new Set([4, 3, 0, 7, ...scale.steps])]
-    .map((offset) => scale.tonic + offset)
-    .filter((note) => inScale(scale, note))
-  if (tones.length < 3) return null
-  const from = tones.find(
-    (n) => !inScale(scale, n - 1) || !inScale(scale, n + 1),
-  )
-  if (from === undefined) return null
-  const to = inScale(scale, from - 1) ? from + 1 : from - 1
-  const held = [...new Set([scale.tonic, scale.tonic + 7, ...tones])]
-    .filter((n) => n !== from && inScale(scale, n))
-    .slice(0, 2)
-  const name = (n: number) => harmonyNote(n, scale)
-  return (
-    <figure className="chroma-example">
-      <figcaption>
-        {format("harmony-chromaticism-example", {
-          from: name(from),
-          to: name(to),
-        })}
-      </figcaption>
-      <div className="chroma-comparison" dir="ltr">
-        {[from, to].map((voice) => {
-          const chord = [...held, voice].sort((a, b) => a - b)
-          const pitches = chord.map(pitchClass)
-          const label = pitches.map(name).join(" ")
-          return (
-            <div key={voice}>
-              <OctaveKeys
-                pitches={pitches}
-                declared={scale}
-                mark={null}
-                muted={false}
-                label={label}
-              />
-              <div>
-                <span>{label}</span>
-                <strong>{chromaticismScore(chord, scale)}%</strong>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </figure>
-  )
-}
 export function HarmonyDetail({
   notes,
   patch,
@@ -96,7 +39,6 @@ export function HarmonyDetail({
     : ""
   const format = useFormat()
   const scale = patch.scale
-  const name = (n: number) => harmonyNote(n, scale)
   const pcs = distinct(notes)
   const outside = scale ? pcs.filter((n) => !inScale(scale, n)) : []
   const tonic = scale?.tonic ?? 0
@@ -117,29 +59,6 @@ export function HarmonyDetail({
       className="motion-detail harmony-detail"
       aria-label={text[metric.label]}
     >
-      {metric.id === "chromaticism" && (
-        <div className="harmony-guide">
-          <p>{text["harmony-chromaticism-guide"]}</p>
-          <p>{text["harmony-chromaticism-wheel"]}</p>
-          {scale && <ChromaticExample scale={scale} />}
-        </div>
-      )}
-      {metric.id === "brightness" && (
-        <div className="harmony-guide">
-          <p>
-            {text["harmony-wheel-order"]} {text["harmony-brightness-wheel"]}
-          </p>
-        </div>
-      )}
-      {cues && (
-        <div className="harmony-guide">
-          <p>
-            {format("harmony-guide", { tonic: name(tonic) })}{" "}
-            {text["harmony-wheel-order"]}
-          </p>
-          <p>{text["harmony-cues"]}</p>
-        </div>
-      )}
       <div className="radar-detail harmony-card">
         <h3 className={cues ? "gravity-title" : undefined}>
           {text[metric.label]}
@@ -173,13 +92,13 @@ export function HarmonyDetail({
                   </span>
                   <span>{text[label]}</span>
                   <bdi dir="ltr">
-                    {name(tonic + from)} → {name(tonic + to)}
+                    {pitchClassName(tonic + from)} →{" "}
+                    {pitchClassName(tonic + to)}
                   </bdi>
                   <strong dir="ltr">{cues[i] ? "+1" : "0"}</strong>
                 </li>
               ))}
             </ul>
-            <p>{text["harmony-moves"]}</p>
             <p className="gravity-next">
               {format("harmony-next", {
                 step: gridNext + 1,
@@ -197,7 +116,6 @@ export function HarmonyDetail({
           </>
         ) : metric.id === "brightness" ? (
           <>
-            <p>{text["harmony-color"]}</p>
             <p>
               <strong>
                 {format("harmony-mean", { score: signed(value) })}
@@ -224,15 +142,13 @@ export function HarmonyDetail({
                   <li key={pc} data-active={pcs.includes(pc)}>
                     <span>
                       {pcs.includes(pc) ? "● " : "○ "}
-                      {name(pc)}
+                      {pitchClassName(pc)}
                     </span>
                     <strong>{signed(fifths[pitchClass(pc - tonic)])}</strong>
                   </li>
                 )
               })}
             </ol>
-            <p>{text["harmony-tie"]}</p>
-            <p>{text["harmony-estimate"]}</p>
           </>
         ) : (
           <div className="chroma-step">
@@ -241,7 +157,7 @@ export function HarmonyDetail({
               declared={scale}
               mark={chordOfNotes([...notes])?.root ?? null}
               muted={false}
-              label={pcs.map(name).join(" ")}
+              label={pcs.map(pitchClassName).join(" ")}
             />
             <div>
               <strong>
@@ -254,15 +170,12 @@ export function HarmonyDetail({
               <p>
                 {outside.length
                   ? format("harmony-outside", {
-                      notes: outside.map(name).join(", "),
+                      notes: outside.map(pitchClassName).join(", "),
                     })
                   : text["harmony-all-in"]}
               </p>
             </div>
           </div>
-        )}
-        {metric.id === "chromaticism" && value !== null && (
-          <p>{text["harmony-borrowed"]}</p>
         )}
       </div>
       {metric.id === "chromaticism" && (

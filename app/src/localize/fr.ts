@@ -18,10 +18,6 @@ const fr: Translation = {
   "morph-neighbors": "Déplacer une note d’un demi-ton",
   "morph-movement": "Mouvement",
   "morph-tension": "Tension",
-  "morph-voice":
-    "Déplacez un point ou utilisez − / + pour modifier la disposition des mêmes classes de hauteur.",
-  "morph-harmony":
-    "Déplacez un point ou utilisez − / + pour modifier les intervalles du pas.",
   "morph-score":
     "Chaque paire de classes de hauteur vaut 2 pour un demi-ton ou un triton, 1 pour un ton, renversements compris.",
   "morph-rings":

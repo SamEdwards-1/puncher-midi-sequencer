@@ -23,7 +23,6 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Movement: Story = {}
-export const Tension: Story = { args: { tension: true } }
 export const Draft: Story = {
   args: {
     steps: [

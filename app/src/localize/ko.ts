@@ -18,8 +18,6 @@ const ko: Translation = {
   "morph-neighbors": "한 음만 반음 이동",
   "morph-movement": "이동량",
   "morph-tension": "긴장도",
-  "morph-voice": "점을 끌거나 − / + 로 음고류를 유지하며 보이싱을 바꿉니다.",
-  "morph-harmony": "점을 끌거나 − / + 로 스텝의 음정을 바꿉니다.",
   "morph-score":
     "각 음고류 쌍의 반음과 증4도는 2점, 온음은 1점입니다. 전위 음정도 포함합니다.",
   "morph-rings": "한 눈금당 {count}점. × 는 비어 있거나 비활성화된 스텝입니다.",

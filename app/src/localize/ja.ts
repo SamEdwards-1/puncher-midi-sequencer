@@ -18,9 +18,6 @@ const ja: Translation = {
   "morph-neighbors": "1音だけ半音移動",
   "morph-movement": "移動量",
   "morph-tension": "緊張度",
-  "morph-voice":
-    "点をドラッグするか − / + で音の種類を保ちながら配置を変えます。",
-  "morph-harmony": "点をドラッグするか − / + でステップ内の音程を変えます。",
   "morph-score":
     "ピッチクラスの組ごとに半音と三全音は2点、全音は1点。転回音程も含みます。",
   "morph-rings": "1目盛りは{count}点。× は空または無効なステップです。",

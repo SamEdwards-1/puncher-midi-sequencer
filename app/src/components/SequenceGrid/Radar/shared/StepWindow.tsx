@@ -1,6 +1,12 @@
 /** biome-ignore-all lint/suspicious/noArrayIndexKey: The tick and page indices identify fixed positions in the strip. */
 import { atom, useAtom } from "jotai"
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef } from "react"
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import {
   useFormat,
   useLocalization,
@@ -31,6 +37,7 @@ export function useStepWindow(
   onSelect: (step: number) => void,
 ) {
   const [{ width, offset }, setWindow] = useAtom(displayWindow)
+  const [dragging, setDragging] = useState(false)
   const groups: { start: number; end: number }[] = []
   for (let left = offset ? offset - width : 0; left < total; left += width) {
     groups.push({
@@ -49,7 +56,7 @@ export function useStepWindow(
   function go(i: number) {
     if (groups[i] && i !== index) onSelect(groups[i].start)
   }
-  return { total, start, end, index, groups, update, go }
+  return { total, start, end, index, groups, update, go, dragging, setDragging }
 }
 
 function StepWindow({ range }: { range: Range }) {
@@ -116,6 +123,11 @@ function StepWindow({ range }: { range: Range }) {
     }
     grab.current = { side, a, b, cell, x: e.clientX, id: e.pointerId }
     e.currentTarget.setPointerCapture(e.pointerId)
+    range.setDragging(true)
+  }
+  function release() {
+    grab.current = null
+    range.setDragging(false)
   }
   function move(e: PointerEvent) {
     const g = grab.current
@@ -137,8 +149,8 @@ function StepWindow({ range }: { range: Range }) {
       dir="ltr"
       onPointerDown={down}
       onPointerMove={move}
-      onLostPointerCapture={() => (grab.current = null)}
-      onPointerCancel={() => (grab.current = null)}
+      onLostPointerCapture={release}
+      onPointerCancel={release}
     >
       <div className="window-track" ref={track}>
         <div
@@ -193,7 +205,14 @@ export function WheelPages({ range }: { range: Range }) {
           className="wheel-prev"
           aria-label={text["motion-previous-page"]}
           title={label(groups[index - 1])}
-          onClick={() => go(index - 1)}
+          onClick={(event) => {
+            // The previous arrow disappears at the beginning of the range.
+            if (index === 1 && document.activeElement === event.currentTarget)
+              strip.current
+                ?.querySelector("button")
+                ?.focus({ preventScroll: true })
+            go(index - 1)
+          }}
         >
           <ChevronLeftIcon size={22} />
         </IconButton>

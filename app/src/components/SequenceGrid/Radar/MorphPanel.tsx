@@ -136,15 +136,14 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
         )}
         <span className="text-fg-secondary">{text[metric.unit]}</span>
       </div>
-      <p className="text-small text-fg-secondary">
-        {!active
-          ? text[
-              candidate.steps[selected].state === "normal"
-                ? "morph-busy"
-                : "wheel-stopped"
-            ]
-          : options.length > 1
-            ? text[metric.hint]
+      {(!active || options.length <= 1) && (
+        <p className="text-small text-fg-secondary">
+          {!active
+            ? text[
+                candidate.steps[selected].state === "normal"
+                  ? "morph-busy"
+                  : "wheel-stopped"
+              ]
             : value === null
               ? text[metric.unavailable ?? "wheel-gap"]
               : locks.bass
@@ -152,7 +151,8 @@ export function MorphPanel({ editor, selected, onHear }: Props) {
                 : locks.pitches
                   ? text["wheel-pitches-block"]
                   : text["morph-none"]}
-      </p>
+        </p>
+      )}
       <div className="wheel-locks flex flex-wrap items-center gap-x-4 gap-y-1">
         <LabeledToggle
           className="min-h-7 flex-row-reverse"

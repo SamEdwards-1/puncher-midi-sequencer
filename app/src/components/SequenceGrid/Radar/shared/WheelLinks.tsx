@@ -2,11 +2,15 @@
 
 import { useLocalization } from "../../../../localize/useLocalization"
 import type { Mark } from "./metrics"
+import type { Slot } from "./useWheelMotion"
 export const zeroRadius = 80
 export const ringSpacing = 24
-export const position = (i: number, count: number, radius: number) => {
-  const angle = (i * 2 * Math.PI) / count - Math.PI / 2
-  return [300 + Math.cos(angle) * radius, 300 + Math.sin(angle) * radius]
+export const position = ({ turn, offset }: Slot, radius: number, delta = 0) => {
+  const angle = (turn + delta) * 2 * Math.PI - Math.PI / 2
+  return [
+    300 + offset + Math.cos(angle) * radius,
+    300 + Math.sin(angle) * radius,
+  ]
 }
 // The projected score uses grid order and the same scale as the real points.
 // Jump rules show possible routes independently of which one playback takes.
@@ -16,16 +20,16 @@ export function WheelLinks({
   selected,
   points,
   values,
-  ring,
-  floor,
+  slots,
+  projection,
 }: {
   range: { start: number; end: number }
   marks: readonly Mark[]
   selected: number
   points: (number[] | null)[]
   values: (number | null)[]
-  ring: number
-  floor: number
+  slots: Slot[]
+  projection: number | null
 }) {
   const text = useLocalization()
   const { start, end } = range
@@ -33,12 +37,8 @@ export function WheelLinks({
   const next = (end + 1) % values.length
   const value = values[next]
   const last = points[count - 1]
-  const from = last ?? position(count - 1, count, 186)
-  const to = position(
-    0,
-    count,
-    value == null ? 186 : zeroRadius + (ringSpacing * (value - floor)) / ring,
-  )
+  const from = last ?? position(slots[count - 1], 186)
+  const to = position(slots[0], projection ?? 186)
   const path =
     count === 1
       ? `M${from} C${from[0] + 32},${from[1] + 22} ${to[0] + 32},${to[1] - 22} ${to}`
@@ -55,7 +55,7 @@ export function WheelLinks({
           const { curve, tail, tip, angle } = jumpCurve(
             i,
             j,
-            count,
+            slots,
             marks[source.to]?.source?.to === i + start,
           )
           return (
@@ -63,7 +63,10 @@ export function WheelLinks({
               key={i}
               data-jump-link={`${start + i + 1}-${source.to + 1}`}
               color={`var(--midiseq-jump-${source.colour})`}
-              opacity={active ? 1 : 0.65}
+              opacity={
+                (active ? 1 : 0.65) *
+                Math.min(slots[i].opacity, slots[j].opacity)
+              }
             >
               <path
                 d={curve}
@@ -89,6 +92,7 @@ export function WheelLinks({
       </g>
       <g
         data-continuation={next + 1}
+        opacity={Math.min(slots[0].opacity, slots[count - 1].opacity)}
         fill="none"
         stroke="var(--midiseq-fg-secondary)"
         strokeWidth="2.5"
@@ -116,15 +120,18 @@ export function WheelLinks({
   )
 }
 
-function jumpCurve(i: number, j: number, count: number, reciprocal: boolean) {
+function jumpCurve(i: number, j: number, slots: Slot[], reciprocal: boolean) {
   const loop = i === j
-  const tail = position(i - (loop ? 0.012 * count : 0), count, 185)
-  const tip = position(j + (loop ? 0.012 * count : 0), count, 187)
-  const separation = Math.min(Math.abs(i - j), count - Math.abs(i - j)) / count
+  const source = slots[i],
+    target = slots[j]
+  const tail = position(source, 185, loop ? -0.012 : 0)
+  const tip = position(target, 187, loop ? 0.012 : 0)
+  const distance = Math.abs(source.turn - target.turn) % 1
+  const separation = Math.min(distance, 1 - distance)
   // Pull short links inward. Bow long ones around the score in the hub.
   const radius = loop ? 136 : Math.min(148, 52 + separation * 280)
-  const a = position(i - (loop ? 0.07 * count : 0), count, radius)
-  const b = position(j + (loop ? 0.07 * count : 0), count, radius)
+  const a = position(source, radius, loop ? -0.07 : 0)
+  const b = position(target, radius, loop ? 0.07 : 0)
   if (!loop) {
     const mid = Math.cos(Math.PI * separation) * (46.5 + 0.75 * radius)
     const offset =
@@ -133,8 +140,11 @@ function jumpCurve(i: number, j: number, count: number, reciprocal: boolean) {
           ? -(mid + 64) / 0.75
           : -42
         : Math.max(0, (64 - mid) / 0.75)
+    const delta = target.turn - source.turn
     const normal =
-      (Math.PI * (i + j)) / count + (Math.abs(i - j) > count / 2 ? Math.PI : 0)
+      Math.PI *
+      (2 * source.turn +
+        (Math.abs(delta) <= 0.5 ? delta : delta - Math.round(delta)))
     for (const p of [a, b]) {
       p[0] += Math.sin(normal) * offset
       p[1] -= Math.cos(normal) * offset

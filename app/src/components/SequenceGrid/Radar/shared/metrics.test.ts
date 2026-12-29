@@ -9,7 +9,6 @@ it("does not rank 64 steps of edits to draw a fixed-scale wheel", () => {
     label: "morph-movement",
     unit: "morph-movement",
     explanation: "motion-gaps",
-    hint: "morph-voice",
     limits: [0, 127],
     score: ({ notes }) => notes[0],
     candidates: ({ index, notes }) => {
@@ -40,7 +39,6 @@ it("ranks equal scores after filtering locked choices and distinguishes zero fro
     label: "morph-movement",
     unit: "morph-movement",
     explanation: "motion-gaps",
-    hint: "morph-voice",
     score: ({ notes }) => (notes.length ? notes[notes.length - 1] - 64 : null),
     candidates: () => [
       [59, 65],
@@ -68,7 +66,6 @@ it("rejects wheel candidates above the configured note limit without truncating 
     label: "morph-movement",
     unit: "morph-movement",
     explanation: "motion-gaps",
-    hint: "morph-voice",
     score: ({ notes }) => Math.max(...notes),
     candidates: ({ notes }) => [
       [...notes, 72],

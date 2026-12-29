@@ -31,7 +31,6 @@ export interface MetricDefinition {
   id: string
   label: LocalizationKey
   unit: LocalizationKey
-  hint: LocalizationKey
   explanation: LocalizationKey
   limits?: readonly [number, number]
   formatValue?: (value: number) => string
