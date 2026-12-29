@@ -19,8 +19,6 @@ Sekvencer vyberá akord. Každý aktívny bod vyberie jednu notu podľa **Pravid
 
 **Stlmiť** (pôvodná ikona reproduktora) dočasne stíši hlas bez zmeny zapnutia či automatizácie. Noty zostávajú viditeľné s prerušovaným obrysom. Stlmenie sa neukladá do patchu a neovplyvňuje export.
 
-Presety sú v skupine s dĺžkou patternu, tempom, pravidlom a dynamikou. Oba panely nástrojov zostávajú na jednom riadku. Pri zúžení karty sa ovládanie postupne presúva do **⋯**: najprv úpravy bodiek, potom podmienka, pravdepodobnosť, opakovanie, dynamika, akcent a artikulácia. Obrázok používa presety Dotted eighths, Quarters legato, Habanera a Sustained na zobrazenie viazaných a držaných nôt.
-
 **Sólo** (slúchadlá) je samostatný prepínač na počúvanie. Izoluje jeden hlas bez zmeny zapnutia hlasov. Prepnite Sólo na iný hlas alebo ho stlačte znova, aby ste počuli všetky zapnuté hlasy. Vypnutý hlas zostane tichý, kým ho nezapne prepínač alebo automatizácia. Zmeny zapnutia počas Sóla zostanú zachované aj po jeho vypnutí. Sólo sa neautomatizuje ani neukladá do patchu a nemení export MIDI ani audia.
 
 ## Výber pravidla noty {#note-rules}
@@ -169,7 +167,7 @@ Rolky a dynamika ukazujú tie isté noty. Zastavené či pozastavené zvýraznia
 
 Tienený **pás** má dĺžku tempo kroku delené tempom bodu: pri jednom takte šestnástiny 16 bodov, osminy 8, štvrťové 4, polové 2. Nikdy nepresiahne vzor.
 
-Vpravo je počet obehov **1×, ½×, 2⅔×**. Dlhý zlomok sa zaokrúhli, tooltip dá presný.
+Na telefóne nájdete v súhrne hlasu počet opakovaní vzoru za krok. **½×** znamená polovicu vzoru a **2×** dve celé opakovania.
 
 Pri zastavení sleduje editor, pri hraní znejúci krok. Obe tempá i modulovaná dĺžka a tempo ho okamžite zmenia.
 
@@ -187,9 +185,9 @@ Tu hlas 2 hrá osminové noty z 12-bodkového vzoru. Krok 1 dosiahne na bodky 1�
 
 Ak viac hlasov hrá rovnakú klávesu súčasne, vpravo dole pri bodoch sú **ikony prepojenia**, každá kolízia vlastnou farbou. Opakovanie vo vlastnom hlase nie je kolízia. Platí pre krok v editore.
 
-Výber označeného bodu zväčší kolidujúce body na 1,615-násobok bežnej veľkosti bez kruhu výberu. Po zmene alebo zrušení výberu sa vrátia na bežnú veľkosť. Ikony prepojenia zostávajú nehybné a rovnako veľké v otvorených aj zbalených vzoroch. Tooltip ukáže klávesu a ostatné hlasy.
+Vyberte označený bod. Ostatné body hrajúce ten istý tón sa zväčšia. Keď na bod ukážete myšou, uvidíte tón aj príslušné hlasy.
 
-Poltaktové C4–E4–G4 hrá hlas 1 vzostupne v šestnástinách a hlas 2 najnižšiu notu v osminách. Prvé body znejú C4 spolu (červená); siedmy prvého sa vráti na C4 so štvrtým druhého (žltá).
+Poltaktové C4–E4–G4 hrá hlas 1 vzostupne v šestnástinách a hlas 2 najnižšiu notu v osminách. Prvé body znejú C4 spolu; siedmy prvého sa vráti na C4 so štvrtým druhého.
 
 ![Dve kolízie C4 medzi hlasmi 1 a 2 sú červené a žlté.](/screenshots/collision-dots.png)
 

@@ -1,0 +1,27 @@
+[package]
+name = "midiseq-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Per-instance C ABI over midiseq-engine for the VST3 plugin (#423)"
+
+[lib]
+# staticlib: what the C++ shell links (midiseq_native.lib on Windows).
+# rlib: lets tests/abi.rs call the extern "C" functions directly.
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+# No json-debug: the plugin ships no JSON debug entry points.
+midiseq-engine = { path = "..", default-features = false }
+
+[dev-dependencies]
+# Reads the TypeScript-generated event fixture; already in the lockfile.
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+
+# Same cast and panic lints as the engine (#389).
+[lints.clippy]
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"
+cast_precision_loss = "warn"
+unwrap_used = "warn"
+indexing_slicing = "warn"

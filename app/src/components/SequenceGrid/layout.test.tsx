@@ -8,7 +8,12 @@ import { frame as envelopeFrame } from "../../test/envelopeEditor"
 import { ManualTicker } from "../../test/fakes"
 import { stepName } from "../../test/names"
 import { App } from "../App/App"
-import { GRID_BREATHING, GRID_BREATHING_BELOW, GRID_GAP } from "./SequenceGrid"
+import {
+  GRID_BREATHING,
+  GRID_BREATHING_BELOW,
+  GRID_GAP,
+  SCALE_ROOM,
+} from "./SequenceGrid"
 
 const scroller = () =>
   document.querySelector("[data-grid-scroller]") as HTMLElement
@@ -184,6 +189,20 @@ describe("the room round the grid", () => {
     expect(frame().style.paddingInline).toBe("var(--grid-step-height)")
     expect(frame().style.getPropertyValue("--grid-height")).toContain(
       `${layerAtWidth(8 * 85 + 7 * 6, 8, 8)}px`,
+    )
+  })
+
+  it("gives up width to leave the scale tags room beside the grid", () => {
+    // 800 wide, less the 32 px Chords rail: a 4-column grid would fill that
+    // but a step's height each side, short of the scale's keys and names.
+    // The step height is checked, not the grid's: at this width
+    // the views' shared height sets the grid's, whatever the steps need.
+    show({ ...createDefaultPatch(), size: 16 }, 800)
+    const padRoom = 800 - 32 - 3 * GRID_GAP
+    const stepHeight = frame().style.getPropertyValue("--grid-step-height")
+    expect(stepHeight.startsWith("min(")).toBe(true)
+    expect(parseFloat(stepHeight.slice(4))).toBeCloseTo(
+      (padRoom - 2 * SCALE_ROOM) / 4 / PHI,
     )
   })
 

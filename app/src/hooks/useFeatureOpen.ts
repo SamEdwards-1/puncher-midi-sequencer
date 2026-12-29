@@ -19,6 +19,7 @@ export type Feature =
   | "voice_more"
   | "dot_options"
   | "jump_rule"
+  | "time_signature"
   | "step_editor"
 
 // A mounted panel can change tabs, close and reopen. Ignore ordinary

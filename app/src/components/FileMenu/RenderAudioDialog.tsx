@@ -1,9 +1,6 @@
 import { FC, ReactNode, useEffect, useId, useRef, useState } from "react"
-import {
-  AudioRenderStatus,
-  exportBaseNameFor,
-  useAudioRender,
-} from "../../actions/file"
+import { AudioRenderStatus, useAudioRender } from "../../actions/audioRender"
+import { exportBaseNameFor } from "../../actions/file"
 import {
   AUDIO_CHANNELS,
   AUDIO_EXTENSIONS,
@@ -14,6 +11,7 @@ import {
   SAMPLE_RATES,
   WAV_BIT_DEPTHS,
 } from "../../audio/audioExport"
+import { useAudio } from "../../hooks/useAudio"
 import { useAudioExportSettings } from "../../hooks/useAudioExportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
@@ -119,7 +117,8 @@ const withoutExtension = (name: string) =>
  */
 export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   const patch = usePatch()
-  const { soundFonts, sequencerStore } = useStores()
+  const { sequencerStore } = useStores()
+  const { soundFonts } = useAudio()
   const font = useMobxGetter(soundFonts, "selected")
   const { settings, set } = useAudioExportSettings()
   const localized = useLocalization()

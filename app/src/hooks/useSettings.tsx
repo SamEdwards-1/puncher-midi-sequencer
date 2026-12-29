@@ -1,26 +1,57 @@
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai"
 import { atomWithStorage } from "jotai/utils"
 import { focusAtom } from "jotai-optics"
+import { useCallback, useContext, useSyncExternalStore } from "react"
 import { Language } from "../localize/useLocalization"
+import type { ThemeSource } from "../platform/Platform"
 import { track } from "../services/analytics"
 import {
   DEFAULT_THEME_CHOICE,
   ThemeChoice,
   themeChoiceFrom,
 } from "../theme/Theme"
+import { StoreContext } from "./useStores"
 
 // Both read every time, not in getters: the dev server's Fast Refresh
 // rewrites a getter that calls a hook into a plain property holding the
 // function, so there the settings came out as functions and were ignored.
 export function useSettings() {
+  const { themeChoice, setThemeChoice } = useThemeChoice()
   return {
     language: useAtomValue(languageAtom),
-    themeChoice: useAtomValue(themeChoiceAtom),
+    themeChoice,
     setLanguage: useSetAtom(languageAtom),
-    setThemeChoice: useSetAtom(themeChoiceAtom),
+    setThemeChoice,
     actionKeys: useAtomValue(actionKeysAtom),
     setActionKeys: useSetAtom(actionKeysAtom),
   }
+}
+
+const noSource = () => () => {}
+const noChoice = () => DEFAULT_THEME_CHOICE
+
+/**
+ * The theme choice: the platform's own where it keeps one (the plug-in's,
+ * per instance, #569: AppPlatform.theme), else the shared local storage
+ * key. Outside a store (stories without one) the shared key too.
+ */
+const useThemeChoice = () => {
+  const source: ThemeSource | null =
+    useContext(StoreContext)?.themeSource ?? null
+  const stored = useAtomValue(themeChoiceAtom)
+  const setStored = useSetAtom(themeChoiceAtom)
+  const own = useSyncExternalStore(
+    source?.subscribe ?? noSource,
+    source?.get ?? noChoice,
+  )
+  const setThemeChoice = useCallback(
+    (change: Partial<ThemeChoice>) => {
+      if (source === null) setStored(change)
+      else source.set({ ...source.get(), ...change })
+    },
+    [source, setStored],
+  )
+  return { themeChoice: source === null ? stored : own, setThemeChoice }
 }
 
 // atoms with storage
@@ -29,7 +60,9 @@ const settingStorageAtom = atomWithStorage<{
 }>("midiseq.settings", {
   language: null,
 })
-// as saved, which may be from an older version, or name a theme since gone
+// as saved, which may be from an older version, or name a theme since gone.
+// The plug-in reads and writes this key only as the theme a new instance
+// starts from (plugin/InstanceTheme.ts, THEME_STORAGE_KEY there).
 const themeStorageAtom = atomWithStorage<unknown>(
   "midiseq.theme",
   DEFAULT_THEME_CHOICE,

@@ -723,6 +723,33 @@ describe("the voice's settings", () => {
     fireEvent.contextMenu(dot(voice, 1))
     return within(settings(voice) as HTMLElement)
   }
+  // #572: the voice's MIDI out port, the setting of Settings → MIDI
+  it("choose a voice's MIDI out port, between the instrument and the channel", () => {
+    const voice = open(1)
+    const names = [
+      ...(settings(1) as HTMLElement).querySelectorAll(
+        "[aria-label='Instrument'], [data-voice-port], [aria-label='Channel']",
+      ),
+    ].map((each) => each.getAttribute("aria-label"))
+    expect(names).toEqual(["Instrument", "MIDI out port", "Channel"])
+    const button = voice.getByRole("button", { name: "MIDI out port" })
+    expect(button).toHaveAttribute("title", "MIDI out port")
+    fireEvent.click(button)
+    const select = within(
+      screen.getByRole("dialog", { name: "MIDI out port" }),
+    ).getByRole("combobox", { name: "MIDI out port" })
+    fireEvent.change(select, { target: { value: "Built-in synth" } })
+    // the store Settings → MIDI's Voice outputs reads and saves
+    expect(rootStore.midiDeviceStore.outputNames.voices[0]).toBe(
+      "Built-in synth",
+    )
+    expect(button).toHaveAccessibleDescription("Built-in synth")
+    expect(button).toHaveAttribute("title", "Built-in synth")
+    // and the other way: a choice made in Settings lights the button
+    act(() => rootStore.midiDeviceStore.setVoiceOutput(0, null))
+    expect(button).toHaveAttribute("title", "MIDI out port")
+  })
+
   it("sit over the dots, the pattern's length first", () => {
     const voice = open(1)
     for (const label of [

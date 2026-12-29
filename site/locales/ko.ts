@@ -62,10 +62,9 @@ const ko: SiteStrings = {
   },
   home: {
     eyebrow: "PUNCHER / 문서",
-    // the headline's three lines: "A few notes." / "Four ways" / "to play."
-    title: ["노트 몇 개.", "연주법은", "네 가지."],
+    title: ["첫 MIDI", "시퀀스", "만들기"],
     description:
-      "시퀀서와 친해져 보세요. 패턴을 만들고, 보이스마다 고유한 리듬을 주고, 다음 스텝이 어디로 이어지는지 확인해 보세요.",
+      "코드를 입력하고 내장 신스로 들어 보세요. 한 스텝에서 베이스와 아르페지오를 함께 연주할 수 있습니다.",
     firstSequence: "첫 시퀀스 만들기",
     startHere: "여기서 시작",
     workspace: "작업 공간",
@@ -76,8 +75,8 @@ const ko: SiteStrings = {
     // after the big "04" and "01"
     independentVoices: "독립된 보이스",
     sharedSequence: "공유 시퀀스",
-    startEyebrow: "첫 노트부터 완성된 패치까지",
-    startTitle: "시작점을 찾아보세요.",
+    startEyebrow: "시작하기",
+    startTitle: "PUNCHER 기본 사용법",
     lookAround: "둘러보기",
     cards: [
       {
@@ -96,34 +95,37 @@ const ko: SiteStrings = {
         label: "엔벨로프 살펴보기",
       },
     ],
-    deepEyebrow: "한 꺼풀 아래",
-    deepTitle: "조금 다른 시퀀스.",
+    deepEyebrow: "패턴과 모듈레이션",
+    deepTitle: "보이스로 코드 연주하기",
     // two lines
-    deepAside: ["노트는 스텝이 담습니다.", "그다음은 보이스의 몫입니다."],
+    deepAside: [
+      "한 스텝에 최대 네 음을 넣을 수 있습니다.",
+      "각 보이스는 한 번에 한 음씩 연주합니다.",
+    ],
     voicesAlt:
       "보이스 1이 피아노 롤 전체 너비로 펼쳐져 패턴 도트, 보이스 설정, 도트 옵션이 표시됩니다",
     voicesEyebrow: "리듬 / 노트 선택",
-    voicesTitle: "코드 하나, 네 가지 시선.",
+    voicesTitle: "베이스와 아르페지오 겹치기",
     voicesText:
-      "각 보이스는 현재 스텝을 저마다의 레이트로 읽습니다. 코드 하나를 서로 만났다 멀어지는 베이스 라인, 아르페지오, 멜로디로 바꿔 보세요.",
+      "보이스 1은 가장 낮은 음을 반복하고 보이스 2는 코드의 음을 낮은 음부터 차례로 연주하도록 설정하세요.",
     voicesLink: "보이스 이해하기",
     modulationAlt:
       "보이스 1의 게이트를 16가지 값으로 변화시키는 계단형 MIDI CC 엔벨로프",
     modulationEyebrow: "컨트롤 / 움직임",
-    modulationTitle: "MIDI CC 오토메이션을 완벽하게 지원합니다.",
+    modulationTitle: "음 길이 바꾸기",
     modulationText:
-      "엔벨로프를 그리고 편집해 시퀀서 설정을 모듈레이션하세요. MIDI 라우팅으로 함께 보낼 임의의 CC 엔벨로프를 만들 수도 있습니다.",
+      "게이트 옆의 톱니바퀴를 열고 엔벌로프를 그리세요. 선이 높을수록 음이 길게 이어집니다.",
     modulationLink: "모듈레이션 다루기",
     references: "유용한 참고 자료",
-    exportTitle: "결과물 가져가기",
+    exportTitle: "시퀀스 내보내기",
     exportText: "MIDI, WAV, MP3 내보내기",
     jumpsTitle: "경로 바꾸기",
     jumpsText: "반복, 우회, 그리고 확률",
-    shortcutsTitle: "손을 멈추지 마세요",
+    shortcutsTitle: "키보드 단축키",
     shortcutsText: "키보드 단축키 모음",
     helpEyebrow: "소리가 이상할 때",
-    helpTitle: "다시 연주할 수 있도록 도와드리겠습니다.",
-    helpText: "신호 경로를 확인하거나 빠진 설정을 찾아보세요.",
+    helpTitle: "소리가 들리지 않나요?",
+    helpText: "켜진 보이스와 MIDI 출력 경로를 확인하세요.",
     troubleshooting: "문제 해결",
   },
 }

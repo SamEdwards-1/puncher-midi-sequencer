@@ -15,7 +15,7 @@ C’est un brouillon du W3C Web Machine Learning Community Group. L’API évolu
 
 ## Ce qu’un agent peut faire {#tools}
 
-PUNCHER offre dix-neuf outils pour lire toute la séquence et changer presque tout ce que vous modifiez à la main.
+Avant de modifier le patch, consultez son contenu avec `get_sequence`.
 
 | Outil | Rôle |
 | --- | --- |

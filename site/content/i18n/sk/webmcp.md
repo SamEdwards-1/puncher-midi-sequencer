@@ -15,7 +15,8 @@ Ide o návrh W3C Web Machine Learning Community Group. API sa mení a žiadny pr
 
 ## Čo agent dokáže {#tools}
 
-PUNCHER má devätnásť nástrojov na čítanie celej sekvencie a takmer všetky ručné úpravy.
+Pred úpravou si pomocou `get_sequence` pozrite aktuálny patch.
+
 | Nástroj | Úloha |
 | --- | --- |
 | `get_sequence` | Nastavenia, hlasy, vzory, neprázdne kroky, modulácie, prehrávanie a výber |

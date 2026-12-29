@@ -1,7 +1,7 @@
 import { reaction } from "mobx"
 import { track } from "../services/analytics"
+import type { AppStore } from "./AppStore"
 import { BUILTIN_OUTPUT } from "./MIDIDeviceStore"
-import type RootStore from "./RootStore"
 
 // Where the sequence is heard: the built-in synth, MIDI ports, both, or
 // nowhere yet.
@@ -17,7 +17,7 @@ const outputKind = (names: (string | null)[]) => {
  * a click, a key, an agent's tool: playback and recording starting, MIDI
  * access, and each group of settings shown. Returns what stops it.
  */
-export const registerUsageReactions = (rootStore: RootStore): (() => void) => {
+export const registerUsageReactions = (rootStore: AppStore): (() => void) => {
   const { midiDeviceStore, player, recorder, settingsTab } = rootStore
   const disposers = [
     reaction(

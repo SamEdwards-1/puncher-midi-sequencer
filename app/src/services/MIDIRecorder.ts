@@ -9,8 +9,8 @@ import {
   isControlPosition,
   modulationForCC,
   nextEnvelopeId,
-  paceBeats,
   paintPoints,
+  patchPaceLength,
   StepIndex,
   simplifyPoints,
   snapToModulation,
@@ -127,6 +127,7 @@ export class MIDIRecorder {
 
   // What this take has put on the target step, in the order played. Null
   // until the first note, which replaces whatever the step already held.
+  // Observable (a new array each note) for the record indicator (#472).
   private written: number[] | null = null
   // one per controller and channel being turned, while playing
   private passes = new Map<string, CCPass>()
@@ -150,7 +151,8 @@ export class MIDIRecorder {
     private readonly timer: RecordingTimer = globalThis,
     private readonly limits: CCRecordingLimits = DEFAULT_CC_LIMITS,
   ) {
-    makeObservable(this, {
+    makeObservable<this, "written">(this, {
+      written: observable.ref,
       isRecording: observable,
       target: observable,
       recordedLane: observable.ref,
@@ -175,6 +177,15 @@ export class MIDIRecorder {
     this.passes.clear()
     this.collections.clear()
     this.isRecording = recording
+  }
+
+  /**
+   * The notes this take has recorded into the target step so far, in the
+   * order played (the record indicator's count and last note, #472). Empty
+   * on a step just moved to, by hand or after a full one.
+   */
+  get stepNotes(): readonly number[] {
+    return this.written ?? []
   }
 
   toggleRecording = () => {
@@ -442,7 +453,7 @@ export class MIDIRecorder {
           shape === "steps"
             ? dropRepeats(spread)
             : simplifyPoints(spread, RECORDED_TOLERANCE),
-          paceBeats(stepPace(patch, step)),
+          patchPaceLength(patch, stepPace(patch, step)),
         ),
       })
       collection.dirty = false

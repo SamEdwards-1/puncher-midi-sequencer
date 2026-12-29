@@ -18,6 +18,21 @@ order: 17
 
 [Web MIDI に対応したブラウザー](/docs/introduction#browser-support)を使ってください。Safari には[拡張機能](/docs/midi#safari)が必要です。ブラウザーが仮想 MIDI ポートを作ることはできないので、Windows では [loopMIDI](/docs/midi#loopmidi)、Mac では [IAC ドライバ](/docs/midi#macos)を使ってください。
 
+## Windows で MIDI が他のアプリに届かなくなった {#midi-stopped-windows}
+
+送信側のアプリが再生を続け、loopMIDI のカウンターも増えているのに、動いていたポートから何も届かなくなった場合、原因はどちらのアプリでもなく Windows にあるかもしれません。Windows MIDI サービスを再起動してください。
+
+1. 音楽アプリを閉じます。
+2. PowerShell を管理者として開き、次を実行します。
+
+   ```powershell
+   Restart-Service midisrv
+   ```
+
+3. アプリを開き直し、ポートが外れていたら選び直します。
+
+この現象は PUNCHER を読み込んでいない状態でも確認されており、原因はわかっていません。試した際は再起動で MIDI が戻りましたが、恒久的な解決にはなりません。その後また止まり、ひとりでに戻ったこともあります。経路を疑う前に、別のアプリでポートを確認してください。
+
 ## 録音が進まない {#recording}
 
 **ステップあたりの音数**を満たすと進みます。同じキーでは枠は増えません。入力フィルターや音階が音を拒否／統合していないか確認し、少ない音で進めるには音数を減らします。

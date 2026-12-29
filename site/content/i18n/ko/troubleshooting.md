@@ -21,6 +21,21 @@ order: 17
 
 [Web MIDI를 지원하는](/docs/introduction#browser-support) 브라우저를 사용하세요. Safari에는 [확장 프로그램](/docs/midi#safari)이 필요합니다. 브라우저가 가상 MIDI 포트를 대신 만들어 주지는 않습니다. Windows에서는 [loopMIDI](/docs/midi#loopmidi)를, Mac에서는 [IAC 드라이버](/docs/midi#macos)를 사용하세요.
 
+## Windows에서 MIDI가 다른 앱에 전달되지 않음 {#midi-stopped-windows}
+
+보내는 앱은 계속 재생 중이고 loopMIDI의 카운터도 계속 올라가는데 잘 되던 포트가 조용해졌다면, 원인은 두 앱이 아니라 Windows에 있을 수 있습니다. Windows MIDI 서비스를 다시 시작하세요.
+
+1. 음악 앱을 닫습니다.
+2. PowerShell을 관리자 권한으로 열고 다음을 실행합니다.
+
+   ```powershell
+   Restart-Service midisrv
+   ```
+
+3. 앱을 다시 열고, 포트가 해제되었다면 다시 선택합니다.
+
+이 현상은 PUNCHER를 불러오지 않은 상태에서도 나타났으며 원인은 알려지지 않았습니다. 시도했을 때는 다시 시작으로 MIDI가 돌아왔지만 지속적인 해결책은 아닙니다. 나중에 MIDI가 다시 멈췄다가 저절로 돌아오기도 했습니다. 경로를 의심하기 전에 다른 앱으로 포트를 확인하세요.
+
 ## 녹음이 다음 스텝으로 넘어가지 않습니다 {#recording}
 
 스텝은 **스텝당 노트**에 도달해야만 다음으로 넘어갑니다. 같은 키를 다시 눌러도 빈자리가 더 채워지지 않습니다. 연주한 노트를 거부하거나 합칠 수 있는 입력 필터와 선택한 스케일을 확인하세요. 스텝마다 노트를 더 적게 담고 싶다면 스텝당 노트를 낮추세요.

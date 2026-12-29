@@ -1,0 +1,140 @@
+<!doctype html>
+<!--
+  Static status page for the "Puncher (dev)" host shell (#422). Not the
+  product editor: #426 embeds the React app. Compiled into the plug-in as a
+  string (plugin/CMakeLists.txt -> PuncherBuildInfo.generated.h), so keep it
+  self-contained and under 15000 bytes; the build fails above that (MSVC
+  string-literal limit). The plug-in calls window.puncherStatus(json) about
+  four times a second while the editor is open; the same fields go to the
+  host report file whether or not the editor was ever opened.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puncher (dev)</title>
+<style>
+  :root { color-scheme: dark; --bg: #16181d; --fg: #e8e8ea; --dim: #a3a6ad;
+    --edge: #3a3e47; --accent: #f2b33d; --ok: #7fd19b; --warn: #f28b6b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px; background: var(--bg); color: var(--fg);
+    font: 13px/1.4 "Segoe UI", system-ui, sans-serif; user-select: text; }
+  h1 { font-size: 16px; margin: 0 0 2px; color: var(--accent); }
+  p.sub { margin: 0 0 10px; color: var(--dim); }
+  section { border: 1px solid var(--edge); border-radius: 6px; padding: 8px 10px;
+    margin-bottom: 8px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--dim); margin: 0 0 4px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 1px 12px; margin: 0; }
+  dt { color: var(--dim); }
+  dd { margin: 0; font-family: Consolas, ui-monospace, monospace; word-break: break-all; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); }
+</style>
+</head>
+<body>
+<h1>Puncher (dev)</h1>
+<p class="sub">Host qualification shell for #422. MIDI only; it makes no sound.
+  Pattern: channels 1&ndash;4, CC 1, 11, 74, 20, pitch bend, channel
+  aftertouch; notes an octave lower while the transport is stopped.</p>
+
+<section>
+  <h2>Plug-in</h2>
+  <dl>
+    <dt>Build</dt><dd id="build">waiting for the plug-in&hellip;</dd>
+    <dt>Audio outputs</dt><dd id="audioOutputs">&ndash;</dd>
+    <dt>Host</dt><dd id="host">&ndash;</dd>
+    <dt>Sample rate / block</dt><dd id="rate">&ndash;</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>process() calls (L1, L6)</h2>
+  <dl>
+    <dt>Total</dt><dd id="processCalls">&ndash;</dd>
+    <dt>Transport playing</dt><dd id="callsPlaying">&ndash;</dd>
+    <dt>Transport stopped</dt><dd id="callsStopped">&ndash;</dd>
+    <dt>No ProcessContext</dt><dd id="callsNoContext">&ndash;</dd>
+    <dt>Zero-frame calls</dt><dd id="callsZeroFrames">&ndash;</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>ProcessContext (L7)</h2>
+  <dl>
+    <dt>Flags now</dt><dd id="flagsLatest">&ndash;</dd>
+    <dt>Flags ever seen</dt><dd id="flagsSeen">&ndash;</dd>
+    <dt>Tempo / time sig</dt><dd id="tempo">&ndash;</dd>
+    <dt>PPQ / bar start</dt><dd id="ppq">&ndash;</dd>
+    <dt>Cycle (loop)</dt><dd id="cycle">&ndash;</dd>
+    <dt>Project samples</dt><dd id="projectTimeSamples">&ndash;</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>MIDI sent (L3, L4) and received (L2)</h2>
+  <dl>
+    <dt>Notes on / off</dt><dd id="notes">&ndash;</dd>
+    <dt>CC / bend / aftertouch</dt><dd id="channelMsgs">&ndash;</dd>
+    <dt>MIDI received</dt><dd id="midiIn">&ndash;</dd>
+    <dt>Skipped steps</dt><dd id="skippedSteps">&ndash;</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>Editor and state (L9, L10)</h2>
+  <dl>
+    <dt>Editor opens</dt><dd id="editorOpens">&ndash;</dd>
+    <dt>State saves / restores / failures</dt><dd id="state">&ndash;</dd>
+    <dt>WebView2 user data</dt><dd id="webviewUserData">&ndash;</dd>
+    <dt>Host report file</dt><dd id="report">&ndash;</dd>
+  </dl>
+  <p><label>Typing test (L9): <input id="typing" size="24"
+    placeholder="click, then type a-z, space"></label>
+    <span id="keys"></span></p>
+</section>
+
+<script>
+  "use strict"
+  function set(id, text, cls) {
+    const el = document.getElementById(id)
+    if (!el) return
+    el.textContent = String(text)
+    el.className = cls || ""
+  }
+  // L9: which keys reach the page and which the host swallows
+  let keyCount = 0
+  document.getElementById("typing").addEventListener("keydown", function (e) {
+    keyCount++
+    set("keys", keyCount + " key events, last: " + (e.key === " " ? "Space" : e.key))
+  })
+  window.puncherStatus = function (s) {
+    set("build", s.build)
+    set("audioOutputs", s.audioOutputs === 2 ? "2 (one silent stereo output)" :
+      s.audioOutputs + " (expected 2)",
+      s.audioOutputs === 2 ? "ok" : "warn")
+    set("host", s.host || "(not reported)")
+    set("rate", s.sampleRate + " Hz / " + s.blockSize + " (max " + s.maxBlockSize + ")")
+    set("processCalls", s.processCalls, s.processCalls > 0 ? "ok" : "warn")
+    set("callsPlaying", s.callsPlaying)
+    set("callsStopped", s.callsStopped)
+    set("callsNoContext", s.callsNoContext)
+    set("callsZeroFrames", s.callsZeroFrames)
+    set("flagsLatest", s.flagsLatest)
+    set("flagsSeen", s.flagsSeen)
+    set("tempo", s.tempo.toFixed(2) + " BPM, " + s.timeSig)
+    set("ppq", s.ppq.toFixed(3) + " / " + s.bar.toFixed(3))
+    set("cycle", s.cycle)
+    set("projectTimeSamples", s.projectTimeSamples)
+    set("notes", s.notesOn + " / " + s.notesOff)
+    set("channelMsgs", s.ccs + " / " + s.pitchBends + " / " + s.aftertouches)
+    set("midiIn", s.midiIn)
+    set("skippedSteps", s.skippedSteps, s.skippedSteps > 0 ? "warn" : "")
+    set("editorOpens", s.editorOpens)
+    set("state", s.stateSaves + " / " + s.stateRestores + " / " + s.stateRestoreFailures,
+      s.stateRestoreFailures > 0 ? "warn" : "")
+    set("webviewUserData", s.webviewUserData)
+    set("report", s.report)
+  }
+</script>
+</body>
+</html>

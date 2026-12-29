@@ -17,7 +17,7 @@ Choisissez **Fichier → Importer du MIDI…**. Sélectionnez les pistes et CC, 
 
 Les notes entrent par ordre de début. Les accords sont triés du grave à l’aigu ; une touche n’est stockée qu’une fois par pas. La longueur des notes ne détermine pas la lecture : le séquenceur et les voix le font.
 
-![Le dialogue d’import MIDI prévisualise les pistes et la plage choisies.](/screenshots/import-midi.png)
+![Trois pistes et les notes des deux premières mesures à importer.](/screenshots/import-midi.png)
 
 ## Filtrer et ajuster la matière {#filter-and-fit}
 
@@ -33,7 +33,7 @@ Une annulation restaure l’état précédent. Réglez les options par défaut d
 
 ## Insérer une progression d’accords {#chord-progressions}
 
-Choisissez **Barre d’outils de la séquence → Insérer une progression d'accords…** pour donner d’un coup une base harmonique à une séquence. Choisissez une progression, une **Tonalité** et la façon dont elle se place, écoutez si vous voulez, puis cliquez sur **Insérer**. Une seule annulation suffit ; **Annuler** ne change rien.
+Cliquez sur **Insérer une progression d’accords** dans la barre du séquenceur. Choisissez un préréglage ou passez à la création personnalisée pour ajouter les accords de la palette dans l’ordre voulu. Vous pouvez les déplacer ou les retirer avant l’insertion.
 
 Les notes vont sur les pas, pas sur une voix : chaque accord remplit un pas, et les voix choisissent parmi ses notes selon leur [règle](/docs/voices#note-rules). Tournez-vous ensuite vers les règles et les [presets de rythme](/docs/voices#rhythm-presets) pour en faire des arpèges ou une basse.
 
@@ -48,7 +48,7 @@ L’insertion laisse la vitesse du séquenceur et les voix telles quelles : ce s
 
 Cliquez sur un accord de la bande pour l’entendre, ou sur **Lire** pour les parcourir tous, tels qu’ils sonneraient. Les deux sont inactifs pendant la lecture de la séquence.
 
-![La boîte de dialogue sur Axe pop en do, avec la bande d’accords et ce que fera l’insertion.](/screenshots/chord-progression.png)
+![Axe pop en do, des pas 2 à 5. Les lignes suivent chaque note de C à G, Am et F.](/screenshots/chord-progression.png)
 
 ## Les progressions d’accords {#progression-list}
 

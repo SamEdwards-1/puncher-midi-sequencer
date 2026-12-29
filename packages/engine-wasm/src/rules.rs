@@ -1,4 +1,9 @@
-use crate::model::*;
+// Musical rules shared by the engine: rounding, paces, the seeded RNG,
+// conditions, grid geometry, note picking and scale fitting. Ports of the
+// core's TypeScript rules; parity is checked against TS fixtures.
+// Nothing here allocates (#424): pickers that once collected candidate
+// vectors pick the k-th admitted item instead, with the same RNG draws.
+use crate::{model::*, modulation::ScaleView};
 
 pub fn round(x: f64) -> f64 {
     let floor = x.floor();
@@ -50,6 +55,13 @@ pub fn pace(id: &str) -> f64 {
         reason = "BEATS and PACES are parallel 24-entry tables; position() is below 24"
     )]
     BEATS[PACES.iter().position(|s| *s == id).expect("validated pace")]
+}
+/// How many bars a pace counted in bars is (#457), or None for a note
+/// value: paces.ts paceBars. Its length is the meter's (meter.rs).
+pub fn pace_bars(id: &str) -> Option<f64> {
+    id.strip_suffix("bar")
+        .and_then(|n| n.parse::<u8>().ok())
+        .map(f64::from)
 }
 pub fn random(state: &mut u32) -> f64 {
     *state = state.wrapping_add(0x6d2b79f5);
@@ -158,11 +170,17 @@ pub fn loop_end(p: &Patch) -> usize {
     clippy::indexing_slicing,
     reason = "view() returns an index below p.size <= 64 = p.steps.len()"
 )]
-pub fn playable(p: &Patch, flip: bool) -> Vec<usize> {
+/// Writes the playable positions into `out` (cleared first). `out` holds at
+/// most 64 (loop end < size <= 64), so reserved storage never grows.
+pub fn playable_into(p: &Patch, flip: bool, out: &mut Vec<usize>) {
     let end = loop_end(p);
-    (0..=end)
-        .filter(|i| p.steps[view(*i, p.size, flip, end)].state != "skip")
-        .collect()
+    out.clear();
+    out.extend((0..=end).filter(|i| p.steps[view(*i, p.size, flip, end)].state != "skip"));
+}
+/// The `k`-th item of `items` that `keep` admits. Picks the same entry as
+/// collecting the admitted items and indexing them, without the vector.
+fn nth_kept<T: Copy>(items: &[T], keep: impl Fn(T) -> bool, k: usize) -> Option<T> {
+    items.iter().copied().filter(|i| keep(*i)).nth(k)
 }
 // random(rng) is in [0, 1), so `(random * len).floor() as usize` is an index
 // below len, and len <= 64 playable steps is exact in an f64.
@@ -211,8 +229,9 @@ pub fn next_step(
             if steps.len() == 1 {
                 return first;
             }
-            let others: Vec<_> = steps.iter().copied().filter(|i| *i != current).collect();
-            others[(random(rng) * others.len() as f64).floor() as usize]
+            let others = steps.iter().filter(|i| **i != current).count();
+            let k = (random(rng) * others as f64).floor() as usize;
+            nth_kept(steps, |i| i != current, k).unwrap_or(current)
         }
         _ => unreachable!("validated direction"),
     }
@@ -233,7 +252,7 @@ pub fn initial_cursor(rule: &str, count: usize) -> Cursor {
         long_step: true,
         last_index: None,
         last_note: None,
-        order: vec![],
+        order: Order::default(),
     }
 }
 // `notes` holds at most maxNotesPerStep <= 16 notes, so every index here is
@@ -283,7 +302,7 @@ pub fn pick(rule: &str, notes: &[f64], c: &mut Cursor, voice: usize, rng: &mut u
         }
         "shuffle" => {
             if c.order.len() != count || c.index < 0 || c.index >= count as i32 {
-                c.order = (0..count).collect();
+                c.order.fill_range(count);
                 for i in (1..count).rev() {
                     let other = (random(rng) * (i + 1) as f64).floor() as usize;
                     c.order.swap(i, other);
@@ -320,13 +339,16 @@ pub fn pick(rule: &str, notes: &[f64], c: &mut Cursor, voice: usize, rng: &mut u
             i
         }
         "norepeat" => {
-            let mut choices: Vec<_> = (0..count)
-                .filter(|i| Some(notes[*i]) != c.last_note)
-                .collect();
-            if choices.is_empty() {
-                choices = (0..count).collect();
-            }
-            let i = choices[(random(rng) * choices.len() as f64).floor() as usize];
+            // The notes other than the last one, or all of them if none.
+            let last = c.last_note;
+            let fresh = notes.iter().filter(|n| Some(**n) != last).count();
+            let i = if fresh == 0 {
+                (random(rng) * count as f64).floor() as usize
+            } else {
+                let k = (random(rng) * fresh as f64).floor() as usize;
+                let indexes: [usize; MAX_NOTES] = std::array::from_fn(|i| i);
+                nth_kept(&indexes[..count], |i| Some(notes[i]) != last, k).unwrap_or(0)
+            };
             c.last_note = Some(notes[i]);
             i
         }
@@ -398,7 +420,7 @@ pub fn value_at(e: &Envelope, time: f64) -> Option<f64> {
     let along = (time - point.time) / (next.time - point.time);
     Some(point.value + (next.value - point.value) * along)
 }
-pub fn voiced(scale: &Option<Scale>, note: f64, transpose: f64, fit: &str) -> Option<f64> {
+pub fn voiced(scale: Option<ScaleView>, note: f64, transpose: f64, fit: &str) -> Option<f64> {
     let moved = (note + transpose).clamp(0.0, 127.0);
     let Some(s) = scale else {
         return Some(moved);
