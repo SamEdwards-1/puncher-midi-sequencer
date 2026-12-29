@@ -400,7 +400,7 @@ export const MotionRadar = ({
                   ))}
                   {slots.map((slot, i) => (
                     <div
-                      key={start + i}
+                      key={slot.key}
                       className="motion-pad"
                       style={padStyle(
                         slot,

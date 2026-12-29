@@ -1,4 +1,9 @@
-import { createDefaultPatch, setStepNotes } from "@midiseq/core"
+import {
+  createDefaultPatch,
+  deleteStep,
+  insertStep,
+  setStepNotes,
+} from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { Provider } from "jotai"
 import { describe, expect, it, vi } from "vitest"
@@ -48,6 +53,22 @@ const viewTab = (name: string) =>
 const showView = (name: string) => fireEvent.click(viewTab(name))
 
 describe("Radar step view", () => {
+  it("keeps keyboard focus on the same chord when a preceding step is deleted and inserted", () => {
+    const { sequencerStore } = setup()
+    showView("Voice leading")
+    const chord = pad(1)
+    act(() => chord.focus())
+    act(() => {
+      sequencerStore.patch = deleteStep(sequencerStore.patch, 0)
+    })
+    expect(pad(0)).toBe(chord)
+    expect(chord).toHaveFocus()
+    act(() => {
+      sequencerStore.patch = insertStep(sequencerStore.patch, 0)
+    })
+    expect(pad(1)).toBe(chord)
+    expect(chord).toHaveFocus()
+  })
   it("explains the radial scale beside the wheel without putting a symbol key over the chart", () => {
     setup()
     showView("Voice leading")
