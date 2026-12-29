@@ -17,8 +17,6 @@ const zhHans: Translation = {
   "morph-neighbors": "将一个音移动半音",
   "morph-movement": "移动量",
   "morph-tension": "紧张度",
-  "morph-voice": "拖动点或使用 − / + 改变声部排列，保留原有音级。",
-  "morph-harmony": "拖动点或使用 − / + 改变此步中的音程。",
   "morph-score":
     "每对不同音级之间的半音或三全音计 2 分，全音计 1 分，包括转位音程。",
   "morph-rings": "每圈 {count} 分。× 表示空白或未启用的步。",

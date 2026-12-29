@@ -69,17 +69,22 @@ describe("Radar step view", () => {
     expect(pad(1)).toBe(chord)
     expect(chord).toHaveFocus()
   })
-  it("explains the radial scale beside the wheel without putting a symbol key over the chart", () => {
+  it("keeps wheel instructions out of the editor while showing the active metric", () => {
     setup()
-    showView("Voice leading")
-    const guide = screen.getByText(/Read the steps clockwise/)
-    expect(guide.closest(".wheel-inspector")).toBeInTheDocument()
-    expect(document.querySelector(".wheel-key")).toBeNull()
-    expect(guide).toHaveTextContent(
-      /Movement.*inner ring.*0.*outer ring.*[1-9]/,
-    )
-    choose("Tension")
-    expect(guide).toHaveTextContent(/Tension.*inner ring.*0.*outer ring.*[1-9]/)
+    for (const tab of tabs) {
+      showView(en[tab.label])
+      for (const metric of tab.metrics) {
+        choose(en[metric.label])
+        expect(document.querySelector(".morph-adjust")).toHaveTextContent(
+          en[metric.label],
+        )
+        expect(
+          screen.queryAllByText(
+            /Read the steps clockwise|Read one step per spoke|Drag to move · Tap/,
+          ),
+        ).toHaveLength(0)
+      }
+    }
   })
   it("drops wheel drafts on a tab change but keeps the range, selection and each tab's metric", () => {
     const root = setup()

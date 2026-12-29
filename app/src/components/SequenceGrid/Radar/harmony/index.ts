@@ -9,7 +9,6 @@ import {
 } from "./scoring"
 
 const common = {
-  hint: "harmony-edit",
   unavailable: "harmony-unavailable",
   candidates: harmonyCandidates,
   Detail: HarmonyDetail,

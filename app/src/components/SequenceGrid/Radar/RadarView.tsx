@@ -13,12 +13,7 @@ import { useMorph } from "./useMorph"
 import { useRadarAudition } from "./useRadarAudition"
 import "./radar.css"
 
-import {
-  contextFor,
-  displayScore,
-  type Mark,
-  type WheelTab,
-} from "./shared/metrics"
+import { contextFor, type Mark, type WheelTab } from "./shared/metrics"
 import { wheelTab } from "./shared/tabs"
 export type Lens = "pitch" | "interval" | WheelTab["id"]
 
@@ -158,18 +153,6 @@ export function RadarView({
                     onHear={onHear}
                   />
                   <div className="wheel-inspector">
-                    {tab.id !== "harmony" && (
-                      <p className="wheel-reading">
-                        {format("wheel-reading", {
-                          metric: localized[editor.metric.label],
-                          inner: displayScore(editor.metric, editor.floor),
-                          outer: displayScore(
-                            editor.metric,
-                            editor.floor + 4 * editor.ring,
-                          ),
-                        })}
-                      </p>
-                    )}
                     <Detail
                       {...editor.context}
                       range={range}

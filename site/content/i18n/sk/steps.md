@@ -37,6 +37,12 @@ Na karte **Harmónia** sa jas v durovej tónine počíta z priemernej polohy rô
 
 Ťahaním koncov rozsahu pod kruhom zmeníte počet krokov. Potiahnutím stredu rozsah posuniete. Prerušovaná čiara smeruje k ďalšiemu kroku. **Zobraziť skoky** ukáže možné trasy. Vypočujte si cieľ bez zmeny pravidla. Po zastavení prehrávania a nahrávania upravte tóny v strednom stĺpci klavírnej mriežky. Vypočujte si ich so susednými akordmi. Návrh zrušíte klávesom Esc a použitú zmenu vrátite jediným krokom.
 
+Postupujte zhora v smere hodinových ručičiek, jeden krok na každom lúči. Jas siaha od −6 kvínt na vnútornom kruhu po +5 na vonkajšom. Hranica kruhu používa −6 namiesto +6 pre tú istú tónovú triedu.
+
+Signál rozvedenia je tón, ktorý naznačuje, ako môže napätie ustúpiť. Každý zvýraznený signál pridá jeden bod, aj keď sa tón opakuje vo viacerých oktávach. Šípky ukazujú možné pohyby. Skóre určuje iba aktuálny akord.
+
+**Vrchný hlas** · Absolútna výška, MIDI 0–127. Krížiky označujú chýbajúce tóny; susedné tóny môžu byť mimo stránky.
+
 ## Výpočet napätia {#tension}
 
 Zastavte prehrávanie a vo vedení hlasov potiahnite bod kroku. Pohyb závisí od predošlého akordu. Napätie určujú len intervaly vo vybranom akorde. Pred použitím si zmenu vypočujte.

@@ -37,6 +37,12 @@ Dans **Harmonie**, en majeur, la luminosité est la position moyenne des notes d
 
 Faites glisser les extrémités de la plage sous la roue pour changer le nombre de pas, ou son centre pour la déplacer. Le trait en pointillés indique le pas suivant. **Afficher les sauts** trace les sauts possibles. Prévisualisez une destination sans modifier la règle. À l’arrêt, modifiez les notes de la colonne centrale du piano, puis écoutez en contexte. Appliquez la modification en une seule opération ou annulez-la avec Échap.
 
+Lisez les pas dans le sens horaire à partir du haut, un par rayon. La brillance va de −6 quintes sur le cercle intérieur à +5 sur le cercle extérieur. La limite du cercle utilise −6 plutôt que +6 pour la même classe de hauteur.
+
+Un indice de résolution est une note qui suggère un retour au repos. Chaque indice en surbrillance vaut un point, même si la note est doublée à l’octave. Les flèches indiquent des mouvements possibles. Seul l’accord actuel compte.
+
+**Voix supérieure** · Hauteur absolue, MIDI 0–127. Les croix indiquent les notes absentes ; les notes voisines peuvent être hors page.
+
 ## Calcul de la tension {#tension}
 
 À l’arrêt, déplacez le point du pas dans **Conduite des voix**. Le mouvement mesure le déplacement depuis l’accord précédent. La tension dépend uniquement des intervalles dans l’accord choisi. Écoutez le résultat avant de l’appliquer au pas.

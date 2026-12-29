@@ -346,12 +346,8 @@ export function MiniRoll({
           </div>
         </div>
       </div>
-      <output>
-        {!available
-          ? text["wheel-stopped"]
-          : draftMessage
-            ? text[draftMessage]
-            : text["wheel-hint"]}
+      <output className={available && draftMessage ? undefined : "sr-only"}>
+        {available && draftMessage ? text[draftMessage] : null}
       </output>
     </div>
   )

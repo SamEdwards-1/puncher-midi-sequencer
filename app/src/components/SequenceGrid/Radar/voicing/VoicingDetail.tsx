@@ -248,7 +248,6 @@ export function VoicingDetail(props: DetailProps) {
               })}
             </p>
           )}
-          <p>{text["voicing-contour"]}</p>
         </>
       ) : spread === null ? null : (
         <>

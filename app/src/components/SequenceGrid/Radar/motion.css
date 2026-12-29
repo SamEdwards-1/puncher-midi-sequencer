@@ -10,7 +10,6 @@
 }
 .wheel-column { grid-area:orbit; width:min(100%,var(--wheel-size)); justify-self:center; align-self:center; }
 .wheel-inspector { grid-area: detail; min-width: 0; }
-.wheel-reading { margin: 0 0 1rem; font-size: .82rem; line-height: 1.6; overflow-wrap: anywhere; }
 .motion-orbit { position:relative; width:100%; aspect-ratio:1; }
 .motion-detail { grid-area: detail; }
 .motion-detail summary { cursor: pointer; }

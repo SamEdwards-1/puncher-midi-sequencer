@@ -21,7 +21,6 @@ function Detail({
       selected={index}
       destination={comparingJump ? successor : undefined}
       continuity={metric.id === "continuity"}
-      tension={metric.id === "tension"}
     />
   )
 }
@@ -29,7 +28,6 @@ export const movement: MetricDefinition = {
   id: "movement",
   label: "morph-movement",
   unit: "sequencer-filter-semitones",
-  hint: "morph-voice",
   explanation: "voice-movement-description",
   unavailable: "motion-unavailable",
   score: ({ previous, notes, steps }) =>
@@ -42,7 +40,6 @@ export const tension: MetricDefinition = {
   id: "tension",
   label: "morph-tension",
   unit: "voice-tension-unit",
-  hint: "morph-harmony",
   explanation: "voice-tension-description",
   score: ({ previous, notes }) => measure(previous, notes, "tension"),
   candidates: tensionCandidates,
@@ -52,7 +49,6 @@ export const continuity: MetricDefinition = {
   id: "continuity",
   label: "voice-continuity",
   unit: "voice-percent",
-  hint: "voice-continuity-hint",
   explanation: "voice-continuity-description",
   unavailable: "motion-unavailable",
   limits: [0, 100],

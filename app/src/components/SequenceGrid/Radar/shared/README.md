@@ -9,7 +9,6 @@ const example: MetricDefinition = {
   id: "example",
   label: "voicing-example",
   unit: "sequencer-filter-semitones",
-  hint: "voicing-example-hint",
   explanation: "voicing-example-description",
   limits: [0, 127],
   score: ({ notes }) => notes.length ? Math.max(...notes) : null,

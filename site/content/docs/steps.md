@@ -49,7 +49,7 @@ Radar includes every stored note, even those above the playback limit. Voice set
 
 ### Read the wheel
 
-Voice leading, Voicing and Harmony share a range of up to 16 steps. Drag either handle below the wheel to resize the range, or drag the middle to pan. The dots and arrows move by one group. On the last page, rewind returns to step 1. These controls leave the playback loop alone.
+Read one step per spoke, clockwise from the top. The inner ring marks the lowest value and the outer ring the highest. Voice leading, Voicing and Harmony share a range of up to 16 steps. Drag either handle below the wheel to resize the range, or drag the middle to pan. The dots and arrows move by one group. On the last page, rewind returns to step 1. These controls leave the playback loop alone.
 
 The dashed line projects the next step onto the first spoke, even when that step is on another page. **Show jumps** adds curves for possible jumps between visible steps. Select a step with a jump and preview its destination to hear the alternative and see its notes, even off the page. Return to the next step to compare the usual route.
 
@@ -61,9 +61,11 @@ Stop playback and recording. Select a numbered step, then drag its point along t
 - **Tension** changes intervals within the chord. Try a nearby pitch and listen to the result. See [how tension is scored](#tension).
 - **Continuity** counts pitches held in the same octave across a change. Two shared notes between a triad and a four-note chord give 2 out of 4, or 50%. Check both sides of your edit in the diagram.
 
-In **Voicing**, try C3 G3 B3 E4. **Spread** measures the distance between the lowest and highest notes, here 16 semitones. Move E4 down an octave and the spread becomes 11. **Top line** now follows B3, the new highest note.
+In **Voicing**, try C3 G3 B3 E4. **Spread** measures the distance between the lowest and highest notes, here 16 semitones. Move E4 down an octave and the spread becomes 11. **Top line** now follows B3, the new highest note. The line shows absolute pitch from MIDI 0 to 127. Crosses mark missing notes. The neighboring pitches can fall outside the current page.
 
-In **Harmony**, choose a major key. **Brightness** places the distinct notes on the circle of fifths and averages their positions. **Gravity** counts cues that suggest a return to the tonic. In C major, G in the bass, B and F each add one point. The score describes a possible resolution even if the next chord goes elsewhere. [Chromaticism](#chromaticism) works with any selected scale.
+In **Harmony**, choose a major key. **Brightness** places the distinct notes on the circle of fifths and averages their positions. The inner ring is −6 fifths and the outer ring is +5. The tritone counts as −6 because +6 would name the same pitch class.
+
+**Gravity** counts cues that suggest a return to the tonic. In C major, G in the bass, B and F each add one point. Doubling a note adds no extra points. The arrows show possible moves. The score describes a possible resolution even if the next chord goes elsewhere. [Chromaticism](#chromaticism) works with any selected scale.
 
 Edit the center column of the piano roll. Tap to add or remove a note, or drag to move it. Dim notes show the neighboring chords. Colors identify pitch classes across octaves. **Keep bass** fixes the lowest pitch and **Keep pitch classes** preserves the set of note names. Release a lock to allow more changes.
 
